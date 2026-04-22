@@ -1,0 +1,15 @@
+=======================================
+      ORBIQT MODEL EVALUATION REPORT          
+=======================================
+Dataset Split Details:
+- Total Historical Passes  : 1143
+- Training Data Passes     : 914 (80%)
+- Blind Test Set Passes    : 229 (20%)
+
+Pairwise Ranking Metrics (Tested strictly on Unseen Data):
+- Average NDCG Score      : 0.9969  (1.0 is Perfect Ranking)
+- Average Kendall Tau     : 0.9802  (1.0 is Perfect Orderly Sort)
+
+Interpretation:
+The NDCG (Normalized Discounted Cumulative Gain) represents how accurately XGBoost ranked the top-tier minutes of SNR without confusing them with high-interference weather minutes.
+=======================================
