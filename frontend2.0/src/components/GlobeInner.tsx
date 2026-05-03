@@ -12,7 +12,7 @@ export default function GlobeInner() {
       .then(d => {
         setOrbitData(d);
         if (globeRef.current && d.current_position) {
-          globeRef.current.pointOfView({ lat: d.current_position.lat, lng: d.current_position.lng, altitude: 1.5 }, 2000);
+          globeRef.current.pointOfView({ lat: d.current_position.lat, lng: d.current_position.lng, altitude: 2.5 }, 2000);
         }
       })
       .catch(e => console.error("Globe fetch error", e));
@@ -33,10 +33,11 @@ export default function GlobeInner() {
   const pathPointLat = useCallback((p: any) => p[0], []);
   const pathPointLng = useCallback((p: any) => p[1], []);
   const pathPointAlt = useCallback((p: any) => 0.05, []);
-  const pathColor = useCallback(() => 'var(--color-primary)', []);
+  // Use hex instead of var(--color-primary) to prevent THREE.Color crash
+  const pathColor = useCallback(() => '#22d3ee', []);
 
   return (
-    <div className="w-full h-full relative z-0 flex rounded-2xl overflow-hidden min-h-[500px]">
+    <div className="w-full h-full relative z-0 flex items-center justify-center rounded-2xl overflow-hidden min-h-[500px]">
       <Globe
         ref={globeRef}
         globeImageUrl="//unpkg.com/three-globe/example/img/earth-blue-marble.jpg"

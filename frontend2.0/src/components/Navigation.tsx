@@ -14,7 +14,7 @@ export function SideNav() {
   ];
 
   return (
-    <nav className="flex flex-col fixed left-0 top-0 h-full z-40 bg-slate-950/80 backdrop-blur-md w-64 border-r border-cyan-500/20 border-b border-cyan-500/10 shadow-[0_0_20px_rgba(34,211,238,0.1)]">
+    <nav className="flex flex-col fixed left-0 top-[72px] h-[calc(100vh-72px)] z-40 bg-slate-950/80 backdrop-blur-md w-64 border-r border-cyan-500/20 shadow-[0_0_20px_rgba(34,211,238,0.1)]">
       <div className="p-md flex flex-col items-center border-b border-cyan-500/20 mb-sm">
         <div className="w-16 h-16 rounded-full bg-surface-container flex items-center justify-center mb-xs border border-primary/30 glow-active">
           <span className="material-symbols-outlined text-primary text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>
@@ -57,26 +57,28 @@ export function SideNav() {
 
 export function TopNav() {
   return (
-    <header className="flex justify-between items-center w-full px-6 py-3 ml-64 max-w-[calc(100%-16rem)] bg-slate-950/40 backdrop-blur-xl docked full-width top-0 border-b border-cyan-500/20 divide-x divide-cyan-500/10 shadow-none fixed z-30">
-      <div className="flex items-center gap-md pr-md">
-        <div className="flex items-center gap-sm">
+    <header className="flex items-center px-6 h-[72px] bg-slate-950/40 backdrop-blur-xl border-b border-cyan-500/20 shadow-none fixed top-0 left-0 right-0 w-full z-50">
+      <div className="flex items-center gap-6">
+        <div className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-primary pulse-dot"></span>
-          <span className="text-label-mono text-primary uppercase">Sys: Live</span>
+          <span className="text-label-mono text-primary uppercase font-bold tracking-wider">Sys: Live</span>
         </div>
+        <div className="h-6 w-px bg-cyan-500/20"></div>
+        <nav className="flex gap-6">
+          <a className="text-cyan-400 font-bold border-b-2 border-cyan-400 pb-1 hover:text-cyan-300 hover:shadow-[0_0_8px_rgba(34,211,238,0.3)] transition-all cursor-pointer font-['Space_Grotesk'] text-sm tracking-tight" href="#">
+            Telemetry
+          </a>
+        </nav>
       </div>
-      <nav className="flex gap-lg pl-md">
-        <a className="text-cyan-400 font-bold border-b-2 border-cyan-400 pb-1 hover:text-cyan-300 hover:shadow-[0_0_8px_rgba(34,211,238,0.3)] transition-all cursor-pointer hover:skew-x-1 font-['Space_Grotesk'] text-sm tracking-tight" href="#">
-          Telemetry
-        </a>
-      </nav>
-      <div className="flex gap-sm items-center ml-auto">
-        <button className="text-slate-400 hover:text-cyan-300 transition-colors p-xs rounded-full hover:bg-surface-variant">
+      
+      <div className="flex gap-3 items-center ml-auto">
+        <button className="text-slate-400 hover:text-cyan-300 transition-colors p-2 rounded-full hover:bg-slate-800">
           <span className="material-symbols-outlined">notifications_active</span>
         </button>
-        <button className="text-slate-400 hover:text-cyan-300 transition-colors p-xs rounded-full hover:bg-surface-variant">
+        <button className="text-slate-400 hover:text-cyan-300 transition-colors p-2 rounded-full hover:bg-slate-800">
           <span className="material-symbols-outlined">settings</span>
         </button>
-        <button className="text-slate-400 hover:text-cyan-300 transition-colors p-xs rounded-full hover:bg-surface-variant">
+        <button className="text-slate-400 hover:text-cyan-300 transition-colors p-2 rounded-full hover:bg-slate-800">
           <span className="material-symbols-outlined">account_circle</span>
         </button>
       </div>

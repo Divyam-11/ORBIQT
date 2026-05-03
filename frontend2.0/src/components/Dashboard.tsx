@@ -216,11 +216,11 @@ export default function Dashboard() {
                 <div className="text-sm text-on-surface/90 leading-relaxed space-y-2 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
                   <ReactMarkdown 
                     components={{
-                      strong: ({node, ...props}) => <strong className="text-primary font-semibold" {...props} />,
-                      ul: ({node, ...props}) => <ul className="list-disc pl-5 mt-2 mb-2" {...props} />,
-                      ol: ({node, ...props}) => <ol className="list-decimal pl-5 mt-2 mb-2" {...props} />,
-                      li: ({node, ...props}) => <li className="mb-1" {...props} />,
-                      p: ({node, ...props}) => <p className="mb-2 last:mb-0" {...props} />
+                      strong: ({node, ...props}) => <strong className="text-primary font-bold" {...props} />,
+                      ul: ({node, ...props}) => <ul className="list-disc ml-6 space-y-2 mt-3 mb-4 text-cyan-50" {...props} />,
+                      ol: ({node, ...props}) => <ol className="list-decimal ml-6 space-y-2 mt-3 mb-4 text-cyan-50" {...props} />,
+                      li: ({node, ...props}) => <li className="pl-2" {...props} />,
+                      p: ({node, ...props}) => <p className="mb-3 last:mb-0 leading-relaxed text-sm text-cyan-100/90" {...props} />
                     }}
                   >
                     {data.shap_receipt.llm_explanation}

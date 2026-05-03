@@ -32,12 +32,12 @@ export default function RootLayout({
         />
       </head>
       <body
-        className={`${inter.variable} ${spaceGrotesk.variable} antialiased text-on-background min-h-screen flex overflow-hidden font-body-md selection:bg-primary selection:text-on-primary`}
+        className={`${inter.variable} ${spaceGrotesk.variable} antialiased text-on-background min-h-screen font-body-md selection:bg-primary selection:text-on-primary`}
       >
         <SideNav />
-        <div className="flex-1 flex flex-col min-h-screen relative">
+        <div className="ml-64 flex flex-col min-h-screen">
           <TopNav />
-          <main className="ml-64 mt-[72px] p-lg flex-1 overflow-y-auto h-[calc(100vh-72px)]">
+          <main className="mt-[72px] p-6 md:p-10 flex-1">
             {children}
           </main>
         </div>

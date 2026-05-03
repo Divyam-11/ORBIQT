@@ -236,7 +236,20 @@ def simulate_pass():
             Here are the feature contributions (positive means it increased the score, negative means it decreased it):
             {json.dumps(contributions, indent=2)}
             
-            Explain in a short, easy-to-understand paragraph why the model made this prediction. Highlight the most significant positive and negative factors.
+            Explain why the model made this prediction. Provide a detailed, pointwise breakdown in Markdown format.
+            You MUST use exactly this format:
+            
+            **Summary**: A short introductory sentence summarizing the overall prediction confidence.
+            
+            **Positive Factors**:
+            * [First positive factor detail]
+            * [Second positive factor detail]
+            
+            **Negative Factors**:
+            * [First negative factor detail]
+            * [Second negative factor detail]
+            
+            **Conclusion**: A concluding sentence on what this means for the transmission window.
             """
             response = llm_model.generate_content(prompt)
             shap_receipt["llm_explanation"] = response.text
