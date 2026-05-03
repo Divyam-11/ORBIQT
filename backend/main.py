@@ -9,10 +9,19 @@ import requests
 import math
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from skyfield.api import Topos, load, EarthSatellite
 import random
 from sklearn.model_selection import train_test_split
+from dotenv import load_dotenv
+import google.generativeai as genai
+
+load_dotenv()
+if os.getenv("GEMINI_API_KEY"):
+    genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
+    llm_model = genai.GenerativeModel('gemini-2.5-flash')
+else:
+    llm_model = None
 
 app = FastAPI(title="OrbiQT Sat-XAI Engine")
 
@@ -64,7 +73,7 @@ def live_orbit():
     if not satellite:
         satellite = satellites[0]
         
-    now = datetime.utcnow()
+    now = datetime.now(timezone.utc)
     t_now = ts.utc(now.year, now.month, now.day, now.hour, now.minute, now.second)
     subpoint = satellite.at(t_now).subpoint()
     
@@ -101,7 +110,7 @@ def fetch_live_api_pass():
         satellite = satellites[0]
         
     ground_station = Topos(latitude_degrees=PATIALA_LAT, longitude_degrees=PATIALA_LON, elevation_m=ELEVATION_M)
-    now = datetime.utcnow()
+    now = datetime.now(timezone.utc)
     t0 = ts.utc(now.year, now.month, now.day, now.hour, now.minute)
     t1 = ts.utc(now.year, now.month, now.day + 2) 
     
@@ -174,7 +183,9 @@ def simulate_pass():
         return {"error": str(e)}
         
     X_live = df[FEATURES]
-    scores = ranker.predict(X_live)
+    # Strip pandas formatting (.values) and explicitly force the feature names
+    dmatrix_live = xgb.DMatrix(X_live.values, feature_names=FEATURES)
+    scores = ranker.get_booster().predict(dmatrix_live)
     df['rank_score'] = scores
     
     # Payload Sizes: Calculate Contiguous Sliding Windows
@@ -211,6 +222,27 @@ def simulate_pass():
             "contribution": float(shap_values.values[0][j])
         })
     
+    shap_receipt = {
+        "base_value": round(base_value, 4),
+        "additive_contributions": contributions
+    }
+    
+    if llm_model:
+        try:
+            prompt = f"""
+            You are an AI Explainability expert. The model just predicted the signal quality (rank score) for a satellite pass at a specific minute. 
+            The base value of the model is {base_value:.4f}. 
+            The final score depends on the additive contributions of various features.
+            Here are the feature contributions (positive means it increased the score, negative means it decreased it):
+            {json.dumps(contributions, indent=2)}
+            
+            Explain in a short, easy-to-understand paragraph why the model made this prediction. Highlight the most significant positive and negative factors.
+            """
+            response = llm_model.generate_content(prompt)
+            shap_receipt["llm_explanation"] = response.text
+        except Exception as e:
+            shap_receipt["llm_explanation"] = f"Explanation generation failed: {str(e)}"
+    
     end_cpu_time = time.time()
     latency_ms = (end_cpu_time - start_cpu_time) * 1000
     
@@ -224,10 +256,7 @@ def simulate_pass():
         },
         "payload_windows": windows,
         "pass_data": df.to_dict(orient="records"),
-        "shap_receipt": {
-            "base_value": round(base_value, 4),
-            "additive_contributions": contributions
-        }
+        "shap_receipt": shap_receipt
     }
 
 @app.get("/simulate-test-pass")
@@ -249,7 +278,9 @@ def get_simulate_test_pass(pass_id: str = None):
         return {"error": "Pass ID not found in dataset."}
         
     if ranker and hasattr(ranker, "predict"):
-        scores = ranker.predict(pass_df[FEATURES])
+        # Strip pandas formatting (.values) and explicitly force the feature names
+        dmatrix_test = xgb.DMatrix(pass_df[FEATURES].values, feature_names=FEATURES)
+        scores = ranker.get_booster().predict(dmatrix_test)
         pass_df['predicted_rank'] = scores
     else:
         pass_df['predicted_rank'] = 0

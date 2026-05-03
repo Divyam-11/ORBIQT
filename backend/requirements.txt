@@ -9,3 +9,4 @@ itur
 requests
 python-dotenv
 scikit-learn
+google-generativeai

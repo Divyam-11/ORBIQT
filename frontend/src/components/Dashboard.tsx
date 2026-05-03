@@ -7,6 +7,7 @@ import {
 } from 'recharts';
 import { Radio, Zap, Activity, ShieldCheck, Target, Database } from 'lucide-react';
 import Navigation from '@/components/Navigation';
+import ReactMarkdown from 'react-markdown';
 
 export default function Dashboard() {
   const [data, setData] = useState<any>(null);
@@ -209,6 +210,27 @@ export default function Dashboard() {
               </ResponsiveContainer>
             </div>
             
+            {data.shap_receipt.llm_explanation && (
+              <div className="mt-4 p-4 bg-indigo-900/20 rounded-lg border border-indigo-500/30">
+                <h4 className="text-sm font-semibold text-indigo-400 mb-2 flex items-center gap-2">
+                  <Zap className="w-4 h-4" /> AI Analysis
+                </h4>
+                <div className="text-sm text-slate-300 leading-relaxed space-y-2">
+                  <ReactMarkdown 
+                    components={{
+                      strong: ({node, ...props}) => <strong className="text-indigo-300 font-semibold" {...props} />,
+                      ul: ({node, ...props}) => <ul className="list-disc pl-5 mt-2 mb-2" {...props} />,
+                      ol: ({node, ...props}) => <ol className="list-decimal pl-5 mt-2 mb-2" {...props} />,
+                      li: ({node, ...props}) => <li className="mb-1" {...props} />,
+                      p: ({node, ...props}) => <p className="mb-2 last:mb-0" {...props} />
+                    }}
+                  >
+                    {data.shap_receipt.llm_explanation}
+                  </ReactMarkdown>
+                </div>
+              </div>
+            )}
+
             <div className="mt-4 p-4 bg-slate-950 rounded-lg text-xs font-mono text-slate-400 border border-slate-800">
               <div className="flex justify-between mb-1">
                 <span>FastAPI Inference Ops</span> <span className="text-emerald-400">{data.latency_ms}ms</span>
