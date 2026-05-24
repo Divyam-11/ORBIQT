@@ -49,6 +49,15 @@
   --color-tertiary-fixed: #e0e0ff;
   --color-surface-bright: #33394c;
 
+  --color-space-slate-dark: #020617;
+  --color-glass-surface: rgba(12, 19, 36, 0.6);
+  --color-glass-border: rgba(34, 211, 238, 0.2);
+  --color-success-emerald: #10b981;
+  --color-warning-orange: #fb923c;
+  --color-error-rose: #f43f5e;
+  --color-signal-cyan: #8aebff;
+  --color-data-blue: #3b82f6;
+
   --radius-DEFAULT: 0.125rem;
   --radius-lg: 0.25rem;
   --radius-xl: 0.5rem;
@@ -155,6 +164,48 @@ body {
 
 .glow-active {
     box-shadow: 0 0 15px rgba(34, 211, 238, 0.2);
+}
+
+.globe-container {
+    mask-image: radial-gradient(circle at center, black 70%, transparent 100%);
+    -webkit-mask-image: radial-gradient(circle at center, black 70%, transparent 100%);
+}
+
+.command-strip {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.glass-bridge {
+    background: linear-gradient(180deg, rgba(12, 19, 36, 0.9) 0%, rgba(12, 19, 36, 0.4) 100%);
+    border-bottom: 1px solid rgba(34, 211, 238, 0.3);
+}
+
+.tactical-trigger {
+    box-shadow: inset 0 0 15px rgba(93, 230, 255, 0.2);
+    position: relative;
+    overflow: hidden;
+}
+
+.tactical-trigger::after {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%; width: 100%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+    transition: 0.5s;
+}
+
+.tactical-trigger:hover::after {
+    left: 100%;
+}
+
+.system-bar {
+    height: 2px;
+    background: rgba(93, 230, 255, 0.1);
+}
+
+.system-bar-fill {
+    height: 100%;
+    background: #5de6ff;
 }
 
 .segmented-progress {

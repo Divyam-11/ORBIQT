@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>OrbiQT Sat-XAI | Mission Control</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&amp;family=Inter:wght@300..700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "on-secondary-container": "#00515d",
+                    "on-primary-container": "#006b7a",
+                    "error-container": "#93000a",
+                    "on-tertiary-fixed-variant": "#3d475e",
+                    "tertiary-fixed-dim": "#bcc6e2",
+                    "inverse-on-surface": "#2a3043",
+                    "on-tertiary-container": "#566079",
+                    "surface-dim": "#0c1324",
+                    "outline-variant": "#3e494b",
+                    "success-emerald": "#10b981",
+                    "outline": "#879395",
+                    "surface-container-lowest": "#070d1f",
+                    "tertiary-container": "#d2dcf9",
+                    "on-tertiary": "#263046",
+                    "tertiary": "#f9f8ff",
+                    "on-secondary-fixed-variant": "#004e5a",
+                    "primary-fixed": "#a2eeff",
+                    "warning-orange": "#fb923c",
+                    "on-surface-variant": "#bdc8cb",
+                    "surface": "#0c1324",
+                    "inverse-surface": "#dce1fb",
+                    "glass-border": "rgba(34, 211, 238, 0.2)",
+                    "on-background": "#dce1fb",
+                    "surface-container-low": "#151b2d",
+                    "surface-bright": "#33394c",
+                    "on-primary": "#00363e",
+                    "on-surface": "#dce1fb",
+                    "error-rose": "#f43f5e",
+                    "surface-tint": "#73d4e8",
+                    "on-error-container": "#ffdad6",
+                    "space-slate-dark": "#020617",
+                    "data-blue": "#d8e2ff",
+                    "primary": "#effcff",
+                    "secondary-container": "#00cbe6",
+                    "error": "#ffb4ab",
+                    "tertiary-fixed": "#d8e2ff",
+                    "primary-container": "#8aebff",
+                    "signal-cyan": "#8aebff",
+                    "surface-container": "#191f31",
+                    "surface-container-highest": "#2e3447",
+                    "on-error": "#690005",
+                    "background": "#0c1324",
+                    "inverse-primary": "#006877",
+                    "on-secondary": "#00363e",
+                    "on-primary-fixed": "#001f25",
+                    "secondary": "#5de6ff",
+                    "on-tertiary-fixed": "#111b30",
+                    "on-secondary-fixed": "#001f25",
+                    "space-slate-light": "#0c1324",
+                    "glass-surface": "rgba(12, 19, 36, 0.6)",
+                    "surface-variant": "#2e3447",
+                    "surface-container-high": "#23293c",
+                    "on-primary-fixed-variant": "#004e5a",
+                    "secondary-fixed": "#a2eeff",
+                    "secondary-fixed-dim": "#2fd9f4",
+                    "primary-fixed-dim": "#73d4e8"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.125rem",
+                    "lg": "0.25rem",
+                    "xl": "0.5rem",
+                    "full": "0.75rem"
+            },
+            "spacing": {
+                    "margin-mobile": "16px",
+                    "margin-desktop": "32px",
+                    "unit": "4px",
+                    "panel-gap": "16px",
+                    "gutter": "24px"
+            },
+            "fontFamily": {
+                    "headline-lg": ["Space Grotesk"],
+                    "label-mono": ["Space Grotesk"],
+                    "badge-cap": ["Space Grotesk"],
+                    "body-md": ["Inter"],
+                    "headline-md": ["Space Grotesk"],
+                    "body-sm": ["Inter"],
+                    "metrics-num": ["Space Grotesk"],
+                    "display-xl": ["Space Grotesk"],
+                    "body-lg": ["Inter"]
+            },
+            "fontSize": {
+                    "headline-lg": ["32px", { "lineHeight": "40px", "fontWeight": "600" }],
+                    "label-mono": ["12px", { "lineHeight": "16px", "letterSpacing": "0.1em", "fontWeight": "600" }],
+                    "badge-cap": ["10px", { "lineHeight": "12px", "letterSpacing": "0.2em", "fontWeight": "800" }],
+                    "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                    "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+                    "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                    "metrics-num": ["36px", { "lineHeight": "44px", "letterSpacing": "0.05em", "fontWeight": "500" }],
+                    "display-xl": ["48px", { "lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                    "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        body {
+            background-color: #0c1324;
+            background-image: radial-gradient(circle at 50% 50%, rgba(34, 211, 238, 0.05) 0%, transparent 80%),
+                              linear-gradient(rgba(34, 211, 238, 0.03) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(34, 211, 238, 0.03) 1px, transparent 1px);
+            background-size: 100% 100%, 24px 24px, 24px 24px;
+            color: #dce1fb;
+            min-height: 100vh;
+        }
+
+        .glass-card {
+            background: rgba(12, 19, 36, 0.6);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(34, 211, 238, 0.2);
+        }
+
+        .pulse-cyan {
+            box-shadow: 0 0 0 0 rgba(138, 235, 255, 0.4);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(138, 235, 255, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(138, 235, 255, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(138, 235, 255, 0); }
+        }
+
+        .shimmer {
+            background: linear-gradient(90deg, transparent, rgba(138, 235, 255, 0.1), transparent);
+            background-size: 200% 100%;
+            animation: shimmer 3s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+
+        .chart-path {
+            stroke-dasharray: 1000;
+            stroke-dashoffset: 1000;
+            animation: dash 3s ease-in-out forwards;
+        }
+
+        @keyframes dash {
+            to { stroke-dashoffset: 0; }
+        }
+    </style>
+</head>
+<body class="font-body-md overflow-x-hidden">
+<!-- TopNavBar -->
+<header class="fixed top-0 left-0 right-0 z-50 flex justify-between items-center w-full px-margin-desktop h-16 bg-glass-surface backdrop-blur-md border-b border-glass-border shadow-[0_0_15px_rgba(34,211,238,0.1)]">
+<div class="flex items-center gap-6">
+<span class="font-headline-md text-signal-cyan font-bold tracking-tighter">OrbiQT Sat-XAI</span>
+<nav class="hidden md:flex gap-8 items-center">
+<a class="text-signal-cyan border-b-2 border-signal-cyan font-bold font-label-mono py-1" href="#">SENTINEL-1A | NOMINAL</a>
+<a class="text-on-surface-variant font-label-mono hover:text-signal-cyan transition-all" href="#">UTC 14:22:09:004</a>
+</nav>
+</div>
+<div class="flex items-center gap-4">
+<div class="flex items-center gap-2 mr-4">
+<span class="material-symbols-outlined text-signal-cyan text-sm">settings</span>
+<span class="material-symbols-outlined text-signal-cyan text-sm">notifications</span>
+<span class="material-symbols-outlined text-signal-cyan text-sm">account_circle</span>
+</div>
+<button class="bg-signal-cyan text-on-primary px-6 py-2 font-bold font-label-mono hover:shadow-[0_0_20px_rgba(34,211,238,0.4)] transition-all active:scale-95 duration-150">
+                EXECUTE MISSION
+            </button>
+</div>
+</header>
+<!-- SideNavBar -->
+<aside class="fixed left-0 top-0 h-full flex flex-col pt-20 pb-8 z-40 bg-glass-surface backdrop-blur-lg border-r border-glass-border w-64 shadow-xl">
+<div class="px-6 mb-8">
+<div class="font-label-mono text-signal-cyan text-sm tracking-widest">MISSION CONTROL</div>
+<div class="font-label-mono text-on-surface-variant text-[10px] opacity-60">OP-LEVEL 4</div>
+</div>
+<nav class="flex-grow">
+<a class="text-on-surface-variant flex items-center gap-3 p-4 hover:bg-white/5 font-label-mono transition-colors duration-200" href="#">
+<span class="material-symbols-outlined text-xl">public</span>
+<span>Global Tracker</span>
+</a>
+<a class="text-on-surface-variant flex items-center gap-3 p-4 hover:bg-white/5 font-label-mono transition-colors duration-200" href="#">
+<span class="material-symbols-outlined text-xl">biotech</span>
+<span>Simulator</span>
+</a>
+<a class="bg-secondary-container/20 text-signal-cyan border-l-4 border-signal-cyan flex items-center gap-3 p-4 font-label-mono translate-x-1 transition-transform" href="#">
+<span class="material-symbols-outlined text-xl">inventory_2</span>
+<span>Payloads</span>
+</a>
+<a class="text-on-surface-variant flex items-center gap-3 p-4 hover:bg-white/5 font-label-mono transition-colors duration-200" href="#">
+<span class="material-symbols-outlined text-xl">leaderboard</span>
+<span>Analytics</span>
+</a>
+<a class="text-on-surface-variant flex items-center gap-3 p-4 hover:bg-white/5 font-label-mono transition-colors duration-200" href="#">
+<span class="material-symbols-outlined text-xl">psychology</span>
+<span>AI Logs</span>
+</a>
+</nav>
+<div class="mt-auto">
+<div class="px-4 mb-4">
+<button class="w-full bg-error-rose/10 border border-error-rose/30 text-error-rose font-bold font-label-mono py-2 hover:bg-error-rose/20 transition-all text-xs">
+                    EMERGENCY SHUTDOWN
+                </button>
+</div>
+<a class="text-on-surface-variant flex items-center gap-3 px-4 py-2 hover:bg-white/5 font-label-mono text-xs" href="#">
+<span class="material-symbols-outlined text-lg">monitor_heart</span>
+<span>System Health</span>
+</a>
+<a class="text-on-surface-variant flex items-center gap-3 px-4 py-2 hover:bg-white/5 font-label-mono text-xs" href="#">
+<span class="material-symbols-outlined text-lg">help_center</span>
+<span>Support</span>
+</a>
+</div>
+</aside>
+<!-- Main Content Canvas -->
+<main class="ml-64 pt-20 px-margin-desktop pb-12 min-h-screen">
+<!-- Header Section -->
+<div class="flex justify-between items-end mb-8">
+<div>
+<h1 class="font-display-xl text-display-xl text-primary tracking-tight">Transmission Analytics</h1>
+<p class="font-label-mono text-on-surface-variant uppercase tracking-[0.2em] mt-2">Calculate Next Available Ground-Station Window</p>
+</div>
+<button class="flex items-center gap-2 border border-signal-cyan text-signal-cyan px-6 py-3 font-bold font-label-mono hover:bg-signal-cyan/10 transition-all">
+<span class="material-symbols-outlined text-lg">layers</span>
+                Calculate Best Payloads
+            </button>
+</div>
+<!-- Dashboard Layout: 12-Column Grid -->
+<div class="grid grid-cols-12 gap-gutter">
+<!-- Main Content Area: Columns 1-8 -->
+<div class="col-span-12 lg:col-span-8 space-y-gutter">
+<!-- Telemetry Pass Window Chart -->
+<div class="glass-card p-6 relative overflow-hidden">
+<div class="flex justify-between items-center mb-6">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-signal-cyan" style="font-variation-settings: 'FILL' 1;">analytics</span>
+<h2 class="font-headline-md text-headline-md text-primary">Telemetry Pass Window (LIVE_SENTINEL-1A_2026-05-24T12:11:00+00:00)</h2>
+</div>
+<div class="flex gap-4 font-label-mono text-[10px]">
+<div class="flex items-center gap-1"><span class="w-3 h-0.5 bg-signal-cyan"></span> Elevation</div>
+<div class="flex items-center gap-1"><span class="w-3 h-3 bg-secondary-container/30 border border-signal-cyan"></span> Rain Rate</div>
+</div>
+</div>
+<!-- Custom SVG Chart Visualization -->
+<div class="h-[300px] w-full relative">
+<svg class="w-full h-full" preserveaspectratio="none" viewbox="0 0 1000 300">
+<!-- Grid Lines -->
+<line stroke="rgba(34, 211, 238, 0.1)" stroke-width="1" x1="0" x2="1000" y1="250" y2="250"></line>
+<line stroke="rgba(34, 211, 238, 0.1)" stroke-width="1" x1="0" x2="1000" y1="200" y2="200"></line>
+<line stroke="rgba(34, 211, 238, 0.1)" stroke-width="1" x1="0" x2="1000" y1="150" y2="150"></line>
+<line stroke="rgba(34, 211, 238, 0.1)" stroke-width="1" x1="0" x2="1000" y1="100" y2="100"></line>
+<line stroke="rgba(34, 211, 238, 0.1)" stroke-width="1" x1="0" x2="1000" y1="50" y2="50"></line>
+<!-- Optimal Launch Overlay -->
+<rect fill="rgba(34, 211, 238, 0.1)" height="200" width="150" x="350" y="50"></rect>
+<line stroke="rgba(34, 211, 238, 0.5)" stroke-dasharray="4 4" x1="425" x2="425" y1="50" y2="250"></line>
+<!-- Elevation Line -->
+<path class="chart-path" d="M0,250 C100,240 200,200 300,150 C400,100 450,50 500,60 C550,70 650,120 750,100" fill="none" stroke="#8aebff" stroke-width="3"></path>
+<!-- Dots for points -->
+<circle cx="0" cy="250" fill="#8aebff" r="4"></circle>
+<circle cx="200" cy="200" fill="#8aebff" r="4"></circle>
+<circle cx="400" cy="100" fill="#8aebff" r="4"></circle>
+<circle cx="500" cy="60" fill="#8aebff" r="4"></circle>
+<circle cx="750" cy="100" fill="#8aebff" r="4"></circle>
+<!-- Rain Data points (dots) -->
+<circle cx="600" cy="150" fill="none" r="3" stroke="#8aebff" stroke-width="2"></circle>
+<circle cx="700" cy="180" fill="none" r="3" stroke="#8aebff" stroke-width="2"></circle>
+<circle cx="800" cy="210" fill="none" r="3" stroke="#8aebff" stroke-width="2"></circle>
+<circle cx="900" cy="240" fill="none" r="3" stroke="#8aebff" stroke-width="2"></circle>
+</svg>
+<!-- Axis Labels -->
+<div class="absolute bottom-0 left-0 w-full flex justify-between font-label-mono text-[10px] text-on-surface-variant pt-2">
+<span>+0m</span><span>+2m</span><span>+4m</span><span>+6m</span><span>+8m</span><span>+10m</span>
+</div>
+<div class="absolute top-0 left-[-20px] h-full flex flex-col justify-between font-label-mono text-[10px] text-on-surface-variant">
+<span>613°</span><span>306°</span><span>103°</span><span>004°</span>
+</div>
+</div>
+</div>
+<!-- Payload Status Cards -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-gutter">
+<!-- Card 1 -->
+<div class="glass-card p-4 flex flex-col justify-between group hover:border-signal-cyan transition-all duration-300">
+<div class="flex justify-between items-start">
+<div>
+<span class="font-badge-cap text-badge-cap text-on-surface-variant">TELEMETRY (1 MIN)</span>
+<div class="font-metrics-num text-metrics-num text-signal-cyan mt-1">M +5</div>
+</div>
+<div class="w-3 h-3 bg-signal-cyan rounded-full pulse-cyan"></div>
+</div>
+<div class="mt-4 h-1 w-full bg-surface-container-highest overflow-hidden">
+<div class="h-full bg-signal-cyan w-3/4 shimmer"></div>
+</div>
+</div>
+<!-- Card 2 -->
+<div class="glass-card p-4 flex flex-col justify-between group hover:border-signal-cyan transition-all duration-300 border-l-4 border-l-signal-cyan">
+<div class="flex justify-between items-start">
+<div>
+<span class="font-badge-cap text-badge-cap text-on-surface-variant">IMAGERY DUMP (5 MIN)</span>
+<div class="font-metrics-num text-metrics-num text-signal-cyan mt-1">M +4</div>
+</div>
+<div class="w-3 h-3 bg-signal-cyan rounded-full pulse-cyan"></div>
+</div>
+<div class="mt-4 h-1 w-full bg-surface-container-highest overflow-hidden">
+<div class="h-full bg-signal-cyan w-1/2 shimmer"></div>
+</div>
+</div>
+<!-- Card 3 -->
+<div class="glass-card p-4 flex flex-col justify-between group hover:border-signal-cyan transition-all duration-300">
+<div class="flex justify-between items-start">
+<div>
+<span class="font-badge-cap text-badge-cap text-on-surface-variant">SAR PAYLOAD (6 MIN)</span>
+<div class="font-metrics-num text-metrics-num text-signal-cyan mt-1 text-on-surface-variant opacity-80">M +3</div>
+</div>
+<div class="w-3 h-3 bg-on-surface-variant/30 rounded-full"></div>
+</div>
+<div class="mt-4 h-1 w-full bg-surface-container-highest overflow-hidden">
+<div class="h-full bg-on-surface-variant/30 w-1/4"></div>
+</div>
+</div>
+</div>
+<!-- Footer Stats -->
+<div class="glass-card px-6 py-4 flex flex-wrap justify-between items-center gap-6">
+<div class="flex flex-col">
+<span class="font-badge-cap text-badge-cap text-on-surface-variant">FASTAPI INFERENCE OPS</span>
+<span class="font-label-mono text-signal-cyan">8113ms</span>
+</div>
+<div class="flex flex-col">
+<span class="font-badge-cap text-badge-cap text-on-surface-variant">MODEL RANK VALUE</span>
+<span class="font-label-mono text-signal-cyan">2.052</span>
+</div>
+<div class="flex flex-col">
+<span class="font-badge-cap text-badge-cap text-on-surface-variant">OPTIMAL LAUNCH</span>
+<span class="font-label-mono text-signal-cyan">2026-05-24T12:16:00+00:00</span>
+</div>
+<div class="h-10 w-px bg-glass-border"></div>
+<div class="flex items-center gap-2">
+<div class="w-2 h-2 rounded-full bg-success-emerald shadow-[0_0_8px_#10b981]"></div>
+<span class="font-label-mono text-[10px] text-success-emerald uppercase">System Ready</span>
+</div>
+</div>
+</div>
+<!-- Side Panel: Columns 9-12 -->
+<div class="col-span-12 lg:col-span-4 space-y-gutter">
+<!-- XAI Explainer Panel -->
+<div class="glass-card h-full flex flex-col">
+<div class="p-6 border-b border-glass-border">
+<div class="flex items-center gap-3 mb-2">
+<span class="material-symbols-outlined text-signal-cyan">psychology</span>
+<h2 class="font-headline-md text-headline-md text-primary">XAI Explainer</h2>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Why the AI dynamically prioritized the exact starting Minute M+5 for transmission sequences.</p>
+</div>
+<div class="p-6 flex-grow">
+<!-- SHAP Bar Chart -->
+<div class="space-y-4">
+<!-- Feature Row -->
+<div class="space-y-1">
+<div class="flex justify-between font-label-mono text-[10px] text-on-surface-variant">
+<span>SLANT RANGE</span>
+<span>+0.84</span>
+</div>
+<div class="h-3 w-full bg-surface-container-low flex items-center px-1">
+<div class="h-1.5 bg-signal-cyan w-[84%]"></div>
+</div>
+</div>
+<!-- Feature Row -->
+<div class="space-y-1">
+<div class="flex justify-between font-label-mono text-[10px] text-on-surface-variant">
+<span>ELEVATION ANGLE</span>
+<span>+0.91</span>
+</div>
+<div class="h-3 w-full bg-surface-container-low flex items-center px-1">
+<div class="h-1.5 bg-signal-cyan w-[91%]"></div>
+</div>
+</div>
+<!-- Feature Row (Negative impact) -->
+<div class="space-y-1">
+<div class="flex justify-between font-label-mono text-[10px] text-on-surface-variant">
+<span>RAIN INTENSITY</span>
+<span>-0.12</span>
+</div>
+<div class="h-3 w-full bg-surface-container-low flex items-center justify-end px-1">
+<div class="h-1.5 bg-error-rose/60 w-[12%]"></div>
+</div>
+</div>
+<!-- Feature Row -->
+<div class="space-y-1">
+<div class="flex justify-between font-label-mono text-[10px] text-on-surface-variant">
+<span>HUMIDITY</span>
+<span>+0.06</span>
+</div>
+<div class="h-3 w-full bg-surface-container-low flex items-center px-1">
+<div class="h-1.5 bg-signal-cyan/40 w-[10%]"></div>
+</div>
+</div>
+<!-- Feature Row -->
+<div class="space-y-1">
+<div class="flex justify-between font-label-mono text-[10px] text-on-surface-variant">
+<span>CLOUD COVER</span>
+<span>+0.02</span>
+</div>
+<div class="h-3 w-full bg-surface-container-low flex items-center px-1">
+<div class="h-1.5 bg-signal-cyan/20 w-[5%]"></div>
+</div>
+</div>
+<!-- Feature Row -->
+<div class="space-y-1">
+<div class="flex justify-between font-label-mono text-[10px] text-on-surface-variant">
+<span>F10.7 FLUX</span>
+<span>+0.01</span>
+</div>
+<div class="h-3 w-full bg-surface-container-low flex items-center px-1">
+<div class="h-1.5 bg-signal-cyan/10 w-[2%]"></div>
+</div>
+</div>
+<!-- Feature Row -->
+<div class="space-y-1">
+<div class="flex justify-between font-label-mono text-[10px] text-on-surface-variant">
+<span>K-INDEX</span>
+<span>+0.00</span>
+</div>
+<div class="h-3 w-full bg-surface-container-low"></div>
+</div>
+</div>
+<!-- AI Analysis Summary Box -->
+<div class="mt-8 p-4 bg-primary-container/5 border border-glass-border">
+<div class="flex items-center gap-2 mb-3">
+<span class="material-symbols-outlined text-signal-cyan text-sm">auto_awesome</span>
+<span class="font-label-mono text-xs text-signal-cyan font-bold">AI Analysis Summary</span>
+</div>
+<div class="space-y-4 font-label-mono text-[11px] leading-relaxed overflow-y-auto max-h-[200px] pr-2 custom-scrollbar">
+<p class="text-on-surface-variant">
+<span class="text-primary font-bold uppercase">Summary:</span> The model predicts a very strong signal quality for the satellite pass, largely driven by favorable geometric conditions.
+                                </p>
+<div class="space-y-2">
+<span class="text-primary font-bold uppercase block border-b border-glass-border pb-1">Positive Factors:</span>
+<ul class="space-y-2 text-on-surface-variant">
+<li><span class="text-signal-cyan">• Elevation (51.3 degrees):</span> The relatively high elevation angle significantly increased the signal quality score by 0.9101.</li>
+<li><span class="text-signal-cyan">• Slant Range (869.24 km):</span> A moderate slant range contributed positively to the score, increasing it by 0.8470.</li>
+<li><span class="text-signal-cyan">• Humidity (16.07%):</span> Low humidity level had a minor positive impact, increasing the score by 0.0066.</li>
+<li><span class="text-signal-cyan">• K-Index (2.14):</span> Low geomagnetic activity contributed slightly to the score by 0.0056.</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- UI Background Enhancement (Atmospheric) -->
+<div class="fixed inset-0 pointer-events-none z-0">
+<div class="absolute top-1/4 left-1/4 w-96 h-96 bg-signal-cyan/5 rounded-full blur-[120px]"></div>
+<div class="absolute bottom-1/4 right-1/4 w-[500px] h-[500px] bg-secondary-container/5 rounded-full blur-[150px]"></div>
+</div>
+<script>
+        // Micro-interaction for hover effects on glass cards
+        document.querySelectorAll('.glass-card').forEach(card => {
+            card.addEventListener('mouseenter', () => {
+                card.style.transition = 'all 0.4s cubic-bezier(0.23, 1, 0.32, 1)';
+                card.style.borderColor = 'rgba(34, 211, 238, 0.4)';
+                card.style.boxShadow = '0 0 30px rgba(34, 211, 238, 0.05)';
+            });
+            card.addEventListener('mouseleave', () => {
+                card.style.borderColor = 'rgba(34, 211, 238, 0.2)';
+                card.style.boxShadow = 'none';
+            });
+        });
+
+        // Simple real-time clock simulator for UTC label
+        function updateClock() {
+            const now = new Date();
+            const utc = now.toISOString().replace('T', ' ').slice(0, 19) + '.' + Math.floor(Math.random() * 999).toString().padStart(3, '0');
+            const utcElement = document.querySelector('nav a:last-child');
+            if(utcElement) utcElement.textContent = 'UTC ' + utc.split(' ')[1];
+        }
+        setInterval(updateClock, 150);
+    </script>
+</body></html>

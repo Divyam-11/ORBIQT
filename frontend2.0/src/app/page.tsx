@@ -1,79 +1,113 @@
 import GlobeTracker from '@/components/GlobeTracker';
-import { Target, HardDrive, RadioReceiver } from 'lucide-react';
 
 export default function Home() {
   return (
-    <div className="h-full flex flex-col font-body-md">
-      <header className="mb-6">
-        <h1 className="text-display-xl font-bold text-primary mb-2 tracking-tighter">
-          OrbiQT Live Command
-        </h1>
-        <p className="text-outline text-body-lg">Real-Time Global Tracking & Payload Scheduling</p>
-      </header>
-      
-      <div className="flex flex-col xl:flex-row gap-6 h-[75vh]">
-        <div className="flex-1 rounded-2xl overflow-hidden glass-card relative min-h-[500px]">
-          <GlobeTracker />
+    <>
+      <div className="flex-1 flex gap-6 min-h-0">
+        <div className="flex-grow bg-glass-surface/40 backdrop-blur-md border border-glass-border rounded-xl relative overflow-hidden flex items-center justify-center">
+          <div className="absolute top-4 left-4 flex items-center gap-2 z-10">
+            <div className="w-2 h-2 rounded-full bg-secondary pulse-dot"></div>
+            <span className="font-label-mono text-label-mono text-secondary uppercase tracking-[0.15em]">Live Spatial Interface</span>
+          </div>
+          <div className="absolute bottom-4 right-4 font-label-mono text-label-mono text-on-surface-variant z-10 bg-space-slate-dark/60 px-2 py-1 border border-glass-border rounded">
+            LAT: 45.92° N | LON: 14.18° E | ALT: 421km
+          </div>
+          <div className="w-full h-full absolute inset-0 z-0">
+            <GlobeTracker />
+          </div>
         </div>
-        
-        <div className="w-full xl:w-96 glass-card rounded-2xl p-6 flex flex-col overflow-y-auto">
-          <h2 className="text-xl font-bold mb-4 flex items-center gap-2 text-[var(--color-secondary-fixed)]">
-            <Target className="w-5 h-5" />
-            Payload Analytics
-          </h2>
-          <p className="text-sm text-outline mb-8">
-            Sentinel-1 active tracking established. Orbiting in Low Earth Orbit (LEO) at approximately 700km altitude. Use the Transmission Analytics dashboard to calculate XAI Best Time Instances for payload downloads below:
-          </p>
+
+        <div className="w-80 flex flex-col gap-6 overflow-y-auto pr-1 custom-scrollbar">
+          <div className="bg-glass-surface backdrop-blur-md border border-glass-border rounded-lg p-4 hover:border-secondary/50 transition-colors">
+            <div className="flex justify-between items-center mb-2">
+              <span className="font-label-mono text-label-mono text-on-surface-variant">SLANT RANGE</span>
+              <span className="material-symbols-outlined text-secondary" style={{ fontVariationSettings: "'FILL' 0" }}>radar</span>
+            </div>
+            <div className="font-metrics-num text-metrics-num text-secondary">
+              1,420<span className="text-body-md text-on-surface-variant ml-1">km</span>
+            </div>
+            <div className="mt-3 h-1 bg-surface-variant rounded-full overflow-hidden">
+              <div className="h-full bg-secondary w-[65%]"></div>
+            </div>
+          </div>
           
-          <div className="space-y-4">
-            <div className="bg-[var(--color-surface-container)] p-4 rounded-xl border border-primary/20">
-              <div className="flex items-center gap-2 mb-2">
-                <RadioReceiver className="w-4 h-4 text-primary" />
-                <h3 className="font-semibold text-primary">Telemetry (1 min)</h3>
-              </div>
-              <p className="text-xs text-outline">Requires 1 minute of optimal contiguous SNR.</p>
+          <div className="bg-glass-surface backdrop-blur-md border border-glass-border rounded-lg p-4 hover:border-secondary/50 transition-colors">
+            <div className="flex justify-between items-center mb-2">
+              <span className="font-label-mono text-label-mono text-on-surface-variant">RAIN RATE ATTEN.</span>
+              <span className="material-symbols-outlined text-warning-orange" style={{ fontVariationSettings: "'FILL' 0" }}>weather_mix</span>
             </div>
-            
-            <div className="bg-[var(--color-surface-container)] p-4 rounded-xl border border-[var(--color-secondary-fixed)]/20">
-              <div className="flex items-center gap-2 mb-2">
-                <HardDrive className="w-4 h-4 text-[var(--color-secondary-fixed)]" />
-                <h3 className="font-semibold text-[var(--color-secondary-fixed)]">Imagery Dump (3 min)</h3>
-              </div>
-              <p className="text-xs text-outline">Requires 3 minutes of optimal contiguous SNR.</p>
+            <div className="font-metrics-num text-metrics-num text-warning-orange">
+              2.4<span className="text-body-md text-on-surface-variant ml-1">dB</span>
             </div>
-            
-            <div className="bg-[var(--color-surface-container)] p-4 rounded-xl border border-purple-500/20">
-              <div className="flex items-center gap-2 mb-2">
-                <Database className="w-4 h-4 text-purple-400" />
-                <h3 className="font-semibold text-purple-400">Full SAR Payload (5 min)</h3>
-              </div>
-              <p className="text-xs text-outline">Requires 5 minutes of optimal contiguous SNR.</p>
+            <div className="mt-3 flex items-end gap-1 h-8">
+              <div className="w-full bg-surface-variant h-1/4 rounded-t-sm"></div>
+              <div className="w-full bg-surface-variant h-2/4 rounded-t-sm"></div>
+              <div className="w-full bg-surface-variant h-1/4 rounded-t-sm"></div>
+              <div className="w-full bg-warning-orange h-3/4 rounded-t-sm"></div>
+              <div className="w-full bg-warning-orange h-full rounded-t-sm"></div>
+            </div>
+          </div>
+          
+          <div className="bg-glass-surface backdrop-blur-md border border-glass-border rounded-lg p-4 hover:border-secondary/50 transition-colors">
+            <div className="flex justify-between items-center mb-2">
+              <span className="font-label-mono text-label-mono text-on-surface-variant">SIGNAL-TO-NOISE (SNR)</span>
+              <span className="material-symbols-outlined text-success-emerald" style={{ fontVariationSettings: "'FILL' 0" }}>network_check</span>
+            </div>
+            <div className="font-metrics-num text-metrics-num text-success-emerald">
+              18.7<span className="text-body-md text-on-surface-variant ml-1">dB</span>
+            </div>
+            <div className="mt-2 text-badge-cap font-badge-cap text-success-emerald bg-success-emerald/10 inline-block px-2 py-1 rounded">OPTIMAL</div>
+          </div>
+          
+          <div className="bg-glass-surface backdrop-blur-md border border-glass-border rounded-lg p-4 flex-grow flex flex-col">
+            <div className="flex justify-between items-center mb-4">
+              <span className="font-label-mono text-label-mono text-secondary">AI INFERENCE LOG</span>
+            </div>
+            <div className="flex-grow font-label-mono text-xs text-on-surface-variant space-y-2 opacity-80 overflow-hidden">
+              <div className="border-l-2 border-secondary pl-2">&gt; Model X-Alpha active</div>
+              <div className="border-l-2 border-surface-variant pl-2">&gt; Detecting anomaly...</div>
+              <div className="border-l-2 border-warning-orange pl-2 text-warning-orange">&gt; Cloud cover high</div>
+              <div className="border-l-2 border-surface-variant pl-2">&gt; Adjusting freq band</div>
+              <div className="border-l-2 border-success-emerald pl-2 text-success-emerald">&gt; Lock acquired</div>
+              <div className="border-l-2 border-surface-variant pl-2">&gt; Processing packet_0x44</div>
             </div>
           </div>
         </div>
       </div>
-    </div>
-  );
-}
 
-// Quick component shim for lucide icon
-function Database(props: any) {
-  return (
-    <svg
-      {...props}
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <ellipse cx="12" cy="5" rx="9" ry="3" />
-      <path d="M3 5V19A9 3 0 0 0 21 19V5" />
-      <path d="M3 12A9 3 0 0 0 21 12" />
-    </svg>
+      <div className="h-48 bg-glass-surface/60 backdrop-blur-md border border-glass-border rounded-xl p-4 flex flex-col shrink-0">
+        <div className="flex justify-between items-center mb-4">
+          <h3 className="font-label-mono text-label-mono text-secondary tracking-widest">TRANSMISSION TIMELINE</h3>
+          <div className="flex gap-2">
+            <button className="text-on-surface-variant hover:text-secondary cursor-pointer"><span className="material-symbols-outlined text-sm">zoom_in</span></button>
+            <button className="text-on-surface-variant hover:text-secondary cursor-pointer"><span className="material-symbols-outlined text-sm">zoom_out</span></button>
+          </div>
+        </div>
+        <div className="relative flex-grow border-t border-glass-border mt-2">
+          <div className="absolute top-0 bottom-0 w-px bg-error-rose left-1/3 z-10">
+            <div className="absolute -top-2 -left-1 w-2 h-2 rounded-full bg-error-rose shadow-[0_0_8px_#f43f5e]"></div>
+          </div>
+          <div className="absolute top-4 left-10 w-32 h-8 bg-surface-variant/50 border border-surface-variant rounded flex items-center justify-center font-label-mono text-[10px] text-on-surface-variant">
+            PASS 01A
+          </div>
+          <div className="absolute top-4 left-1/3 w-48 h-8 bg-secondary/20 border border-secondary rounded flex items-center px-2 gap-2 shadow-[0_0_10px_rgba(93,230,255,0.1)]">
+            <span className="w-1.5 h-1.5 rounded-full bg-secondary pulse-dot"></span>
+            <span className="font-label-mono text-[10px] text-secondary">ACTIVE UPLINK</span>
+          </div>
+          <div className="absolute top-4 left-[70%] w-24 h-8 bg-surface-variant/50 border border-surface-variant rounded flex items-center justify-center font-label-mono text-[10px] text-on-surface-variant">
+            PASS 02B
+          </div>
+          <div className="absolute bottom-0 w-full flex justify-between font-label-mono text-[10px] text-on-surface-variant opacity-50 px-2">
+            <span>T-15m</span>
+            <span>T-10m</span>
+            <span>T-5m</span>
+            <span className="text-error-rose">NOW</span>
+            <span>T+5m</span>
+            <span>T+10m</span>
+            <span>T+15m</span>
+          </div>
+        </div>
+      </div>
+    </>
   );
 }

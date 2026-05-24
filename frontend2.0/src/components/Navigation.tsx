@@ -2,54 +2,74 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Globe, BarChart2, PlayCircle } from 'lucide-react';
 
 export function SideNav() {
   const pathname = usePathname();
 
   const links = [
-    { name: "Live 3D Tracker", href: "/", icon: <Globe className="w-5 h-5" /> },
-    { name: "Transmission Analytics", href: "/statistics", icon: <BarChart2 className="w-5 h-5" /> },
-    { name: "Continuous Simulator", href: "/simulator", icon: <PlayCircle className="w-5 h-5" /> },
+    { name: "Global Tracker", href: "/", icon: "globe_asia", status: "LINK: 98%", fill: "w-[98%]", color: "bg-secondary", activeColor: "bg-[#5de6ff]" },
+    { name: "Simulator", href: "/simulator", icon: "timeline", status: "CPU: 42%", fill: "w-[42%]", color: "bg-on-surface-variant/20" },
+    { name: "Analytics", href: "/statistics", icon: "monitoring", status: "NET: 1.2GB/s", fill: "w-[20%]", color: "bg-on-surface-variant/20" },
   ];
 
   return (
-    <nav className="flex flex-col fixed left-0 top-[72px] h-[calc(100vh-72px)] z-40 bg-slate-950/80 backdrop-blur-md w-64 border-r border-cyan-500/20 shadow-[0_0_20px_rgba(34,211,238,0.1)]">
-      <div className="p-md flex flex-col items-center border-b border-cyan-500/20 mb-sm">
-        <div className="w-16 h-16 rounded-full bg-surface-container flex items-center justify-center mb-xs border border-primary/30 glow-active">
-          <span className="material-symbols-outlined text-primary text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>
-            satellite_alt
-          </span>
-        </div>
-        <h1 className="text-cyan-400 font-black tracking-tighter text-xl text-center">SATELLITE XAI</h1>
-        <p className="text-on-surface-variant text-label-mono mt-base">Orbital Command</p>
+    <nav className="fixed left-0 top-0 h-full flex flex-col z-50 w-64 border-r border-glass-border bg-glass-surface backdrop-blur-2xl command-strip">
+      <div className="p-6 h-16 flex items-center border-b border-glass-border bg-space-slate-dark/40">
+        <h2 className="font-display-xl text-headline-md text-secondary tracking-tighter leading-none flex items-center gap-2">
+          <span className="material-symbols-outlined text-secondary">radar</span>
+          OrbiQT
+        </h2>
       </div>
-      <ul className="flex flex-col flex-grow px-sm gap-xs mt-sm">
-        {links.map((link) => {
-          const isActive = pathname === link.href;
-          return (
-            <li key={link.href}>
-              <Link
-                href={link.href}
-                className={`flex items-center gap-sm px-md py-sm rounded-lg transition-all duration-300 active:scale-95 ${
-                  isActive
-                    ? "bg-cyan-500/10 text-cyan-400 border-r-2 border-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.2)]"
-                    : "text-slate-500 hover:text-slate-300 hover:bg-slate-900/50"
-                }`}
-              >
-                {link.icon}
-                <span className="font-['Space_Grotesk'] tracking-wider uppercase text-xs font-semibold">
-                  {link.name}
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-      <div className="p-sm mt-auto">
-        <button className="w-full py-sm rounded-DEFAULT glass-button text-primary text-label-mono uppercase tracking-widest transition-all duration-300 active:scale-95">
-          Launch Mission
+      <div className="p-4">
+        <button className="w-full tactical-trigger bg-transparent border-2 border-secondary/50 text-secondary font-label-mono text-label-mono py-3 rounded-lg hover:bg-secondary hover:text-on-secondary transition-all duration-300 group flex items-center justify-center gap-2 cursor-pointer">
+          <span className="material-symbols-outlined text-sm group-hover:animate-spin">add_circle</span>
+          NEW SCHEDULE
         </button>
+      </div>
+      <div className="flex-grow flex flex-col">
+        <div className="px-4 py-2 opacity-40">
+          <span className="font-label-mono text-[10px] uppercase tracking-[0.2em] text-on-surface">System Navigation</span>
+        </div>
+        <ul className="flex flex-col space-y-1">
+          {links.map((link) => {
+            const isActive = pathname === link.href;
+            return (
+              <li key={link.href}>
+                <Link
+                  href={link.href}
+                  className={`group flex flex-col px-6 py-4 transition-all ${
+                    isActive ? "border-r-4 border-secondary bg-secondary/5 hover:bg-secondary/10" : "hover:bg-surface-variant/30"
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-1">
+                    <div className={`flex items-center gap-3 font-label-mono text-label-mono ${isActive ? "text-secondary" : "text-on-surface-variant group-hover:text-primary"}`}>
+                      <span className="material-symbols-outlined" style={{ fontVariationSettings: isActive ? "'FILL' 1" : "'FILL' 0" }}>
+                        {link.icon}
+                      </span>
+                      {link.name}
+                    </div>
+                    <span className={`text-[10px] font-label-mono ${isActive ? "text-secondary/60" : "text-on-surface-variant/40"}`}>
+                      {link.status}
+                    </span>
+                  </div>
+                  <div className="system-bar">
+                    <div className={`system-bar-fill ${link.fill} ${isActive ? (link.activeColor || "bg-[#5de6ff]") : link.color}`}></div>
+                  </div>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+      <div className="mt-auto border-t border-glass-border p-2 bg-space-slate-dark/20">
+        <a className="flex items-center gap-3 px-4 py-3 font-label-mono text-label-mono text-on-surface-variant hover:text-primary hover:bg-surface-variant/30 transition-all rounded" href="#">
+          <span className="material-symbols-outlined text-lg" style={{ fontVariationSettings: "'FILL' 0" }}>settings</span>
+          Settings
+        </a>
+        <a className="flex items-center gap-3 px-4 py-3 font-label-mono text-label-mono text-on-surface-variant hover:text-primary hover:bg-surface-variant/30 transition-all rounded" href="#">
+          <span className="material-symbols-outlined text-lg" style={{ fontVariationSettings: "'FILL' 0" }}>help</span>
+          Support
+        </a>
       </div>
     </nav>
   );
@@ -57,30 +77,38 @@ export function SideNav() {
 
 export function TopNav() {
   return (
-    <header className="flex items-center px-6 h-[72px] bg-slate-950/40 backdrop-blur-xl border-b border-cyan-500/20 shadow-none fixed top-0 left-0 right-0 w-full z-50">
-      <div className="flex items-center gap-6">
-        <div className="flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-primary pulse-dot"></span>
-          <span className="text-label-mono text-primary uppercase font-bold tracking-wider">Sys: Live</span>
+    <header className="fixed top-0 right-0 left-0 flex justify-between items-center px-8 z-40 h-16 glass-bridge backdrop-blur-xl">
+      <div className="flex items-center gap-12 pl-64">
+        <div className="flex flex-col">
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-success-emerald pulse-dot"></span>
+            <span className="font-label-mono text-label-mono text-secondary uppercase tracking-widest">Sentinel-1A | Nominal</span>
+          </div>
+          <div className="font-label-mono text-[10px] text-on-surface-variant opacity-60">MISSION PHASE: ORBITAL_MAINTENANCE_04</div>
         </div>
-        <div className="h-6 w-px bg-cyan-500/20"></div>
-        <nav className="flex gap-6">
-          <a className="text-cyan-400 font-bold border-b-2 border-cyan-400 pb-1 hover:text-cyan-300 hover:shadow-[0_0_8px_rgba(34,211,238,0.3)] transition-all cursor-pointer font-['Space_Grotesk'] text-sm tracking-tight" href="#">
-            Telemetry
-          </a>
+        <nav className="hidden lg:flex gap-8 items-center h-full">
+          <a className="font-label-mono text-label-mono text-secondary border-b-2 border-secondary pb-1 h-12 flex items-center" href="#">Live</a>
+          <a className="font-label-mono text-label-mono text-on-surface-variant hover:text-signal-cyan transition-colors h-12 flex items-center" href="#">Forecast</a>
+          <a className="font-label-mono text-label-mono text-on-surface-variant hover:text-signal-cyan transition-colors h-12 flex items-center" href="#">Archive</a>
         </nav>
       </div>
-      
-      <div className="flex gap-3 items-center ml-auto">
-        <button className="text-slate-400 hover:text-cyan-300 transition-colors p-2 rounded-full hover:bg-slate-800">
-          <span className="material-symbols-outlined">notifications_active</span>
-        </button>
-        <button className="text-slate-400 hover:text-cyan-300 transition-colors p-2 rounded-full hover:bg-slate-800">
-          <span className="material-symbols-outlined">settings</span>
-        </button>
-        <button className="text-slate-400 hover:text-cyan-300 transition-colors p-2 rounded-full hover:bg-slate-800">
-          <span className="material-symbols-outlined">account_circle</span>
-        </button>
+      <div className="flex items-center gap-8">
+        <div className="text-right">
+          <div className="font-metrics-num text-lg leading-tight text-secondary">23:14:05 <span className="text-xs">UTC</span></div>
+          <div className="font-label-mono text-[10px] text-on-surface-variant">05 OCT 2023</div>
+        </div>
+        <div className="flex gap-4 border-l border-glass-border pl-6 text-secondary">
+          <button className="relative cursor-pointer hover:text-signal-cyan transition-colors">
+            <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 0" }}>notifications</span>
+            <span className="absolute -top-1 -right-1 w-2 h-2 bg-error-rose rounded-full"></span>
+          </button>
+          <button className="cursor-pointer hover:text-signal-cyan transition-colors">
+            <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 0" }}>terminal</span>
+          </button>
+        </div>
+        <div className="flex items-center gap-3">
+          <button className="bg-secondary text-on-secondary font-label-mono text-label-mono px-5 py-2 rounded glow-sm transition-all font-bold tracking-tighter cursor-pointer">EXECUTE MISSION</button>
+        </div>
       </div>
     </header>
   );
