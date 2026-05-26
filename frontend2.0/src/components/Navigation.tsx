@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -76,15 +77,23 @@ export function SideNav() {
 }
 
 export function TopNav() {
+  const [time, setTime] = React.useState<Date | null>(null);
+
+  React.useEffect(() => {
+    setTime(new Date());
+    const timer = setInterval(() => setTime(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
   return (
     <header className="fixed top-0 right-0 left-0 flex justify-between items-center px-8 z-40 h-16 glass-bridge backdrop-blur-xl">
       <div className="flex items-center gap-12 pl-64">
         <div className="flex flex-col">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-success-emerald pulse-dot"></span>
-            <span className="font-label-mono text-label-mono text-secondary uppercase tracking-widest">Sentinel-1A | Nominal</span>
+            <span className="font-label-mono text-label-mono text-secondary uppercase tracking-widest">SYSTEM UPLINK | NOMINAL</span>
           </div>
-          <div className="font-label-mono text-[10px] text-on-surface-variant opacity-60">MISSION PHASE: ORBITAL_MAINTENANCE_04</div>
+          <div className="font-label-mono text-[10px] text-on-surface-variant opacity-60">MISSION PHASE: ACTIVE_TRACKING</div>
         </div>
         <nav className="hidden lg:flex gap-8 items-center h-full">
           <a className="font-label-mono text-label-mono text-secondary border-b-2 border-secondary pb-1 h-12 flex items-center" href="#">Live</a>
@@ -93,9 +102,19 @@ export function TopNav() {
         </nav>
       </div>
       <div className="flex items-center gap-8">
-        <div className="text-right">
-          <div className="font-metrics-num text-lg leading-tight text-secondary">23:14:05 <span className="text-xs">UTC</span></div>
-          <div className="font-label-mono text-[10px] text-on-surface-variant">05 OCT 2023</div>
+        <div className="text-right h-10 flex flex-col justify-center">
+          {time ? (
+            <>
+              <div className="font-metrics-num text-lg leading-tight text-secondary">
+                {time.toISOString().substring(11, 19)} <span className="text-xs">UTC</span>
+              </div>
+              <div className="font-label-mono text-[10px] text-on-surface-variant uppercase">
+                {time.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+              </div>
+            </>
+          ) : (
+            <div className="w-24"></div>
+          )}
         </div>
         <div className="flex gap-4 border-l border-glass-border pl-6 text-secondary">
           <button className="relative cursor-pointer hover:text-signal-cyan transition-colors">

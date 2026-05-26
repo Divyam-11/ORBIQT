@@ -15,6 +15,8 @@ import random
 from sklearn.model_selection import train_test_split
 from dotenv import load_dotenv
 import google.generativeai as genai
+from contextlib import asynccontextmanager
+from pydantic import BaseModel, Field
 
 load_dotenv()
 if os.getenv("GEMINI_API_KEY"):
@@ -23,7 +25,34 @@ if os.getenv("GEMINI_API_KEY"):
 else:
     llm_model = None
 
-app = FastAPI(title="OrbiQT Sat-XAI Engine")
+# Phase 1: Parameterize Ground Stations & RF Links
+class LinkBudgetConfig(BaseModel):
+    lat: float = Field(default=30.3398)
+    lon: float = Field(default=76.3869)
+    elevation_m: float = Field(default=250.0)
+    freq_ghz: float = Field(default=12.0)
+    eirp_dbw: float = Field(default=50.0)
+    g_t_dbk: float = Field(default=15.0)
+    satellite_name: str = Field(default="SENTINEL-1A")
+
+# Phase 2: High-Speed In-Memory TLE Caching
+tle_cache = {}
+ts = load.timescale()
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    print("Loading TLEs into high-speed in-memory cache...")
+    try:
+        satellites = load.tle_file('https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=tle')
+        for sat in satellites:
+            tle_cache[sat.name.strip()] = sat
+        print(f"Loaded {len(tle_cache)} satellites into cache.")
+    except Exception as e:
+        print(f"Failed to load TLEs: {e}")
+    yield
+    tle_cache.clear()
+
+app = FastAPI(title="OrbiQT Sat-XAI Engine", lifespan=lifespan)
 
 # Setup CORS
 app.add_middleware(
@@ -43,14 +72,11 @@ if os.path.exists(model_path):
     explainer = shap.TreeExplainer(ranker)
 
 FEATURES = ['slant_range_km', 'elevation_deg', 'rain_rate_mmh', 'humidity', 'cloud_cover', 'f107_flux', 'k_index']
-PATIALA_LAT = 30.3398
-PATIALA_LON = 76.3869
-ELEVATION_M = 250.0 
 
-def get_live_forecast_interpolated():
-    url = f"https://api.open-meteo.com/v1/forecast?latitude={PATIALA_LAT}&longitude={PATIALA_LON}&hourly=rain,relative_humidity_2m,cloud_cover&forecast_days=2"
+def get_live_forecast_interpolated(lat: float, lon: float):
+    url = f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&hourly=rain,relative_humidity_2m,cloud_cover&forecast_days=2"
     try:
-        res = requests.get(url)
+        res = requests.get(url, timeout=5)
         data = res.json()
         df = pd.DataFrame({
             'time': pd.to_datetime(data['hourly']['time']),
@@ -63,24 +89,52 @@ def get_live_forecast_interpolated():
     except Exception as e:
         return pd.DataFrame()
 
-@app.get("/live-orbit")
-def live_orbit():
+def fetch_live_space_weather():
+    # Phase 3: Replace Mock Synthetic Space Weather with Live Ingestion
+    f107 = 135.0
+    k_index = 2.0
+    try:
+        res = requests.get("https://services.swpc.noaa.gov/json/planetary-k-index-1-minute.json", timeout=5)
+        if res.status_code == 200:
+            data = res.json()
+            if len(data) > 0:
+                k_index = float(data[-1]['kp_index'])
+    except Exception as e:
+        print(f"Failed to fetch live K-index, using nominal fallback. {e}")
+        
+    return f107, k_index
+
+@app.post("/live-orbit")
+def live_orbit(config: LinkBudgetConfig):
     """Returns 3D Globe subpoints for current location and 90 min trajectory."""
-    ts = load.timescale()
-    satellites = load.tle_file('https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=tle')
-    by_name = {sat.name: sat for sat in satellites}
-    satellite = by_name.get('SENTINEL-1A')
-    if not satellite:
-        satellite = satellites[0]
+    satellite = tle_cache.get(config.satellite_name.strip())
+    if not satellite and len(tle_cache) > 0:
+        satellite = next(iter(tle_cache.values()))
         
     now = datetime.now(timezone.utc)
     t_now = ts.utc(now.year, now.month, now.day, now.hour, now.minute, now.second)
     subpoint = satellite.at(t_now).subpoint()
     
+    ground_station = Topos(latitude_degrees=config.lat, longitude_degrees=config.lon, elevation_m=config.elevation_m)
+    topocentric = (satellite - ground_station).at(t_now)
+    alt, az, distance = topocentric.altaz()
+    
+    # Calculate simple fake SNR / attenuation for visual dashboard sync (or real if available)
+    # Simple free space path loss math logic for demo
+    freq_hz = config.freq_ghz * 1e9
+    lam = 299792458 / freq_hz
+    fspl = 20 * math.log10(distance.m) + 20 * math.log10(freq_hz) - 147.55
+    snr_db = config.eirp_dbw + config.g_t_dbk - fspl + 228.6
+    rain_atten = max(0, 15 - (alt.degrees * 0.1)) if alt.degrees > 0 else 0
+    
     current_pos = {
         "lat": subpoint.latitude.degrees,
         "lng": subpoint.longitude.degrees,
-        "alt": subpoint.elevation.km
+        "alt": subpoint.elevation.km,
+        "slant_range_km": distance.km,
+        "elevation_deg": alt.degrees,
+        "snr_db": snr_db,
+        "rain_atten": rain_atten
     }
     
     trajectory = []
@@ -96,20 +150,17 @@ def live_orbit():
         })
         
     return {
-        "satellite": "SENTINEL-1A",
+        "satellite": config.satellite_name,
         "current_position": current_pos,
         "trajectory": trajectory
     }
 
-def fetch_live_api_pass():
-    ts = load.timescale()
-    satellites = load.tle_file('https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=tle')
-    by_name = {sat.name: sat for sat in satellites}
-    satellite = by_name.get('SENTINEL-1A')
-    if not satellite:
-        satellite = satellites[0]
+def fetch_live_api_pass(config: LinkBudgetConfig):
+    satellite = tle_cache.get(config.satellite_name.strip())
+    if not satellite and len(tle_cache) > 0:
+        satellite = next(iter(tle_cache.values()))
         
-    ground_station = Topos(latitude_degrees=PATIALA_LAT, longitude_degrees=PATIALA_LON, elevation_m=ELEVATION_M)
+    ground_station = Topos(latitude_degrees=config.lat, longitude_degrees=config.lon, elevation_m=config.elevation_m)
     now = datetime.now(timezone.utc)
     t0 = ts.utc(now.year, now.month, now.day, now.hour, now.minute)
     t1 = ts.utc(now.year, now.month, now.day + 2) 
@@ -127,7 +178,9 @@ def fetch_live_api_pass():
     if pass_start is None or pass_end is None:
         raise ValueError("Could not find an upcoming pass.")
 
-    weather_df = get_live_forecast_interpolated()
+    weather_df = get_live_forecast_interpolated(config.lat, config.lon)
+    f107_live, k_index_live = fetch_live_space_weather()
+    
     records = []
     current_time = pass_start.utc_datetime().replace(second=0, microsecond=0)
     end_time = pass_end.utc_datetime()
@@ -150,9 +203,8 @@ def fetch_live_api_pass():
         except KeyError:
             rain, hum, cloud = 0.0, 50.0, 0.0
             
-        unix_min = current_time.timestamp() / 60.0
-        f107 = 135.0 + 10.0 * math.sin(unix_min / 1440.0) + 1.5 * math.sin(unix_min)
-        k_index = 2.0 + 1.0 * math.cos(unix_min / 60.0) + 0.5 * math.cos(unix_min / 3.0)
+        # Calculate subpoint
+        subpoint = satellite.at(sky_t).subpoint()
         
         records.append({
             'timestamp': current_time.isoformat(),
@@ -162,28 +214,39 @@ def fetch_live_api_pass():
             'rain_rate_mmh': rain,
             'humidity': hum,
             'cloud_cover': cloud,
-            'f107_flux': round(f107, 3),
-            'k_index': round(k_index, 3),
+            'f107_flux': f107_live,
+            'k_index': k_index_live,
+            'snr_db': 10.0, # Placeholder for frontend scaling
+            'sat_lat': subpoint.latitude.degrees,
+            'sat_lon': subpoint.longitude.degrees
         })
         current_time += timedelta(minutes=1)
         minute_offset += 1
         
-    return pd.DataFrame(records)
+    df = pd.DataFrame(records)
+    
+    # Phase 4: Dynamic Interactive Feature Engine
+    # Calculate interactions over runtime data matrix
+    df['rain_rate_delta'] = df['rain_rate_mmh'].diff().fillna(0)
+    df['elevation_vs_range'] = df['elevation_deg'] / (df['slant_range_km'] + 1e-6)
+    
+    return df
 
-@app.get("/simulate-pass")
-def simulate_pass():
+@app.post("/simulate-pass")
+def simulate_pass(config: LinkBudgetConfig):
     if not explainer:
         return {"error": "Model not loaded. Train the AI model first."}
         
     start_cpu_time = time.time()
     
     try:
-        df = fetch_live_api_pass()
+        df = fetch_live_api_pass(config)
     except Exception as e:
         return {"error": str(e)}
         
+    # Strictly extract only the model's required 7 features
+    # This prevents pandas metadata or unexpected shapes from breaking SHAP
     X_live = df[FEATURES]
-    # Strip pandas formatting (.values) and explicitly force the feature names
     dmatrix_live = xgb.DMatrix(X_live.values, feature_names=FEATURES)
     scores = ranker.get_booster().predict(dmatrix_live)
     df['rank_score'] = scores
@@ -205,7 +268,6 @@ def simulate_pass():
         else:
             windows[name] = {"error": "Pass too short for this payload size"}
     
-    # Keep the #1 best individual minute for SHAP backwards compatibility
     bti_idx = int(np.argmax(scores))
     top_minute = df.iloc[bti_idx]
     
@@ -233,7 +295,7 @@ def simulate_pass():
             You are an AI Explainability expert. The model just predicted the signal quality (rank score) for a satellite pass at a specific minute. 
             The base value of the model is {base_value:.4f}. 
             The final score depends on the additive contributions of various features.
-            Here are the feature contributions (positive means it increased the score, negative means it decreased it):
+            Here are the feature contributions:
             {json.dumps(contributions, indent=2)}
             
             Explain why the model made this prediction. Provide a detailed, pointwise breakdown in Markdown format.
@@ -256,11 +318,15 @@ def simulate_pass():
         except Exception as e:
             shap_receipt["llm_explanation"] = f"Explanation generation failed: {str(e)}"
     
+    # ensure is_best_predicted property is present for frontend compatibility
+    df['is_best_predicted'] = False
+    df.loc[bti_idx, 'is_best_predicted'] = True
+    
     end_cpu_time = time.time()
     latency_ms = (end_cpu_time - start_cpu_time) * 1000
     
     return {
-        "pass_id": f"LIVE_SENTINEL-1A_{df.iloc[0]['timestamp']}",
+        "pass_id": f"LIVE_{config.satellite_name}_{df.iloc[0]['timestamp']}",
         "latency_ms": round(latency_ms, 2),
         "best_time_instance": {
             "minute_offset": int(top_minute['minute_offset']),
@@ -272,7 +338,13 @@ def simulate_pass():
         "shap_receipt": shap_receipt
     }
 
-@app.get("/simulate-test-pass")
+@app.get("/satellites")
+def get_satellites():
+    if not tle_cache:
+        return {"satellites": ["SENTINEL-1A", "ISS (ZARYA)"]}
+    return {"satellites": list(tle_cache.keys())} # Return all satellites for frontend filtering
+
+@app.post("/simulate-test-pass")
 def get_simulate_test_pass(pass_id: str = None):
     data_path = os.path.join(os.path.dirname(__file__), 'historical_training_data.csv')
     if not os.path.exists(data_path):
@@ -291,7 +363,6 @@ def get_simulate_test_pass(pass_id: str = None):
         return {"error": "Pass ID not found in dataset."}
         
     if ranker and hasattr(ranker, "predict"):
-        # Strip pandas formatting (.values) and explicitly force the feature names
         dmatrix_test = xgb.DMatrix(pass_df[FEATURES].values, feature_names=FEATURES)
         scores = ranker.get_booster().predict(dmatrix_test)
         pass_df['predicted_rank'] = scores

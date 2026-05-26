@@ -2,18 +2,20 @@ import pandas as pd
 import numpy as np
 import requests
 from skyfield.api import Topos, load, EarthSatellite
-from datetime import timedelta
+from datetime import timedelta, datetime, timezone
 import os
 import math
+from pydantic import BaseModel, Field
 
-# Constants
-PATIALA_LAT = 30.3398
-PATIALA_LON = 76.3869
-ELEVATION_M = 250.0 
+class LinkBudgetConfig(BaseModel):
+    lat: float = Field(default=30.3398)
+    lon: float = Field(default=76.3869)
+    elevation_m: float = Field(default=250.0)
+    freq_ghz: float = Field(default=12.0)
+    eirp_dbw: float = Field(default=50.0)
+    g_t_dbk: float = Field(default=15.0)
+    satellite_name: str = Field(default="SENTINEL-1A")
 
-KU_BAND_FREQ_GHZ = 12.0
-EIRP_DBW = 50.0
-G_T_DBK = 15.0
 BANDWIDTH_HZ = 36e6
 
 def calculate_fspl(slant_range_km, freq_ghz):
@@ -33,10 +35,10 @@ def calculate_atmospheric_attenuation(lat, lon, freq_ghz, elevation_angle, rain_
     
     return L_rain + L_gas
 
-def calculate_snr(fspl, l_atm):
+def calculate_snr(fspl, l_atm, config: LinkBudgetConfig):
     k_boltzmann_db = -228.6
     bandwidth_db = 10 * np.log10(BANDWIDTH_HZ)
-    return EIRP_DBW - fspl - l_atm + G_T_DBK - k_boltzmann_db - bandwidth_db
+    return config.eirp_dbw - fspl - l_atm + config.g_t_dbk - k_boltzmann_db - bandwidth_db
 
 def get_historical_weather(lat, lon, start_date, end_date):
     url = f"https://archive-api.open-meteo.com/v1/archive?latitude={lat}&longitude={lon}&start_date={start_date}&end_date={end_date}&hourly=rain,relative_humidity_2m,cloud_cover"
@@ -50,26 +52,27 @@ def get_historical_weather(lat, lon, start_date, end_date):
             'cloud_cover': data['hourly']['cloud_cover']
         })
         df.set_index('time', inplace=True)
-        # CRITICAL FIX: Interpolate hourly weather to minute-by-minute so XGBoost pairwise ranker 
-        # sees variance within the 15-minute pass window!
         df_minute = df.resample('1min').interpolate(method='linear')
         return df_minute
     return pd.DataFrame()
 
-def generate_historical_dataset():
+def fetch_historical_space_weather():
+    # Helper to load historical space weather if needed, defaulting to nomial baseline for now
+    pass
+
+def generate_historical_dataset(config: LinkBudgetConfig = LinkBudgetConfig()):
     ts = load.timescale()
     line1 = '1 39634U 14016A   23245.50000000  .00000000  00000-0  00000-0 0  9997'
     line2 = '2 39634  98.1800  40.0000 0001000   0.0000 360.0000 14.59000000500005'
-    satellite = EarthSatellite(line1, line2, 'SENTINEL-1A', ts)
+    satellite = EarthSatellite(line1, line2, config.satellite_name, ts)
     
-    ground_station = Topos(latitude_degrees=PATIALA_LAT, longitude_degrees=PATIALA_LON, elevation_m=ELEVATION_M)
+    ground_station = Topos(latitude_degrees=config.lat, longitude_degrees=config.lon, elevation_m=config.elevation_m)
     
-    # Use full year 2023 for vast data scale
     start_date = '2023-01-01'
     end_date = '2023-12-31'
     
-    print("Fetching and interpolating historical weather (1 Year)...")
-    weather_df = get_historical_weather(PATIALA_LAT, PATIALA_LON, start_date, end_date)
+    print(f"Fetching and interpolating historical weather for {config.lat}, {config.lon} (1 Year)...")
+    weather_df = get_historical_weather(config.lat, config.lon, start_date, end_date)
     
     t0 = ts.utc(2023, 1, 1)
     t1 = ts.utc(2023, 12, 31)
@@ -96,7 +99,6 @@ def generate_historical_dataset():
                 
                 try:
                     if not weather_df.empty:
-                        # Extract exact minute string without timezone to match interpolated index
                         w = weather_df.loc[current_time.replace(tzinfo=None)]
                         rain = float(w['rain_rate'])
                         hum = float(w['humidity'])
@@ -107,15 +109,13 @@ def generate_historical_dataset():
                     rain, hum, cloud = 0, 50, 0
                 
                 if distance.km > 0 and alt.degrees > 0:
-                    fspl = calculate_fspl(distance.km, KU_BAND_FREQ_GHZ)
-                    l_atm = calculate_atmospheric_attenuation(PATIALA_LAT, PATIALA_LON, KU_BAND_FREQ_GHZ, alt.degrees, rain, hum)
-                    snr = calculate_snr(fspl, l_atm)
+                    fspl = calculate_fspl(distance.km, config.freq_ghz)
+                    l_atm = calculate_atmospheric_attenuation(config.lat, config.lon, config.freq_ghz, alt.degrees, rain, hum)
+                    snr = calculate_snr(fspl, l_atm, config)
                     
-                    # Deterministic micro-variance for space weather tied to UTC timestamp
-                    # High-frequency scintillation mimicking K-index variations
-                    unix_min = current_time.timestamp() / 60.0
-                    f107 = 135.0 + 10.0 * math.sin(unix_min / 1440.0) + 1.5 * math.sin(unix_min)
-                    k_index = 2.0 + 1.0 * math.cos(unix_min / 60.0) + 0.5 * math.cos(unix_min / 3.0)
+                    # Real space weather historically would be merged here, using nominal fallback
+                    f107 = 135.0
+                    k_index = 2.0
                     
                     records.append({
                         'pass_id': pass_id,
@@ -125,8 +125,8 @@ def generate_historical_dataset():
                         'rain_rate_mmh': rain,
                         'humidity': hum,
                         'cloud_cover': cloud,
-                        'f107_flux': round(f107, 3),
-                        'k_index': round(k_index, 3),
+                        'f107_flux': f107,
+                        'k_index': k_index,
                         'fspl_db': fspl,
                         'l_atm_db': l_atm,
                         'snr_db': snr

@@ -1,19 +1,61 @@
+"use client";
+
+import React, { useState, useEffect } from 'react';
 import GlobeTracker from '@/components/GlobeTracker';
+import SatelliteAutocomplete from '@/components/SatelliteAutocomplete';
 
 export default function Home() {
+  const [selectedSatellite, setSelectedSatellite] = useState('SENTINEL-1A');
+  const [satellitesList, setSatellitesList] = useState<string[]>([]);
+  const [telemetry, setTelemetry] = useState<any>(null);
+
+  useEffect(() => {
+    const fetchSatellites = async () => {
+      try {
+        const res = await fetch("http://localhost:8000/satellites");
+        const json = await res.json();
+        if (json.satellites) setSatellitesList(json.satellites);
+      } catch (e) {
+        console.error("Failed to fetch satellites:", e);
+      }
+    };
+    fetchSatellites();
+  }, []);
+
+  const globeConfig = {
+    satellite_name: selectedSatellite,
+    lat: 30.3398,
+    lon: 76.3869,
+    elevation_m: 250.0,
+    freq_ghz: 12.0
+  };
+
   return (
     <>
       <div className="flex-1 flex gap-6 min-h-0">
         <div className="flex-grow bg-glass-surface/40 backdrop-blur-md border border-glass-border rounded-xl relative overflow-hidden flex items-center justify-center">
-          <div className="absolute top-4 left-4 flex items-center gap-2 z-10">
-            <div className="w-2 h-2 rounded-full bg-secondary pulse-dot"></div>
-            <span className="font-label-mono text-label-mono text-secondary uppercase tracking-[0.15em]">Live Spatial Interface</span>
+          <div className="absolute top-4 left-4 flex flex-col gap-2 z-10">
+            <div className="flex items-center gap-2">
+              <div className="w-2 h-2 rounded-full bg-secondary pulse-dot"></div>
+              <span className="font-label-mono text-label-mono text-secondary uppercase tracking-[0.15em]">Live Spatial Interface</span>
+            </div>
+            <div className="flex items-center gap-2 mt-2 bg-black/40 p-2 rounded border border-white/5 backdrop-blur-md">
+              <label className="font-label-mono text-[10px] text-on-surface-variant uppercase">TARGET:</label>
+              <SatelliteAutocomplete
+                value={selectedSatellite}
+                onChange={(val) => setSelectedSatellite(val)}
+                className="w-48"
+                inputClassName="bg-black/50 text-signal-cyan text-[10px]"
+              />
+            </div>
           </div>
           <div className="absolute bottom-4 right-4 font-label-mono text-label-mono text-on-surface-variant z-10 bg-space-slate-dark/60 px-2 py-1 border border-glass-border rounded">
-            LAT: 45.92° N | LON: 14.18° E | ALT: 421km
+            {telemetry ? 
+              `LAT: ${telemetry.lat?.toFixed(2)}° | LON: ${telemetry.lng?.toFixed(2)}° | ALT: ${telemetry.alt?.toFixed(0)}km` : 
+              "CALCULATING ORBIT..."}
           </div>
           <div className="w-full h-full absolute inset-0 z-0">
-            <GlobeTracker />
+            <GlobeTracker config={globeConfig} onData={(d) => setTelemetry(d.current_position)} />
           </div>
         </div>
 
@@ -24,10 +66,10 @@ export default function Home() {
               <span className="material-symbols-outlined text-secondary" style={{ fontVariationSettings: "'FILL' 0" }}>radar</span>
             </div>
             <div className="font-metrics-num text-metrics-num text-secondary">
-              1,420<span className="text-body-md text-on-surface-variant ml-1">km</span>
+              {telemetry ? telemetry.slant_range_km?.toLocaleString(undefined, {maximumFractionDigits:0}) : "..."}<span className="text-body-md text-on-surface-variant ml-1">km</span>
             </div>
             <div className="mt-3 h-1 bg-surface-variant rounded-full overflow-hidden">
-              <div className="h-full bg-secondary w-[65%]"></div>
+              <div className="h-full bg-secondary" style={{ width: telemetry ? `${Math.min(100, Math.max(5, (5000 - telemetry.slant_range_km)/50))}%` : '0%' }}></div>
             </div>
           </div>
           
@@ -37,7 +79,7 @@ export default function Home() {
               <span className="material-symbols-outlined text-warning-orange" style={{ fontVariationSettings: "'FILL' 0" }}>weather_mix</span>
             </div>
             <div className="font-metrics-num text-metrics-num text-warning-orange">
-              2.4<span className="text-body-md text-on-surface-variant ml-1">dB</span>
+              {telemetry ? telemetry.rain_atten?.toFixed(1) : "..."}<span className="text-body-md text-on-surface-variant ml-1">dB</span>
             </div>
             <div className="mt-3 flex items-end gap-1 h-8">
               <div className="w-full bg-surface-variant h-1/4 rounded-t-sm"></div>
@@ -54,9 +96,11 @@ export default function Home() {
               <span className="material-symbols-outlined text-success-emerald" style={{ fontVariationSettings: "'FILL' 0" }}>network_check</span>
             </div>
             <div className="font-metrics-num text-metrics-num text-success-emerald">
-              18.7<span className="text-body-md text-on-surface-variant ml-1">dB</span>
+              {telemetry ? telemetry.snr_db?.toFixed(1) : "..."}<span className="text-body-md text-on-surface-variant ml-1">dB</span>
             </div>
-            <div className="mt-2 text-badge-cap font-badge-cap text-success-emerald bg-success-emerald/10 inline-block px-2 py-1 rounded">OPTIMAL</div>
+            <div className="mt-2 text-badge-cap font-badge-cap text-success-emerald bg-success-emerald/10 inline-block px-2 py-1 rounded">
+              {telemetry ? (telemetry.snr_db > 10 ? "OPTIMAL" : telemetry.snr_db > 0 ? "MARGINAL" : "DEGRADED") : "..."}
+            </div>
           </div>
           
           <div className="bg-glass-surface backdrop-blur-md border border-glass-border rounded-lg p-4 flex-grow flex flex-col">

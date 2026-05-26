@@ -1,22 +1,48 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   ResponsiveContainer, ComposedChart, Line, Bar, XAxis, YAxis, CartesianGrid, 
   Tooltip, Legend, ReferenceLine, BarChart, Cell, ReferenceArea
 } from 'recharts';
 import ReactMarkdown from 'react-markdown';
+import SatelliteAutocomplete from './SatelliteAutocomplete';
 
 export default function Dashboard() {
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [selectedSatellite, setSelectedSatellite] = useState('SENTINEL-1A');
+  const [satellitesList, setSatellitesList] = useState<string[]>([]);
+
+  React.useEffect(() => {
+    const fetchSatellites = async () => {
+      try {
+        const res = await fetch("http://localhost:8000/satellites");
+        const json = await res.json();
+        if (json.satellites) setSatellitesList(json.satellites);
+      } catch (e) {
+        console.error("Failed to fetch satellites:", e);
+      }
+    };
+    fetchSatellites();
+  }, []);
 
   const triggerSimulation = async () => {
     setLoading(true);
     setError('');
     try {
-      const res = await fetch('http://localhost:8000/simulate-pass');
+      const res = await fetch('http://localhost:8000/simulate-pass', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          satellite_name: selectedSatellite,
+          lat: 30.3398,
+          lon: 76.3869,
+          elevation_m: 250.0,
+          freq_ghz: 12.0
+        })
+      });
       if (!res.ok) throw new Error('API Error');
       const json = await res.json();
       if (json.error) throw new Error(json.error);
@@ -37,18 +63,28 @@ export default function Dashboard() {
           <h1 className="font-display-xl text-display-xl text-secondary tracking-tight mt-4">Transmission Analytics</h1>
           <p className="font-label-mono text-on-surface-variant uppercase tracking-[0.2em] mt-2 text-xs">Calculate Next Available Ground-Station Window</p>
         </div>
-        <button 
-          onClick={triggerSimulation}
-          disabled={loading}
-          className="flex items-center gap-2 border border-signal-cyan text-signal-cyan px-6 py-3 font-bold font-label-mono hover:bg-signal-cyan/10 transition-all cursor-pointer disabled:opacity-50"
-        >
-          {loading ? (
-            <span className="material-symbols-outlined text-lg animate-spin" style={{ fontVariationSettings: "'FILL' 0" }}>sync</span>
-          ) : (
-            <span className="material-symbols-outlined text-lg" style={{ fontVariationSettings: "'FILL' 0" }}>layers</span>
-          )}
-          {loading ? 'CALCULATING...' : 'CALCULATE BEST PAYLOADS'}
-        </button>
+        <div className="flex items-center gap-4">
+          <div className="flex flex-col gap-1">
+            <label className="font-label-mono text-[10px] text-on-surface-variant uppercase">Target Satellite</label>
+            <SatelliteAutocomplete 
+              value={selectedSatellite} 
+              onChange={(val) => setSelectedSatellite(val)} 
+              className="w-48"
+            />
+          </div>
+          <button 
+            onClick={triggerSimulation}
+            disabled={loading}
+            className="flex items-center gap-2 border border-signal-cyan text-signal-cyan px-6 py-3 font-bold font-label-mono hover:bg-signal-cyan/10 transition-all cursor-pointer disabled:opacity-50 mt-4"
+          >
+            {loading ? (
+              <span className="material-symbols-outlined text-lg animate-spin" style={{ fontVariationSettings: "'FILL' 0" }}>sync</span>
+            ) : (
+              <span className="material-symbols-outlined text-lg" style={{ fontVariationSettings: "'FILL' 0" }}>layers</span>
+            )}
+            {loading ? 'CALCULATING...' : 'CALCULATE BEST PAYLOADS'}
+          </button>
+        </div>
       </div>
 
       {error && (
