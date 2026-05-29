@@ -8,71 +8,54 @@ export function SideNav() {
   const pathname = usePathname();
 
   const links = [
-    { name: "Global Tracker", href: "/", icon: "globe_asia", status: "LINK: 98%", fill: "w-[98%]", color: "bg-secondary", activeColor: "bg-[#5de6ff]" },
-    { name: "Simulator", href: "/simulator", icon: "timeline", status: "CPU: 42%", fill: "w-[42%]", color: "bg-on-surface-variant/20" },
-    { name: "Analytics", href: "/statistics", icon: "monitoring", status: "NET: 1.2GB/s", fill: "w-[20%]", color: "bg-on-surface-variant/20" },
+    { name: "Global Tracker", href: "/", icon: "public" },
+    { name: "Simulator", href: "/simulator", icon: "biotech" },
+    { name: "Payloads", href: "/payloads", icon: "inventory_2" },
+    { name: "Analytics", href: "/statistics", icon: "leaderboard" },
+    { name: "AI Logs", href: "/ai-logs", icon: "psychology" },
   ];
 
   return (
-    <nav className="fixed left-0 top-0 h-full flex flex-col z-50 w-64 border-r border-glass-border bg-glass-surface backdrop-blur-2xl command-strip">
-      <div className="p-6 h-16 flex items-center border-b border-glass-border bg-space-slate-dark/40">
-        <h2 className="font-display-xl text-headline-md text-secondary tracking-tighter leading-none flex items-center gap-2">
-          <span className="material-symbols-outlined text-secondary">radar</span>
-          OrbiQT
-        </h2>
+    <aside className="fixed left-0 flex flex-col pb-8 z-40 backdrop-blur-lg border-glass-border w-64 shadow-xl top-24 bottom-6 left-6 rounded-3xl bg-white/5 border">
+      <div className="px-6 mb-8 mt-4">
+        <div className="font-label-mono text-signal-cyan text-xs tracking-widest">ORBIQT</div>
+        <div className="font-label-mono text-on-surface-variant text-[10px] opacity-40 uppercase">Control Strip v4.0</div>
       </div>
-      <div className="p-4">
-        <button className="w-full tactical-trigger bg-transparent border-2 border-secondary/50 text-secondary font-label-mono text-label-mono py-3 rounded-lg hover:bg-secondary hover:text-on-secondary transition-all duration-300 group flex items-center justify-center gap-2 cursor-pointer">
-          <span className="material-symbols-outlined text-sm group-hover:animate-spin">add_circle</span>
-          NEW SCHEDULE
-        </button>
-      </div>
-      <div className="flex-grow flex flex-col">
-        <div className="px-4 py-2 opacity-40">
-          <span className="font-label-mono text-[10px] uppercase tracking-[0.2em] text-on-surface">System Navigation</span>
+      <nav className="flex-grow">
+        {links.map((link) => {
+          const isActive = pathname === link.href;
+          return (
+            <Link
+              key={link.href}
+              href={link.href}
+              className={
+                isActive
+                  ? "bg-secondary-container/20 text-signal-cyan border-l-4 border-signal-cyan flex items-center gap-3 font-label-mono translate-x-1 transition-transform p-5 mx-2 rounded-2xl"
+                  : "text-on-surface-variant flex items-center gap-3 hover:bg-white/5 font-label-mono transition-colors duration-200 p-5 mx-2 rounded-2xl"
+              }
+            >
+              <span className="material-symbols-outlined text-xl">{link.icon}</span>
+              <span className="">{link.name}</span>
+            </Link>
+          );
+        })}
+      </nav>
+      <div className="mt-auto">
+        <div className="px-4 mb-4">
+          <button className="w-full bg-error-rose/10 border border-error-rose/30 text-error-rose font-bold font-label-mono py-2 hover:bg-error-rose/20 transition-all text-xs">
+            EMERGENCY SHUTDOWN
+          </button>
         </div>
-        <ul className="flex flex-col space-y-1">
-          {links.map((link) => {
-            const isActive = pathname === link.href;
-            return (
-              <li key={link.href}>
-                <Link
-                  href={link.href}
-                  className={`group flex flex-col px-6 py-4 transition-all ${
-                    isActive ? "border-r-4 border-secondary bg-secondary/5 hover:bg-secondary/10" : "hover:bg-surface-variant/30"
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-1">
-                    <div className={`flex items-center gap-3 font-label-mono text-label-mono ${isActive ? "text-secondary" : "text-on-surface-variant group-hover:text-primary"}`}>
-                      <span className="material-symbols-outlined" style={{ fontVariationSettings: isActive ? "'FILL' 1" : "'FILL' 0" }}>
-                        {link.icon}
-                      </span>
-                      {link.name}
-                    </div>
-                    <span className={`text-[10px] font-label-mono ${isActive ? "text-secondary/60" : "text-on-surface-variant/40"}`}>
-                      {link.status}
-                    </span>
-                  </div>
-                  <div className="system-bar">
-                    <div className={`system-bar-fill ${link.fill} ${isActive ? (link.activeColor || "bg-[#5de6ff]") : link.color}`}></div>
-                  </div>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-      <div className="mt-auto border-t border-glass-border p-2 bg-space-slate-dark/20">
-        <a className="flex items-center gap-3 px-4 py-3 font-label-mono text-label-mono text-on-surface-variant hover:text-primary hover:bg-surface-variant/30 transition-all rounded" href="#">
-          <span className="material-symbols-outlined text-lg" style={{ fontVariationSettings: "'FILL' 0" }}>settings</span>
-          Settings
+        <a className="text-on-surface-variant flex items-center gap-3 px-4 py-2 hover:bg-white/5 font-label-mono text-xs" href="#">
+          <span className="material-symbols-outlined text-lg">monitor_heart</span>
+          <span className="">System Health</span>
         </a>
-        <a className="flex items-center gap-3 px-4 py-3 font-label-mono text-label-mono text-on-surface-variant hover:text-primary hover:bg-surface-variant/30 transition-all rounded" href="#">
-          <span className="material-symbols-outlined text-lg" style={{ fontVariationSettings: "'FILL' 0" }}>help</span>
-          Support
+        <a className="text-on-surface-variant flex items-center gap-3 px-4 py-2 hover:bg-white/5 font-label-mono text-xs" href="#">
+          <span className="material-symbols-outlined text-lg">help_center</span>
+          <span className="">Support</span>
         </a>
       </div>
-    </nav>
+    </aside>
   );
 }
 
@@ -81,53 +64,30 @@ export function TopNav() {
 
   React.useEffect(() => {
     setTime(new Date());
-    const timer = setInterval(() => setTime(new Date()), 1000);
+    const timer = setInterval(() => setTime(new Date()), 150);
     return () => clearInterval(timer);
   }, []);
 
   return (
-    <header className="fixed top-0 right-0 left-0 flex justify-between items-center px-8 z-40 h-16 glass-bridge backdrop-blur-xl">
-      <div className="flex items-center gap-12 pl-64">
-        <div className="flex flex-col">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-success-emerald pulse-dot"></span>
-            <span className="font-label-mono text-label-mono text-secondary uppercase tracking-widest">SYSTEM UPLINK | NOMINAL</span>
-          </div>
-          <div className="font-label-mono text-[10px] text-on-surface-variant opacity-60">MISSION PHASE: ACTIVE_TRACKING</div>
-        </div>
-        <nav className="hidden lg:flex gap-8 items-center h-full">
-          <a className="font-label-mono text-label-mono text-secondary border-b-2 border-secondary pb-1 h-12 flex items-center" href="#">Live</a>
-          <a className="font-label-mono text-label-mono text-on-surface-variant hover:text-signal-cyan transition-colors h-12 flex items-center" href="#">Forecast</a>
-          <a className="font-label-mono text-label-mono text-on-surface-variant hover:text-signal-cyan transition-colors h-12 flex items-center" href="#">Archive</a>
+    <header className="fixed top-0 z-50 flex justify-between items-center w-full px-8 h-16 bg-glass-surface backdrop-blur-md border-b border-glass-border shadow-[0_0_15px_rgba(34,211,238,0.1)] mt-4 mx-6 rounded-2xl left-6 right-6" style={{ width: "calc(100% - 48px)" }}>
+      <div className="flex items-center gap-6">
+        <span className="font-headline-md text-signal-cyan font-bold tracking-tighter">OrbiQT Sat-XAI</span>
+        <nav className="hidden md:flex gap-8 items-center">
+          <a className="text-signal-cyan border-b-2 border-signal-cyan font-bold font-label-mono py-1" href="#">SENTINEL-1A | NOMINAL</a>
+          <a className="text-on-surface-variant font-label-mono hover:text-signal-cyan transition-all" href="#">
+            {time ? `UTC ${time.toISOString().replace('T', ' ').substring(11, 23)}` : "UTC ..."}
+          </a>
         </nav>
       </div>
-      <div className="flex items-center gap-8">
-        <div className="text-right h-10 flex flex-col justify-center">
-          {time ? (
-            <>
-              <div className="font-metrics-num text-lg leading-tight text-secondary">
-                {time.toISOString().substring(11, 19)} <span className="text-xs">UTC</span>
-              </div>
-              <div className="font-label-mono text-[10px] text-on-surface-variant uppercase">
-                {time.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
-              </div>
-            </>
-          ) : (
-            <div className="w-24"></div>
-          )}
+      <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2 mr-4">
+          <span className="material-symbols-outlined text-signal-cyan text-sm">settings</span>
+          <span className="material-symbols-outlined text-signal-cyan text-sm">notifications</span>
+          <span className="material-symbols-outlined text-signal-cyan text-sm">account_circle</span>
         </div>
-        <div className="flex gap-4 border-l border-glass-border pl-6 text-secondary">
-          <button className="relative cursor-pointer hover:text-signal-cyan transition-colors">
-            <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 0" }}>notifications</span>
-            <span className="absolute -top-1 -right-1 w-2 h-2 bg-error-rose rounded-full"></span>
-          </button>
-          <button className="cursor-pointer hover:text-signal-cyan transition-colors">
-            <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 0" }}>terminal</span>
-          </button>
-        </div>
-        <div className="flex items-center gap-3">
-          <button className="bg-secondary text-on-secondary font-label-mono text-label-mono px-5 py-2 rounded glow-sm transition-all font-bold tracking-tighter cursor-pointer">EXECUTE MISSION</button>
-        </div>
+        <button className="bg-signal-cyan text-on-primary px-6 py-2 font-bold font-label-mono hover:shadow-[0_0_20px_rgba(34,211,238,0.4)] transition-all active:scale-95 duration-150">
+          EXECUTE MISSION
+        </button>
       </div>
     </header>
   );
