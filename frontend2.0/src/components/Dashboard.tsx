@@ -6,13 +6,13 @@ import {
   Tooltip, Legend, ReferenceLine, BarChart, Cell, ReferenceArea
 } from 'recharts';
 import ReactMarkdown from 'react-markdown';
-import SatelliteAutocomplete from './SatelliteAutocomplete';
+import { useGlobalState } from '@/context/GlobalStateContext';
 
 export default function Dashboard() {
+  const { satelliteName } = useGlobalState();
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [selectedSatellite, setSelectedSatellite] = useState('SENTINEL-1A');
   const [satellitesList, setSatellitesList] = useState<string[]>([]);
 
   React.useEffect(() => {
@@ -36,7 +36,7 @@ export default function Dashboard() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          satellite_name: selectedSatellite,
+          satellite_name: satelliteName,
           lat: 30.3398,
           lon: 76.3869,
           elevation_m: 250.0,
@@ -64,14 +64,6 @@ export default function Dashboard() {
           <p className="font-label-mono text-on-surface-variant uppercase tracking-[0.2em] mt-2 text-xs">Calculate Next Available Ground-Station Window</p>
         </div>
         <div className="flex items-center gap-4">
-          <div className="flex flex-col gap-1">
-            <label className="font-label-mono text-[10px] text-on-surface-variant uppercase">Target Satellite</label>
-            <SatelliteAutocomplete 
-              value={selectedSatellite} 
-              onChange={(val) => setSelectedSatellite(val)} 
-              className="w-48"
-            />
-          </div>
           <button 
             onClick={triggerSimulation}
             disabled={loading}
@@ -115,7 +107,7 @@ export default function Dashboard() {
               
               <div className="h-[300px] w-full relative">
                 <ResponsiveContainer width="100%" height="100%">
-                  <ComposedChart data={data.pass_data} margin={{ top: 20, right: 20, left: -20, bottom: 20 }}>
+                  <ComposedChart data={data.pass_data} margin={{ top: 20, right: 0, left: 0, bottom: 20 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(34,211,238,0.1)" vertical={false} />
                     
                     <XAxis 
@@ -130,7 +122,7 @@ export default function Dashboard() {
                     <YAxis 
                       yAxisId="left" 
                       stroke="var(--color-on-surface-variant)" 
-                      tickFormatter={(val) => `${val}°`} 
+                      tickFormatter={(val) => `${Number(val).toFixed(2)}°`} 
                       tickLine={false} 
                       axisLine={false}
                       domain={['dataMin', 'dataMax']}
@@ -141,7 +133,7 @@ export default function Dashboard() {
                       yAxisId="right" 
                       orientation="right" 
                       stroke="var(--color-on-surface-variant)" 
-                      tickFormatter={(val) => `${val}`} 
+                      tickFormatter={(val) => `${Number(val).toFixed(2)}`} 
                       tickLine={false} 
                       axisLine={false}
                       className="font-label-mono text-[10px]"
@@ -272,12 +264,13 @@ export default function Dashboard() {
                       <XAxis type="number" stroke="var(--color-outline-variant)" className="font-label-mono text-[10px]" />
                       <YAxis dataKey="name" type="category" width={100} stroke="var(--color-on-surface-variant)" className="font-label-mono text-[10px]" tickFormatter={(val) => val.split('_')[0].toUpperCase()} />
                       <Tooltip 
-                        contentStyle={{ backgroundColor: 'var(--color-glass-surface)', borderColor: 'var(--color-signal-cyan)', borderRadius: '4px', color: 'var(--color-on-surface)' }}
+                        contentStyle={{ backgroundColor: 'rgba(0,0,0,0.8)', borderColor: 'var(--color-signal-cyan)', borderRadius: '4px' }}
+                        itemStyle={{ color: '#fff', fontFamily: 'Space Grotesk', fontSize: '12px' }}
+                        labelStyle={{ color: 'var(--color-signal-cyan)', fontFamily: 'Space Grotesk', fontWeight: 'bold' }}
                         formatter={(value: any, name: any, props: any) => [
-                          `${Number(value) > 0 ? '+' : ''}${Number(value).toFixed(3)} (Actual: ${props.payload.actual_value})`, 
+                          `${Number(value) > 0 ? '+' : ''}${Number(value).toFixed(3)} (Actual: ${typeof props.payload.actual_value === 'number' ? props.payload.actual_value.toFixed(2) : props.payload.actual_value})`, 
                           'SHAP Impact'
                         ]}
-                        labelStyle={{ fontFamily: 'Space Grotesk' }}
                       />
                       <Bar dataKey="contribution" radius={[0, 2, 2, 0]}>
                         {data.shap_receipt.additive_contributions.map((entry: any, index: number) => (

@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, ReferenceArea } from 'recharts';
 import GlobeTracker from '@/components/GlobeTracker';
 import ReactMarkdown from 'react-markdown';
-import SatelliteAutocomplete from '@/components/SatelliteAutocomplete';
+
 
 interface LinkBudgetConfig {
   lat: number;
@@ -38,15 +38,22 @@ const CustomTooltip = ({ active, payload, label }: any) => {
   return null;
 }
 
+import { useGlobalState } from "@/context/GlobalStateContext";
+
 export default function Simulator() {
+  const { satelliteName } = useGlobalState();
   // Phase 1: Unified config control state
   const [linkConfig, setLinkConfig] = useState<LinkBudgetConfig>({
     lat: 30.3398,
     lon: 76.3869,
     elevation_m: 250.0,
     freq_ghz: 12.0,
-    satellite_name: "SENTINEL-1A"
+    satellite_name: satelliteName
   });
+
+  useEffect(() => {
+    setLinkConfig(prev => ({ ...prev, satellite_name: satelliteName }));
+  }, [satelliteName]);
 
   const [passData, setPassData] = useState<any[]>([]);
   const [playbackData, setPlaybackData] = useState<any[]>([]);
@@ -205,13 +212,7 @@ export default function Simulator() {
 
       {/* Phase 1: Configuration Control Panel */}
       <section className="glass-card p-6 mb-8 rounded-xl flex flex-wrap gap-6 items-end relative z-50">
-        <div className="flex flex-col gap-2 flex-grow">
-          <label className="font-label-mono text-[10px] text-on-surface-variant">TARGET SATELLITE</label>
-          <SatelliteAutocomplete 
-            value={linkConfig.satellite_name} 
-            onChange={(val) => handleConfigChange({ target: { name: 'satellite_name', value: val } } as any)} 
-          />
-        </div>
+
         <div className="flex flex-col gap-2 w-24">
           <label className="font-label-mono text-[10px] text-on-surface-variant">LATITUDE</label>
           <input type="number" step="0.0001" name="lat" value={linkConfig.lat} onChange={handleConfigChange} className="bg-black/30 border border-glass-border text-white text-sm font-label-mono px-3 py-2 rounded focus:outline-none focus:border-signal-cyan" />
@@ -326,34 +327,36 @@ export default function Simulator() {
         </div>
 
         <div className="col-span-12 lg:col-span-3 space-y-6">
-          <div className="glass-card p-6 rounded-xl border-l-4 border-signal-cyan flex flex-col min-h-[350px]">
-            <h2 className="font-headline-md text-headline-md text-secondary mb-6 flex items-center justify-between mt-2">
+          <div className="glass-card p-6 rounded-xl border-l-4 border-signal-cyan flex flex-col h-[400px]">
+            <h2 className="font-headline-md text-headline-md text-secondary mb-4 flex items-center justify-between mt-2">
               Current Telemetry
               <span className="material-symbols-outlined text-signal-cyan text-[24px]">sensors</span>
             </h2>
-            <div className="space-y-6 flex-grow">
+            <div className="flex flex-col justify-between flex-grow pb-2">
               {currentStatus ? (
                 <>
                   <div>
                     <p className="font-label-mono text-[10px] text-on-surface-variant uppercase tracking-[0.2em] mb-1">TIME</p>
-                    <p className="font-metrics-num text-[28px] text-white">{new Date(currentStatus.timestamp).toLocaleTimeString()}</p>
+                    <p className="font-metrics-num text-[28px] text-white leading-none">{new Date(currentStatus.timestamp).toLocaleTimeString()}</p>
                   </div>
                   <div>
                     <p className="font-label-mono text-[10px] text-on-surface-variant uppercase tracking-[0.2em] mb-1">TARGET SNR</p>
-                    <p className="font-metrics-num text-[36px] text-signal-cyan">{currentStatus.snr_db.toFixed(2)} <span className="text-[16px] font-label-mono text-on-surface-variant">dB</span></p>
+                    <p className="font-metrics-num text-[32px] text-signal-cyan leading-none">{currentStatus.snr_db.toFixed(2)} <span className="text-[16px] font-label-mono text-on-surface-variant">dB</span></p>
                   </div>
-                  <div className={`p-4 rounded-lg border ${currentStatus.is_best_predicted ? 'bg-secondary-container/30 border-signal-cyan active-glow' : 'bg-white/5 border-glass-border'}`}>
+                  <div className={`px-4 py-3 rounded-lg border ${currentStatus.is_best_predicted ? 'bg-secondary-container/30 border-signal-cyan active-glow' : 'bg-white/5 border-glass-border'}`}>
                     <p className="font-label-mono text-[10px] text-on-surface-variant uppercase tracking-[0.2em] mb-1">PREDICTED RANK</p>
-                    <p className="font-metrics-num text-[36px] text-data-blue">{currentStatus.predicted_rank ? currentStatus.predicted_rank.toFixed(0) : currentStatus.rank_score?.toFixed(0) || 0}</p>
+                    <p className="font-metrics-num text-[32px] text-data-blue leading-none">{currentStatus.predicted_rank ? currentStatus.predicted_rank.toFixed(0) : currentStatus.rank_score?.toFixed(0) || 0}</p>
                     {currentStatus.is_best_predicted && <span className="text-[10px] text-white font-bold tracking-widest mt-1 block">OPTIMAL MINUTE</span>}
                   </div>
-                  <div>
-                    <p className="font-label-mono text-[10px] text-error-rose uppercase tracking-[0.2em] mb-1">ATMOSPHERIC RAIN RATE</p>
-                    <p className="font-metrics-num text-[24px] text-error-rose">{currentStatus.rain_rate_mmh.toFixed(2)} <span className="text-[14px] font-label-mono">mm/h</span></p>
-                  </div>
-                  <div>
-                    <p className="font-label-mono text-[10px] text-on-surface-variant uppercase tracking-[0.2em] mb-1">SLANT RANGE</p>
-                    <p className="font-metrics-num text-[24px] text-signal-cyan">{currentStatus.slant_range_km.toFixed(2)} <span className="text-[14px] font-label-mono text-on-surface-variant">km</span></p>
+                  <div className="flex gap-4">
+                    <div>
+                      <p className="font-label-mono text-[10px] text-error-rose uppercase tracking-[0.2em] mb-1">RAIN RATE</p>
+                      <p className="font-metrics-num text-[20px] text-error-rose leading-none">{currentStatus.rain_rate_mmh.toFixed(2)} <span className="text-[14px] font-label-mono">mm/h</span></p>
+                    </div>
+                    <div>
+                      <p className="font-label-mono text-[10px] text-on-surface-variant uppercase tracking-[0.2em] mb-1">SLANT RANGE</p>
+                      <p className="font-metrics-num text-[20px] text-signal-cyan leading-none">{currentStatus.slant_range_km.toFixed(2)} <span className="text-[14px] font-label-mono text-on-surface-variant">km</span></p>
+                    </div>
                   </div>
                 </>
               ) : (
@@ -365,13 +368,13 @@ export default function Simulator() {
             </div>
           </div>
 
-          <div className="glass-card p-6 rounded-xl flex flex-col gap-3 max-h-[400px]">
-            <div className="flex items-center gap-2 border-b border-glass-border pb-3">
+          <div className="glass-card p-6 rounded-xl flex flex-col gap-3 h-[250px]">
+            <div className="flex items-center gap-2 border-b border-glass-border pb-3 shrink-0">
               <span className="material-symbols-outlined text-data-blue text-[18px]">psychology_alt</span>
               <h3 className="font-label-mono text-[12px] text-secondary tracking-widest">XAI INFERENCE LOG</h3>
             </div>
             <div className="space-y-2 overflow-y-auto custom-scrollbar flex-grow mt-2">
-              {playbackData.length > 0 ? playbackData.slice(-6).map((d, i) => (
+              {playbackData.length > 0 ? playbackData.map((d, i) => (
                 <div key={i} className="text-[10px] font-label-mono bg-black/30 p-2 rounded border border-white/5">
                   <span className="text-signal-cyan">[{new Date(d.timestamp).toLocaleTimeString()}]</span> Model processed rank: {d.predicted_rank ? d.predicted_rank.toFixed(0) : d.rank_score?.toFixed(0) || 0}
                 </div>

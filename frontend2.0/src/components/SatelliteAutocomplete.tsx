@@ -6,12 +6,14 @@ export default function SatelliteAutocomplete({
   value, 
   onChange, 
   className = "",
-  inputClassName = ""
+  inputClassName = "",
+  inputStyle = {}
 }: { 
   value: string; 
   onChange: (val: string) => void;
   className?: string;
   inputClassName?: string;
+  inputStyle?: React.CSSProperties;
 }) {
   const [satellites, setSatellites] = useState<string[]>([]);
   const [query, setQuery] = useState(value);
@@ -82,10 +84,11 @@ export default function SatelliteAutocomplete({
         }}
         onKeyDown={handleKeyDown}
         placeholder="Search satellite..."
-        className={`w-full bg-black/30 border border-glass-border text-white text-sm font-label-mono px-3 py-2 rounded focus:outline-none focus:border-signal-cyan ${inputClassName}`}
+        className={inputClassName || `w-full bg-black/30 border border-glass-border text-white text-sm font-label-mono px-3 py-2 rounded focus:outline-none focus:border-signal-cyan`}
+        style={inputStyle}
       />
       {isOpen && filtered.length > 0 && (
-        <ul className="absolute z-50 w-full mt-1 max-h-60 overflow-y-auto custom-scrollbar bg-[#0f172a] border border-glass-border rounded shadow-xl backdrop-blur-xl">
+        <ul className="absolute z-50 min-w-[220px] whitespace-nowrap mt-1 max-h-60 overflow-y-auto custom-scrollbar bg-[#0f172a] border border-glass-border rounded shadow-xl backdrop-blur-xl">
           {filtered.slice(0, 100).map((sat, i) => (
             <li 
               key={i} 

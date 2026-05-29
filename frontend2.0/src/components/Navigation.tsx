@@ -59,8 +59,12 @@ export function SideNav() {
   );
 }
 
+import SatelliteAutocomplete from "./SatelliteAutocomplete";
+import { useGlobalState } from "@/context/GlobalStateContext";
+
 export function TopNav() {
   const [time, setTime] = React.useState<Date | null>(null);
+  const { satelliteName, setSatelliteName } = useGlobalState();
 
   React.useEffect(() => {
     setTime(new Date());
@@ -71,10 +75,22 @@ export function TopNav() {
   return (
     <header className="fixed top-0 z-50 flex justify-between items-center w-full px-8 h-16 bg-glass-surface backdrop-blur-md border-b border-glass-border shadow-[0_0_15px_rgba(34,211,238,0.1)] mt-4 mx-6 rounded-2xl left-6 right-6" style={{ width: "calc(100% - 48px)" }}>
       <div className="flex items-center gap-6">
-        <span className="font-headline-md text-signal-cyan font-bold tracking-tighter">OrbiQT Sat-XAI</span>
-        <nav className="hidden md:flex gap-8 items-center">
-          <a className="text-signal-cyan border-b-2 border-signal-cyan font-bold font-label-mono py-1" href="#">SENTINEL-1A | NOMINAL</a>
-          <a className="text-on-surface-variant font-label-mono hover:text-signal-cyan transition-all" href="#">
+        <Link href="/" className="font-headline-md text-signal-cyan font-bold tracking-tighter hover:opacity-80 transition-opacity">
+          OrbiQT Sat-XAI
+        </Link>
+        <nav className="hidden md:flex gap-4 items-center">
+          <div className="flex items-center text-signal-cyan border-b-2 border-signal-cyan font-bold font-label-mono pb-1 relative group hover:bg-signal-cyan/10 transition-colors px-2 rounded-t-sm">
+            <span className="material-symbols-outlined text-[14px] mr-1.5 opacity-60 group-hover:opacity-100 transition-opacity">track_changes</span>
+            <SatelliteAutocomplete 
+              value={satelliteName}
+              onChange={setSatelliteName}
+              inputClassName="bg-transparent text-signal-cyan font-bold font-label-mono placeholder-signal-cyan/50 focus:outline-none uppercase p-0 m-0 leading-none h-auto border-0 focus:ring-0 cursor-pointer"
+              inputStyle={{ width: `${Math.max(satelliteName.length, 5)}ch` }}
+              className=""
+            />
+            <span className="ml-2 opacity-80">| NOMINAL</span>
+          </div>
+          <a className="text-on-surface-variant font-label-mono hover:text-signal-cyan transition-all ml-4" href="#">
             {time ? `UTC ${time.toISOString().replace('T', ' ').substring(11, 23)}` : "UTC ..."}
           </a>
         </nav>

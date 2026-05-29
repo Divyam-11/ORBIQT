@@ -17,6 +17,7 @@ from dotenv import load_dotenv
 import google.generativeai as genai
 from contextlib import asynccontextmanager
 from pydantic import BaseModel, Field
+from data_pipeline import calculate_fspl, calculate_atmospheric_attenuation, calculate_snr
 
 load_dotenv()
 if os.getenv("GEMINI_API_KEY"):
@@ -206,6 +207,13 @@ def fetch_live_api_pass(config: LinkBudgetConfig):
         # Calculate subpoint
         subpoint = satellite.at(sky_t).subpoint()
         
+        if distance.km > 0 and alt.degrees > 0:
+            fspl = calculate_fspl(distance.km, config.freq_ghz)
+            l_atm = calculate_atmospheric_attenuation(config.lat, config.lon, config.freq_ghz, alt.degrees, rain, hum)
+            snr = calculate_snr(fspl, l_atm, config)
+        else:
+            snr = 0.0
+        
         records.append({
             'timestamp': current_time.isoformat(),
             'minute_offset': minute_offset,
@@ -216,7 +224,7 @@ def fetch_live_api_pass(config: LinkBudgetConfig):
             'cloud_cover': cloud,
             'f107_flux': f107_live,
             'k_index': k_index_live,
-            'snr_db': 10.0, # Placeholder for frontend scaling
+            'snr_db': snr,
             'sat_lat': subpoint.latitude.degrees,
             'sat_lon': subpoint.longitude.degrees
         })

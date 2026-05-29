@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { SideNav, TopNav } from "@/components/Navigation";
+import { GlobalStateProvider } from "@/context/GlobalStateContext";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -34,13 +35,15 @@ export default function RootLayout({
       <body
         className={`${inter.variable} ${spaceGrotesk.variable} antialiased bg-space-slate-dark text-on-surface h-screen w-full overflow-hidden dot-matrix font-body-md selection:bg-secondary selection:text-on-secondary`}
       >
-        <TopNav />
-        <SideNav />
-        <div className="pl-64 pt-16 h-screen w-full flex flex-col">
-          <main className="flex-1 overflow-y-auto px-8 pb-8 pt-12 flex flex-col gap-8 relative">
-            {children}
-          </main>
-        </div>
+        <GlobalStateProvider>
+          <TopNav />
+          <SideNav />
+          <div className="pl-64 pt-16 h-screen w-full flex flex-col">
+            <main className="flex-1 overflow-y-auto px-8 pb-8 pt-12 flex flex-col gap-8 relative">
+              {children}
+            </main>
+          </div>
+        </GlobalStateProvider>
       </body>
     </html>
   );

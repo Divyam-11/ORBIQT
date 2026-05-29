@@ -2,10 +2,10 @@
 
 import React, { useState, useEffect } from 'react';
 import GlobeTracker from '@/components/GlobeTracker';
-import SatelliteAutocomplete from '@/components/SatelliteAutocomplete';
+import { useGlobalState } from '@/context/GlobalStateContext';
 
 export default function Home() {
-  const [selectedSatellite, setSelectedSatellite] = useState('SENTINEL-1A');
+  const { satelliteName } = useGlobalState();
   const [satellitesList, setSatellitesList] = useState<string[]>([]);
   const [telemetry, setTelemetry] = useState<any>(null);
 
@@ -23,7 +23,7 @@ export default function Home() {
   }, []);
 
   const globeConfig = {
-    satellite_name: selectedSatellite,
+    satellite_name: satelliteName,
     lat: 30.3398,
     lon: 76.3869,
     elevation_m: 250.0,
@@ -40,13 +40,7 @@ export default function Home() {
               <span className="font-label-mono text-label-mono text-secondary uppercase tracking-[0.15em]">Live Spatial Interface</span>
             </div>
             <div className="flex items-center gap-2 mt-2 bg-black/40 p-2 rounded border border-white/5 backdrop-blur-md">
-              <label className="font-label-mono text-[10px] text-on-surface-variant uppercase">TARGET:</label>
-              <SatelliteAutocomplete
-                value={selectedSatellite}
-                onChange={(val) => setSelectedSatellite(val)}
-                className="w-48"
-                inputClassName="bg-black/50 text-signal-cyan text-[10px]"
-              />
+              <label className="font-label-mono text-[10px] text-on-surface-variant uppercase">TARGET: {satelliteName}</label>
             </div>
           </div>
           <div className="absolute bottom-4 right-4 font-label-mono text-label-mono text-on-surface-variant z-10 bg-space-slate-dark/60 px-2 py-1 border border-glass-border rounded">
