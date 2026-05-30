@@ -8,6 +8,7 @@ export default function Home() {
   const { satelliteName } = useGlobalState();
   const [satellitesList, setSatellitesList] = useState<string[]>([]);
   const [telemetry, setTelemetry] = useState<any>(null);
+  const [timelineData, setTimelineData] = useState<any>(null);
 
   useEffect(() => {
     const fetchSatellites = async () => {
@@ -29,6 +30,24 @@ export default function Home() {
     elevation_m: 250.0,
     freq_ghz: 12.0
   };
+
+  useEffect(() => {
+    const fetchTimeline = async () => {
+      setTimelineData(null);
+      try {
+        const res = await fetch('http://localhost:8000/simulate-pass', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(globeConfig)
+        });
+        const json = await res.json();
+        if (!json.error) setTimelineData(json);
+      } catch (e) {
+        console.error(e);
+      }
+    };
+    fetchTimeline();
+  }, [satelliteName]);
 
   return (
     <>
@@ -113,36 +132,61 @@ export default function Home() {
         </div>
       </div>
 
-      <div className="h-48 bg-glass-surface/60 backdrop-blur-md border border-glass-border rounded-xl p-4 flex flex-col shrink-0">
-        <div className="flex justify-between items-center mb-4">
-          <h3 className="font-label-mono text-label-mono text-secondary tracking-widest">TRANSMISSION TIMELINE</h3>
+      <div className="h-48 bg-glass-surface/60 backdrop-blur-md border border-glass-border rounded-xl p-4 flex flex-col shrink-0 overflow-hidden relative">
+        <div className="flex justify-between items-center mb-4 z-20">
+          <h3 className="font-label-mono text-label-mono text-secondary tracking-widest flex items-center gap-2">
+            TRANSMISSION TIMELINE
+            {!timelineData && <span className="w-2 h-2 rounded-full bg-signal-cyan animate-pulse"></span>}
+          </h3>
           <div className="flex gap-2">
-            <button className="text-on-surface-variant hover:text-secondary cursor-pointer"><span className="material-symbols-outlined text-sm">zoom_in</span></button>
-            <button className="text-on-surface-variant hover:text-secondary cursor-pointer"><span className="material-symbols-outlined text-sm">zoom_out</span></button>
+            <span className="font-label-mono text-[10px] text-on-surface-variant bg-black/40 px-2 py-1 rounded border border-white/5">
+              {satelliteName}
+            </span>
           </div>
         </div>
-        <div className="relative flex-grow border-t border-glass-border mt-2">
-          <div className="absolute top-0 bottom-0 w-px bg-error-rose left-1/3 z-10">
+        
+        <div className="relative flex-grow border-t border-glass-border mt-2 pt-4">
+          <div className="absolute top-0 bottom-0 w-px bg-error-rose left-[20%] z-10">
             <div className="absolute -top-2 -left-1 w-2 h-2 rounded-full bg-error-rose shadow-[0_0_8px_#f43f5e]"></div>
+            <span className="absolute -bottom-4 -translate-x-1/2 font-label-mono text-[10px] text-error-rose whitespace-nowrap">NOW</span>
           </div>
-          <div className="absolute top-4 left-10 w-32 h-8 bg-surface-variant/50 border border-surface-variant rounded flex items-center justify-center font-label-mono text-[10px] text-on-surface-variant">
-            PASS 01A
-          </div>
-          <div className="absolute top-4 left-1/3 w-48 h-8 bg-secondary/20 border border-secondary rounded flex items-center px-2 gap-2 shadow-[0_0_10px_rgba(93,230,255,0.1)]">
-            <span className="w-1.5 h-1.5 rounded-full bg-secondary pulse-dot"></span>
-            <span className="font-label-mono text-[10px] text-secondary">ACTIVE UPLINK</span>
-          </div>
-          <div className="absolute top-4 left-[70%] w-24 h-8 bg-surface-variant/50 border border-surface-variant rounded flex items-center justify-center font-label-mono text-[10px] text-on-surface-variant">
-            PASS 02B
-          </div>
+
+          {timelineData && timelineData.payload_windows && (
+            <>
+              {Object.entries(timelineData.payload_windows).map(([key, window]: [string, any], index) => {
+                if (window.error) return null;
+                // Roughly map offsets to percentages (max offset is usually ~15-20 min)
+                const offsetPercent = 20 + (window.start_minute_offset * 4); // 4% width per minute
+                const durationPercent = window.duration_mins * 4;
+                const colors = ['bg-signal-cyan/20 border-signal-cyan text-signal-cyan', 'bg-data-blue/20 border-data-blue text-data-blue', 'bg-warning-orange/20 border-warning-orange text-warning-orange'];
+                const titles = ['TELEMETRY', 'IMAGERY', 'SAR DUMP'];
+                return (
+                  <div 
+                    key={key}
+                    className={`absolute top-4 h-8 ${colors[index % 3]} border rounded flex flex-col justify-center px-2 shadow-[0_0_10px_currentColor] overflow-hidden`}
+                    style={{ left: `${Math.min(offsetPercent, 90)}%`, width: `${Math.max(durationPercent, 10)}%` }}
+                  >
+                    <span className="font-label-mono text-[9px] font-bold leading-none truncate">{titles[index % 3]}</span>
+                    <span className="font-label-mono text-[8px] opacity-80 leading-none truncate">T+{window.start_minute_offset}m</span>
+                  </div>
+                );
+              })}
+            </>
+          )}
+
+          {!timelineData && (
+            <div className="absolute inset-0 flex items-center justify-center font-label-mono text-[12px] text-signal-cyan animate-pulse">
+              CALCULATING ORBITAL PASS...
+            </div>
+          )}
+
           <div className="absolute bottom-0 w-full flex justify-between font-label-mono text-[10px] text-on-surface-variant opacity-50 px-2">
-            <span>T-15m</span>
-            <span>T-10m</span>
             <span>T-5m</span>
-            <span className="text-error-rose">NOW</span>
+            <span>T+0m</span>
             <span>T+5m</span>
             <span>T+10m</span>
             <span>T+15m</span>
+            <span>T+20m</span>
           </div>
         </div>
       </div>
