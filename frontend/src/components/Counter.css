@@ -1,0 +1,52 @@
+.counter-container {
+  position: relative;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.counter-counter {
+  display: flex;
+  overflow: hidden;
+  line-height: 1;
+}
+
+.counter-digit {
+  position: relative;
+  width: 1ch;
+  flex: 0 0 1ch;
+  font-variant-numeric: tabular-nums;
+}
+
+.counter-decimal {
+  width: 0.55ch;
+  flex-basis: 0.55ch;
+}
+
+.counter-number {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gradient-container {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.top-gradient,
+.bottom-gradient {
+  position: absolute;
+  left: 0;
+  width: 100%;
+}
+
+.top-gradient {
+  top: 0;
+}
+
+.bottom-gradient {
+  bottom: 0;
+}

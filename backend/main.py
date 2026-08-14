@@ -1,5 +1,6 @@
 import os
 import json
+import asyncio
 import xgboost as xgb
 import shap
 import pandas as pd
@@ -7,8 +8,9 @@ import numpy as np
 import time
 import requests
 import math
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 from datetime import datetime, timedelta, timezone
 from skyfield.api import Topos, load, EarthSatellite
 import random
@@ -155,6 +157,56 @@ def live_orbit(config: LinkBudgetConfig):
         "current_position": current_pos,
         "trajectory": trajectory
     }
+
+
+@app.get("/live-orbit/stream")
+async def live_orbit_stream(request: Request, config: LinkBudgetConfig = Depends()):
+    """Push live orbit fixes over SSE with resumable event ids and heartbeats."""
+    last_event_id = request.headers.get("last-event-id", "0")
+    try:
+        sequence = max(0, int(last_event_id))
+    except ValueError:
+        sequence = 0
+
+    async def event_generator():
+        nonlocal sequence
+        yield "retry: 2000\n\n"
+        while True:
+            if await request.is_disconnected():
+                break
+
+            try:
+                # The existing orbit calculation is synchronous; keep it off
+                # the event loop so one slow TLE calculation cannot block the
+                # rest of the API.
+                payload = await asyncio.to_thread(live_orbit, config)
+                sequence += 1
+                envelope = {
+                    "sequence": sequence,
+                    "server_timestamp": datetime.now(timezone.utc).isoformat(),
+                    "data": payload,
+                }
+                yield f"id: {sequence}\nevent: orbit\ndata: {json.dumps(envelope, separators=(',', ':'))}\n\n"
+            except Exception as error:
+                # Keep the stream alive for transient calculation failures;
+                # the next cycle can recover without a full browser reconnect.
+                error_payload = {"message": str(error), "server_timestamp": datetime.now(timezone.utc).isoformat()}
+                yield f"event: orbit-error\ndata: {json.dumps(error_payload, separators=(',', ':'))}\n\n"
+
+            await asyncio.sleep(5)
+            # SSE comments are invisible to the UI but keep proxies and the
+            # browser connection alive between orbit fixes.
+            yield ": heartbeat\n\n"
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache, no-transform",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
 
 def fetch_live_api_pass(config: LinkBudgetConfig):
     satellite = tle_cache.get(config.satellite_name.strip())

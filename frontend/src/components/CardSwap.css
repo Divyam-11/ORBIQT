@@ -1,0 +1,27 @@
+.card-swap-container {
+  position: relative;
+  perspective: 1000px;
+  overflow: visible;
+  transform-style: preserve-3d;
+}
+
+.card-swap-container > .card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 20px;
+  background: #111411;
+  transform-style: preserve-3d;
+  will-change: transform;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-swap-container > .card {
+    transition: none;
+  }
+}

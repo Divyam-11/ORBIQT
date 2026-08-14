@@ -1,0 +1,37 @@
+.scroll-stack-scroller {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow-x: visible;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: rgba(242, 121, 27, 0.45) transparent;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+  transform: translateZ(0);
+  will-change: scroll-position;
+}
+
+.scroll-stack-scroller::-webkit-scrollbar { width: 5px; }
+.scroll-stack-scroller::-webkit-scrollbar-track { background: transparent; }
+.scroll-stack-scroller::-webkit-scrollbar-thumb { border-radius: 999px; background: rgba(242, 121, 27, 0.42); }
+
+.scroll-stack-inner {
+  min-height: 100%;
+  padding: 22px 0 220px;
+}
+
+.scroll-stack-card {
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+  transform-origin: top center;
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+}
+
+.scroll-stack-end { width: 100%; height: 1px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-stack-scroller { scroll-behavior: auto; }
+}

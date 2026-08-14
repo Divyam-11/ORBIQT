@@ -1,0 +1,7581 @@
+<!DOCTYPE html>
+
+
+
+<html lang="en">
+
+
+
+<head>
+
+
+
+  <meta charset="UTF-8" />
+
+
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+
+
+  <title>ORBIQT — Satellite Intelligence</title>
+
+
+
+
+
+
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+
+
+
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+
+
+  <link
+
+
+
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap"
+
+
+
+    rel="stylesheet"
+
+
+
+  />
+
+
+
+
+
+
+
+  <style>
+
+
+
+    :root {
+
+
+
+      --bg: #f6f2e9;
+
+
+
+      --bg-soft: #f1ecdf;
+
+
+
+      --text: #141412;
+
+
+
+      --muted: #76736d;
+
+
+
+      --line: #dcd5c8;
+
+
+
+
+
+
+
+      --orange: #d66822;
+
+
+
+      --orange-dark: #a94b17;
+
+
+
+      --brown: #71523e;
+
+
+
+      --olive: #78725b;
+
+
+
+
+
+
+
+      --black: #11110f;
+
+
+
+      --white: #fffdf8;
+
+
+
+
+
+
+
+      --serif: "Instrument Serif", Georgia, serif;
+
+
+
+      --sans: "DM Sans", Arial, sans-serif;
+
+
+
+
+
+
+
+      --page: min(1210px, calc(100% - 80px));
+
+
+
+    }
+
+
+
+
+
+
+
+    * {
+
+
+
+      margin: 0;
+
+
+
+      padding: 0;
+
+
+
+      box-sizing: border-box;
+
+
+
+    }
+
+
+
+
+
+
+
+    html {
+
+
+
+      scroll-behavior: smooth;
+
+
+
+    }
+
+
+
+
+
+
+
+    body {
+
+
+
+      font-family: var(--sans);
+
+
+
+      background:
+
+
+
+        radial-gradient(circle at 88% 7%, rgba(215, 153, 93, .13), transparent 24%),
+
+
+
+        radial-gradient(circle at 15% 30%, rgba(113, 82, 62, .06), transparent 22%),
+
+
+
+        var(--bg);
+
+
+
+      color: var(--text);
+
+
+
+      overflow-x: hidden;
+
+
+
+    }
+
+
+
+
+
+
+
+    a {
+
+
+
+      color: inherit;
+
+
+
+      text-decoration: none;
+
+
+
+    }
+
+
+
+
+
+
+
+    img {
+
+
+
+      display: block;
+
+
+
+      max-width: 100%;
+
+
+
+    }
+
+
+
+
+
+
+
+    button,
+
+
+
+    input {
+
+
+
+      font: inherit;
+
+
+
+    }
+
+
+
+
+
+
+
+    .page-shell {
+
+
+
+      position: relative;
+
+
+
+      overflow: hidden;
+
+
+
+    }
+
+
+
+
+
+
+
+    .grain {
+
+
+
+      position: fixed;
+
+
+
+      inset: 0;
+
+
+
+      z-index: 100;
+
+
+
+      opacity: .06;
+
+
+
+      pointer-events: none;
+
+
+
+      mix-blend-mode: multiply;
+
+
+
+      background-image:
+
+
+
+        url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.25'/%3E%3C/svg%3E");
+
+
+
+    }
+
+
+
+
+
+
+
+    /* ------------------------------------------------------------
+
+
+
+       GLOBAL
+
+
+
+    ------------------------------------------------------------ */
+
+
+
+
+
+
+
+    .container {
+
+
+
+      width: var(--page);
+
+
+
+      margin: auto;
+
+
+
+    }
+
+
+
+
+
+
+
+    .eyebrow {
+
+
+
+      font-size: 10px;
+
+
+
+      letter-spacing: .28em;
+
+
+
+      text-transform: uppercase;
+
+
+
+      font-weight: 600;
+
+
+
+      margin-bottom: 18px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .serif-title {
+
+
+
+      font-family: var(--serif);
+
+
+
+      font-weight: 400;
+
+
+
+      line-height: .96;
+
+
+
+      letter-spacing: -.025em;
+
+
+
+    }
+
+
+
+
+
+
+
+    .orange-dot {
+
+
+
+      color: var(--orange);
+
+
+
+    }
+
+
+
+
+
+
+
+    .muted {
+
+
+
+      color: var(--muted);
+
+
+
+    }
+
+
+
+
+
+
+
+    .btn {
+
+
+
+      min-height: 46px;
+
+
+
+      padding: 0 22px;
+
+
+
+      border-radius: 13px;
+
+
+
+      display: inline-flex;
+
+
+
+      align-items: center;
+
+
+
+      justify-content: center;
+
+
+
+      gap: 13px;
+
+
+
+      font-size: 13px;
+
+
+
+      font-weight: 500;
+
+
+
+      border: 1px solid transparent;
+
+
+
+      transition: .25s ease;
+
+
+
+      cursor: pointer;
+
+
+
+    }
+
+
+
+
+
+
+
+    .btn-dark {
+
+
+
+      color: white;
+
+
+
+      background: var(--black);
+
+
+
+      box-shadow: 0 10px 24px rgba(0,0,0,.08);
+
+
+
+    }
+
+
+
+
+
+
+
+    .btn-dark:hover {
+
+
+
+      transform: translateY(-2px);
+
+
+
+      background: #292924;
+
+
+
+    }
+
+
+
+
+
+
+
+    .btn-light {
+
+
+
+      background: rgba(255,255,255,.34);
+
+
+
+      border-color: var(--line);
+
+
+
+    }
+
+
+
+
+
+
+
+    /* ------------------------------------------------------------
+
+
+
+       NAV
+
+
+
+    ------------------------------------------------------------ */
+
+
+
+
+
+
+
+    .nav {
+
+
+
+      height: 92px;
+
+
+
+      position: relative;
+
+
+
+      z-index: 20;
+
+
+
+    }
+
+
+
+
+
+
+
+    .nav-inner {
+
+
+
+      width: var(--page);
+
+
+
+      height: 100%;
+
+
+
+      margin: auto;
+
+
+
+      display: flex;
+
+
+
+      align-items: center;
+
+
+
+      justify-content: space-between;
+
+
+
+    }
+
+
+
+
+
+
+
+    .logo {
+
+
+
+      display: flex;
+
+
+
+      align-items: center;
+
+
+
+      gap: 11px;
+
+
+
+      letter-spacing: .28em;
+
+
+
+      font-weight: 600;
+
+
+
+      font-size: 19px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .logo-mark {
+
+
+
+      width: 24px;
+
+
+
+      height: 24px;
+
+
+
+      border-radius: 50%;
+
+
+
+      border: 2px solid var(--text);
+
+
+
+      position: relative;
+
+
+
+    }
+
+
+
+
+
+
+
+    .logo-mark::after {
+
+
+
+      content: "";
+
+
+
+      position: absolute;
+
+
+
+      width: 8px;
+
+
+
+      height: 8px;
+
+
+
+      background: var(--orange);
+
+
+
+      border-radius: 50%;
+
+
+
+      left: 6px;
+
+
+
+      top: 6px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .nav-links {
+
+
+
+      display: flex;
+
+
+
+      align-items: center;
+
+
+
+      gap: 35px;
+
+
+
+      font-size: 12px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .nav-links a {
+
+
+
+      opacity: .72;
+
+
+
+      transition: .2s ease;
+
+
+
+    }
+
+
+
+
+
+
+
+    .nav-links a:hover {
+
+
+
+      opacity: 1;
+
+
+
+    }
+
+
+
+
+
+
+
+    .nav-actions {
+
+
+
+      display: flex;
+
+
+
+      gap: 10px;
+
+
+
+    }
+
+
+
+
+
+
+
+    /* ------------------------------------------------------------
+
+
+
+       HERO
+
+
+
+    ------------------------------------------------------------ */
+
+
+
+
+
+
+
+    .hero {
+
+
+
+      min-height: 820px;
+
+
+
+      position: relative;
+
+
+
+    }
+
+
+
+
+
+
+
+    .hero-inner {
+
+
+
+      width: var(--page);
+
+
+
+      margin: auto;
+
+
+
+      min-height: 720px;
+
+
+
+      position: relative;
+
+
+
+    }
+
+
+
+
+
+
+
+    .hero-copy {
+
+
+
+      position: relative;
+
+
+
+      z-index: 5;
+
+
+
+      padding-top: 105px;
+
+
+
+      width: 490px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .hero-copy h1 {
+
+
+
+      font-family: var(--serif);
+
+
+
+      font-size: clamp(65px, 5.6vw, 91px);
+
+
+
+      line-height: .97;
+
+
+
+      font-weight: 400;
+
+
+
+      letter-spacing: -.035em;
+
+
+
+    }
+
+
+
+
+
+
+
+    .hero-copy p {
+
+
+
+      color: #67635e;
+
+
+
+      line-height: 1.7;
+
+
+
+      font-size: 15px;
+
+
+
+      max-width: 365px;
+
+
+
+      margin-top: 30px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .hero-actions {
+
+
+
+      margin-top: 31px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .trusted {
+
+
+
+      margin-top: 33px;
+
+
+
+      display: flex;
+
+
+
+      align-items: center;
+
+
+
+      gap: 9px;
+
+
+
+      font-size: 11px;
+
+
+
+      color: #807b73;
+
+
+
+    }
+
+
+
+
+
+
+
+    .trusted-dot {
+
+
+
+      width: 7px;
+
+
+
+      height: 7px;
+
+
+
+      background: var(--orange);
+
+
+
+      border-radius: 50%;
+
+
+
+    }
+
+
+
+
+
+
+
+    .hero-visual {
+
+
+
+      position: absolute;
+
+
+
+      width: 760px;
+
+
+
+      height: 700px;
+
+
+
+      right: -130px;
+
+
+
+      top: 0;
+
+
+
+      overflow: visible;
+
+
+
+    }
+
+
+
+
+
+
+
+    .planet {
+
+
+
+      position: absolute;
+
+
+
+      width: 655px;
+
+
+
+      height: 655px;
+
+
+
+      border-radius: 50%;
+
+
+
+      right: -20px;
+
+
+
+      top: 65px;
+
+
+
+
+
+
+
+      background:
+
+
+
+        linear-gradient(120deg, rgba(255,245,218,.4), transparent 25%),
+
+
+
+        url("https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?auto=format&fit=crop&w=1500&q=90")
+
+
+
+        center / cover;
+
+
+
+
+
+
+
+      box-shadow:
+
+
+
+        inset 70px 0 140px rgba(225,165,92,.13),
+
+
+
+        inset -100px 0 130px rgba(0,0,0,.58),
+
+
+
+        -40px 12px 80px rgba(91,62,40,.12);
+
+
+
+      filter: sepia(.15) saturate(.72);
+
+
+
+    }
+
+
+
+
+
+
+
+    .planet::before {
+
+
+
+      content: "";
+
+
+
+      position: absolute;
+
+
+
+      inset: -1px;
+
+
+
+      border-radius: 50%;
+
+
+
+      background: linear-gradient(90deg, rgba(247,244,235,.18), transparent 48%);
+
+
+
+    }
+
+
+
+
+
+
+
+    .satellite {
+
+
+
+      width: 130px;
+
+
+
+      height: 130px;
+
+
+
+      position: absolute;
+
+
+
+      left: 105px;
+
+
+
+      top: 130px;
+
+
+
+      z-index: 5;
+
+
+
+      filter: drop-shadow(0 15px 20px rgba(0,0,0,.18));
+
+
+
+      transform: rotate(-12deg);
+
+
+
+    }
+
+
+
+
+
+
+
+    .sat-body {
+
+
+
+      width: 44px;
+
+
+
+      height: 52px;
+
+
+
+      background: linear-gradient(135deg, #827667, #3b3936);
+
+
+
+      border-radius: 5px;
+
+
+
+      position: absolute;
+
+
+
+      top: 38px;
+
+
+
+      left: 43px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .sat-panel {
+
+
+
+      width: 48px;
+
+
+
+      height: 27px;
+
+
+
+      background:
+
+
+
+        repeating-linear-gradient(
+
+
+
+          90deg,
+
+
+
+          #3a433e 0,
+
+
+
+          #3a433e 10px,
+
+
+
+          #667067 11px,
+
+
+
+          #667067 12px
+
+
+
+        );
+
+
+
+      position: absolute;
+
+
+
+      top: 51px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .sat-panel.left { left: -9px; }
+
+
+
+    .sat-panel.right { right: -9px; }
+
+
+
+
+
+
+
+    .sat-dish {
+
+
+
+      width: 26px;
+
+
+
+      height: 26px;
+
+
+
+      border: 4px solid #b6a889;
+
+
+
+      border-radius: 50%;
+
+
+
+      position: absolute;
+
+
+
+      top: 51px;
+
+
+
+      left: 52px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .orbit {
+
+
+
+      position: absolute;
+
+
+
+      border: 1px solid rgba(174, 122, 72, .23);
+
+
+
+      border-radius: 50%;
+
+
+
+      pointer-events: none;
+
+
+
+    }
+
+
+
+
+
+
+
+    .orbit.one {
+
+
+
+      width: 820px;
+
+
+
+      height: 560px;
+
+
+
+      left: -55px;
+
+
+
+      top: 122px;
+
+
+
+      transform: rotate(-17deg);
+
+
+
+    }
+
+
+
+
+
+
+
+    .orbit.two {
+
+
+
+      width: 900px;
+
+
+
+      height: 680px;
+
+
+
+      left: -120px;
+
+
+
+      top: 66px;
+
+
+
+      transform: rotate(-13deg);
+
+
+
+    }
+
+
+
+
+
+
+
+    .orbit.three {
+
+
+
+      width: 980px;
+
+
+
+      height: 785px;
+
+
+
+      left: -175px;
+
+
+
+      top: 12px;
+
+
+
+      transform: rotate(-10deg);
+
+
+
+    }
+
+
+
+
+
+
+
+    .orbit-node {
+
+
+
+      width: 8px;
+
+
+
+      height: 8px;
+
+
+
+      background: var(--orange);
+
+
+
+      border-radius: 50%;
+
+
+
+      position: absolute;
+
+
+
+      z-index: 4;
+
+
+
+      box-shadow: 0 0 0 4px rgba(214,104,34,.1);
+
+
+
+    }
+
+
+
+
+
+
+
+    .orbit-node.a {
+
+
+
+      left: 37px;
+
+
+
+      top: 470px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .orbit-node.b {
+
+
+
+      left: 222px;
+
+
+
+      top: 283px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .orbit-node.c {
+
+
+
+      left: 523px;
+
+
+
+      top: 84px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .prediction-card {
+
+
+
+      position: absolute;
+
+
+
+      z-index: 8;
+
+
+
+      right: 38px;
+
+
+
+      bottom: 126px;
+
+
+
+      width: 232px;
+
+
+
+      padding: 19px;
+
+
+
+      border-radius: 16px;
+
+
+
+      background: rgba(19,22,20,.80);
+
+
+
+      backdrop-filter: blur(14px);
+
+
+
+      color: white;
+
+
+
+      border: 1px solid rgba(255,255,255,.15);
+
+
+
+      box-shadow: 0 20px 45px rgba(0,0,0,.18);
+
+
+
+    }
+
+
+
+
+
+
+
+    .prediction-head {
+
+
+
+      display: flex;
+
+
+
+      align-items: center;
+
+
+
+      justify-content: space-between;
+
+
+
+      font-size: 11px;
+
+
+
+      color: #deded9;
+
+
+
+      padding-bottom: 13px;
+
+
+
+      border-bottom: 1px solid rgba(255,255,255,.14);
+
+
+
+    }
+
+
+
+
+
+
+
+    .live {
+
+
+
+      display: flex;
+
+
+
+      align-items: center;
+
+
+
+      gap: 6px;
+
+
+
+      font-size: 10px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .live-dot {
+
+
+
+      width: 6px;
+
+
+
+      height: 6px;
+
+
+
+      border-radius: 50%;
+
+
+
+      background: #6dd89a;
+
+
+
+    }
+
+
+
+
+
+
+
+    .window-label {
+
+
+
+      font-size: 9px;
+
+
+
+      opacity: .55;
+
+
+
+      margin-top: 15px;
+
+
+
+      text-transform: uppercase;
+
+
+
+      letter-spacing: .1em;
+
+
+
+    }
+
+
+
+
+
+
+
+    .window-time {
+
+
+
+      margin-top: 2px;
+
+
+
+      font-size: 22px;
+
+
+
+      font-weight: 500;
+
+
+
+    }
+
+
+
+
+
+
+
+    .chart {
+
+
+
+      margin-top: 11px;
+
+
+
+      height: 39px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .chart svg {
+
+
+
+      width: 100%;
+
+
+
+      height: 100%;
+
+
+
+    }
+
+
+
+
+
+
+
+    /* metrics */
+
+
+
+
+
+
+
+    .metrics-wrap {
+
+
+
+      position: relative;
+
+
+
+      z-index: 9;
+
+
+
+      margin-top: -72px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .metrics {
+
+
+
+      width: var(--page);
+
+
+
+      margin: auto;
+
+
+
+      border-radius: 16px;
+
+
+
+      background:
+
+
+
+        linear-gradient(110deg, rgba(255,255,255,.46), rgba(238,229,214,.72));
+
+
+
+      border: 1px solid rgba(255,255,255,.55);
+
+
+
+      box-shadow: 0 22px 60px rgba(86,67,45,.08);
+
+
+
+      backdrop-filter: blur(20px);
+
+
+
+      display: grid;
+
+
+
+      grid-template-columns: repeat(4, 1fr);
+
+
+
+      padding: 40px 16px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .metric {
+
+
+
+      text-align: center;
+
+
+
+      position: relative;
+
+
+
+    }
+
+
+
+
+
+
+
+    .metric:not(:last-child)::after {
+
+
+
+      content: "";
+
+
+
+      position: absolute;
+
+
+
+      width: 1px;
+
+
+
+      height: 48px;
+
+
+
+      background: var(--line);
+
+
+
+      right: 0;
+
+
+
+      top: 4px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .metric strong {
+
+
+
+      font-family: var(--serif);
+
+
+
+      font-size: 33px;
+
+
+
+      font-weight: 400;
+
+
+
+    }
+
+
+
+
+
+
+
+    .metric span {
+
+
+
+      display: block;
+
+
+
+      margin-top: 6px;
+
+
+
+      font-size: 10px;
+
+
+
+      color: var(--muted);
+
+
+
+    }
+
+
+
+
+
+
+
+    /* ------------------------------------------------------------
+
+
+
+       WHY
+
+
+
+    ------------------------------------------------------------ */
+
+
+
+
+
+
+
+    .why {
+
+
+
+      padding: 150px 0 115px;
+
+
+
+      position: relative;
+
+
+
+    }
+
+
+
+
+
+
+
+    .why-top {
+
+
+
+      display: grid;
+
+
+
+      grid-template-columns: .95fr .8fr;
+
+
+
+      justify-content: space-between;
+
+
+
+      align-items: start;
+
+
+
+      gap: 120px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .why h2 {
+
+
+
+      font-size: 57px;
+
+
+
+      max-width: 500px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .why-top p {
+
+
+
+      max-width: 360px;
+
+
+
+      color: var(--muted);
+
+
+
+      line-height: 1.75;
+
+
+
+      padding-top: 55px;
+
+
+
+      font-size: 14px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .feature-orbit {
+
+
+
+      margin-top: 80px;
+
+
+
+      min-height: 240px;
+
+
+
+      position: relative;
+
+
+
+    }
+
+
+
+
+
+
+
+    .feature-orbit::before {
+
+
+
+      content: "";
+
+
+
+      position: absolute;
+
+
+
+      width: 120%;
+
+
+
+      height: 250px;
+
+
+
+      border: 1px solid rgba(183,129,80,.22);
+
+
+
+      border-radius: 50%;
+
+
+
+      left: -10%;
+
+
+
+      top: 20px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .feature-list {
+
+
+
+      display: grid;
+
+
+
+      grid-template-columns: repeat(3, 1fr);
+
+
+
+      gap: 55px;
+
+
+
+      padding: 81px 90px 0;
+
+
+
+      position: relative;
+
+
+
+    }
+
+
+
+
+
+
+
+    .feature {
+
+
+
+      display: grid;
+
+
+
+      grid-template-columns: 48px 1fr;
+
+
+
+      gap: 15px;
+
+
+
+      align-items: start;
+
+
+
+    }
+
+
+
+
+
+
+
+    .feature-icon {
+
+
+
+      width: 46px;
+
+
+
+      height: 46px;
+
+
+
+      border: 1px solid var(--line);
+
+
+
+      background: rgba(255,255,255,.35);
+
+
+
+      border-radius: 50%;
+
+
+
+      display: grid;
+
+
+
+      place-items: center;
+
+
+
+      font-size: 18px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .feature h3 {
+
+
+
+      font-size: 13px;
+
+
+
+      font-weight: 500;
+
+
+
+      margin: 5px 0 8px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .feature p {
+
+
+
+      color: var(--muted);
+
+
+
+      font-size: 11px;
+
+
+
+      line-height: 1.6;
+
+
+
+    }
+
+
+
+
+
+
+
+    /* ------------------------------------------------------------
+
+
+
+       SOLUTIONS
+
+
+
+    ------------------------------------------------------------ */
+
+
+
+
+
+
+
+    .solutions {
+
+
+
+      padding: 70px 0 150px;
+
+
+
+      position: relative;
+
+
+
+    }
+
+
+
+
+
+
+
+    .solution-layout {
+
+
+
+      display: grid;
+
+
+
+      grid-template-columns: .9fr 1fr;
+
+
+
+      gap: 110px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .solutions h2 {
+
+
+
+      font-size: 62px;
+
+
+
+      max-width: 430px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .dish-wrap {
+
+
+
+      height: 390px;
+
+
+
+      position: relative;
+
+
+
+      margin-top: 25px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .dish {
+
+
+
+      position: absolute;
+
+
+
+      width: 360px;
+
+
+
+      height: 300px;
+
+
+
+      left: -38px;
+
+
+
+      bottom: 0;
+
+
+
+    }
+
+
+
+
+
+
+
+    .dish-plate {
+
+
+
+      position: absolute;
+
+
+
+      width: 250px;
+
+
+
+      height: 120px;
+
+
+
+      background:
+
+
+
+        radial-gradient(ellipse at top, #d7c7ad 0, #83715a 45%, #544b42 70%);
+
+
+
+      border-radius: 50% 50% 40% 40%;
+
+
+
+      transform: rotate(-24deg);
+
+
+
+      left: 30px;
+
+
+
+      top: 50px;
+
+
+
+      clip-path: ellipse(50% 45% at 50% 50%);
+
+
+
+      box-shadow: 0 20px 28px rgba(83,62,42,.15);
+
+
+
+    }
+
+
+
+
+
+
+
+    .dish-arm {
+
+
+
+      position: absolute;
+
+
+
+      width: 8px;
+
+
+
+      height: 170px;
+
+
+
+      background: #716451;
+
+
+
+      transform: rotate(-25deg);
+
+
+
+      left: 190px;
+
+
+
+      top: 120px;
+
+
+
+      border-radius: 8px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .dish-base {
+
+
+
+      width: 95px;
+
+
+
+      height: 80px;
+
+
+
+      background: #756b5e;
+
+
+
+      position: absolute;
+
+
+
+      left: 105px;
+
+
+
+      bottom: 20px;
+
+
+
+      clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%);
+
+
+
+    }
+
+
+
+
+
+
+
+    .solution-items {
+
+
+
+      padding-top: 30px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .solution-item {
+
+
+
+      display: grid;
+
+
+
+      grid-template-columns: 44px 1fr 25px;
+
+
+
+      padding: 27px 0 31px;
+
+
+
+      border-bottom: 1px solid var(--line);
+
+
+
+      gap: 9px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .solution-no {
+
+
+
+      font-size: 10px;
+
+
+
+      color: var(--orange);
+
+
+
+    }
+
+
+
+
+
+
+
+    .solution-item h3 {
+
+
+
+      font-size: 15px;
+
+
+
+      font-weight: 500;
+
+
+
+      margin-bottom: 10px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .solution-item p {
+
+
+
+      color: var(--muted);
+
+
+
+      line-height: 1.6;
+
+
+
+      font-size: 12px;
+
+
+
+      max-width: 320px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .arrow {
+
+
+
+      font-size: 18px;
+
+
+
+      color: var(--muted);
+
+
+
+    }
+
+
+
+
+
+
+
+    /* ------------------------------------------------------------
+
+
+
+       PROCESS
+
+
+
+    ------------------------------------------------------------ */
+
+
+
+
+
+
+
+    .process {
+
+
+
+      padding: 115px 0 150px;
+
+
+
+      background:
+
+
+
+        radial-gradient(circle at 80% 20%, rgba(203,150,99,.08), transparent 25%),
+
+
+
+        #f3eee5;
+
+
+
+      position: relative;
+
+
+
+      overflow: hidden;
+
+
+
+    }
+
+
+
+
+
+
+
+    .process::after {
+
+
+
+      content: "";
+
+
+
+      position: absolute;
+
+
+
+      inset: 0;
+
+
+
+      opacity: .25;
+
+
+
+      pointer-events: none;
+
+
+
+      background-image:
+
+
+
+        radial-gradient(#d7a36e 0.8px, transparent .8px);
+
+
+
+      background-size: 11px 11px;
+
+
+
+      mask-image: linear-gradient(to bottom, transparent, black 40%, transparent);
+
+
+
+    }
+
+
+
+
+
+
+
+    .process h2 {
+
+
+
+      font-size: 57px;
+
+
+
+      max-width: 500px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .steps {
+
+
+
+      margin-top: 88px;
+
+
+
+      display: grid;
+
+
+
+      grid-template-columns: repeat(4, 1fr);
+
+
+
+      position: relative;
+
+
+
+      z-index: 3;
+
+
+
+    }
+
+
+
+
+
+
+
+    .steps::before {
+
+
+
+      content: "";
+
+
+
+      position: absolute;
+
+
+
+      left: 28px;
+
+
+
+      right: 28px;
+
+
+
+      height: 1px;
+
+
+
+      background: linear-gradient(
+
+
+
+        90deg,
+
+
+
+        var(--line),
+
+
+
+        rgba(206,113,54,.55),
+
+
+
+        var(--line)
+
+
+
+      );
+
+
+
+      top: 28px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .step {
+
+
+
+      padding-right: 55px;
+
+
+
+      position: relative;
+
+
+
+    }
+
+
+
+
+
+
+
+    .step-number {
+
+
+
+      width: 57px;
+
+
+
+      height: 57px;
+
+
+
+      border-radius: 50%;
+
+
+
+      background: #f7f3ea;
+
+
+
+      border: 1px solid #ded6c8;
+
+
+
+      box-shadow: 0 4px 13px rgba(0,0,0,.04);
+
+
+
+      display: grid;
+
+
+
+      place-items: center;
+
+
+
+      font-size: 11px;
+
+
+
+      position: relative;
+
+
+
+      z-index: 2;
+
+
+
+    }
+
+
+
+
+
+
+
+    .step h3 {
+
+
+
+      margin-top: 27px;
+
+
+
+      font-size: 15px;
+
+
+
+      font-weight: 500;
+
+
+
+    }
+
+
+
+
+
+
+
+    .step p {
+
+
+
+      color: var(--muted);
+
+
+
+      font-size: 11px;
+
+
+
+      max-width: 190px;
+
+
+
+      line-height: 1.65;
+
+
+
+      margin-top: 10px;
+
+
+
+    }
+
+
+
+
+
+
+
+    /* ------------------------------------------------------------
+
+
+
+       WHO
+
+
+
+    ------------------------------------------------------------ */
+
+
+
+
+
+
+
+    .who {
+
+
+
+      padding: 130px 0 105px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .who-layout {
+
+
+
+      display: grid;
+
+
+
+      grid-template-columns: .8fr 1.4fr;
+
+
+
+      align-items: end;
+
+
+
+      gap: 80px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .who h2 {
+
+
+
+      font-size: 57px;
+
+
+
+      max-width: 420px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .audience {
+
+
+
+      display: grid;
+
+
+
+      grid-template-columns: repeat(5, 1fr);
+
+
+
+      gap: 28px;
+
+
+
+      padding-bottom: 8px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .audience-item {
+
+
+
+      text-align: center;
+
+
+
+    }
+
+
+
+
+
+
+
+    .audience-icon {
+
+
+
+      width: 52px;
+
+
+
+      height: 52px;
+
+
+
+      margin: 0 auto 13px;
+
+
+
+      border-radius: 50%;
+
+
+
+      display: grid;
+
+
+
+      place-items: center;
+
+
+
+      font-size: 23px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .audience-item span {
+
+
+
+      font-size: 10px;
+
+
+
+    }
+
+
+
+
+
+
+
+    /* ------------------------------------------------------------
+
+
+
+       CTA
+
+
+
+    ------------------------------------------------------------ */
+
+
+
+
+
+
+
+    .cta {
+
+
+
+      padding: 40px 0 80px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .cta-panel {
+
+
+
+      min-height: 310px;
+
+
+
+      border-radius: 20px;
+
+
+
+      overflow: hidden;
+
+
+
+      position: relative;
+
+
+
+      background:
+
+
+
+        linear-gradient(90deg, #ece5d7 0%, #eee7da 47%, rgba(236,228,214,.3) 100%);
+
+
+
+      padding: 74px 88px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .cta-copy {
+
+
+
+      position: relative;
+
+
+
+      z-index: 5;
+
+
+
+      max-width: 460px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .cta h2 {
+
+
+
+      font-family: var(--serif);
+
+
+
+      font-size: 54px;
+
+
+
+      font-weight: 400;
+
+
+
+      line-height: 1;
+
+
+
+    }
+
+
+
+
+
+
+
+    .cta p {
+
+
+
+      font-size: 13px;
+
+
+
+      margin-top: 16px;
+
+
+
+      color: var(--muted);
+
+
+
+    }
+
+
+
+
+
+
+
+    .cta .btn {
+
+
+
+      margin-top: 23px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .cta-satellite {
+
+
+
+      position: absolute;
+
+
+
+      width: 430px;
+
+
+
+      height: 430px;
+
+
+
+      right: -60px;
+
+
+
+      top: -35px;
+
+
+
+      transform: rotate(-16deg);
+
+
+
+    }
+
+
+
+
+
+
+
+    .sat-large-body {
+
+
+
+      width: 155px;
+
+
+
+      height: 205px;
+
+
+
+      position: absolute;
+
+
+
+      left: 110px;
+
+
+
+      top: 105px;
+
+
+
+      border-radius: 38px 38px 18px 18px;
+
+
+
+      background:
+
+
+
+        linear-gradient(90deg, rgba(255,255,255,.22), transparent 20%),
+
+
+
+        linear-gradient(135deg, #c9b396, #75624c 55%, #4b4037);
+
+
+
+      border: 1px solid rgba(74,57,39,.25);
+
+
+
+      box-shadow: 0 30px 55px rgba(66,48,31,.2);
+
+
+
+    }
+
+
+
+
+
+
+
+    .sat-large-body::before,
+
+
+
+    .sat-large-body::after {
+
+
+
+      content: "";
+
+
+
+      position: absolute;
+
+
+
+      left: 14px;
+
+
+
+      right: 14px;
+
+
+
+      height: 1px;
+
+
+
+      background: rgba(255,255,255,.24);
+
+
+
+    }
+
+
+
+
+
+
+
+    .sat-large-body::before { top: 65px; }
+
+
+
+    .sat-large-body::after { top: 130px; }
+
+
+
+
+
+
+
+    .sat-large-panel {
+
+
+
+      width: 200px;
+
+
+
+      height: 105px;
+
+
+
+      position: absolute;
+
+
+
+      right: -80px;
+
+
+
+      top: 60px;
+
+
+
+      background:
+
+
+
+        repeating-linear-gradient(
+
+
+
+          90deg,
+
+
+
+          #28352f 0,
+
+
+
+          #28352f 31px,
+
+
+
+          #746f58 32px,
+
+
+
+          #746f58 34px
+
+
+
+        );
+
+
+
+      border: 5px solid #514936;
+
+
+
+      transform: rotate(2deg);
+
+
+
+    }
+
+
+
+
+
+
+
+    .sat-nozzle {
+
+
+
+      position: absolute;
+
+
+
+      width: 78px;
+
+
+
+      height: 100px;
+
+
+
+      left: 77px;
+
+
+
+      top: 51px;
+
+
+
+      border-radius: 45px 45px 10px 10px;
+
+
+
+      background: linear-gradient(90deg, #8c7258, #d3bea1, #655443);
+
+
+
+      transform: rotate(-8deg);
+
+
+
+    }
+
+
+
+
+
+
+
+    .cta-orbit {
+
+
+
+      position: absolute;
+
+
+
+      width: 800px;
+
+
+
+      height: 280px;
+
+
+
+      border: 1px solid rgba(178,124,76,.23);
+
+
+
+      border-radius: 50%;
+
+
+
+      right: -130px;
+
+
+
+      top: 20px;
+
+
+
+      transform: rotate(-8deg);
+
+
+
+    }
+
+
+
+
+
+
+
+    /* ------------------------------------------------------------
+
+
+
+       FOOTER
+
+
+
+    ------------------------------------------------------------ */
+
+
+
+
+
+
+
+    footer {
+
+
+
+      padding: 30px 0 42px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .footer-main {
+
+
+
+      display: grid;
+
+
+
+      grid-template-columns: 1.5fr .75fr .95fr 1.4fr;
+
+
+
+      gap: 65px;
+
+
+
+      padding: 35px 0 65px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .footer-brand p {
+
+
+
+      color: var(--muted);
+
+
+
+      font-size: 10px;
+
+
+
+      line-height: 1.6;
+
+
+
+      margin-top: 13px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .footer-col h4 {
+
+
+
+      font-size: 9px;
+
+
+
+      letter-spacing: .1em;
+
+
+
+      text-transform: uppercase;
+
+
+
+      margin-bottom: 17px;
+
+
+
+      color: #57544f;
+
+
+
+    }
+
+
+
+
+
+
+
+    .footer-col a {
+
+
+
+      display: block;
+
+
+
+      font-size: 10px;
+
+
+
+      color: var(--muted);
+
+
+
+      margin-bottom: 10px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .subscribe p {
+
+
+
+      font-size: 10px;
+
+
+
+      color: var(--muted);
+
+
+
+      line-height: 1.5;
+
+
+
+      margin-bottom: 16px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .email-box {
+
+
+
+      height: 42px;
+
+
+
+      border: 1px solid var(--line);
+
+
+
+      background: rgba(255,255,255,.4);
+
+
+
+      border-radius: 9px;
+
+
+
+      display: flex;
+
+
+
+      overflow: hidden;
+
+
+
+    }
+
+
+
+
+
+
+
+    .email-box input {
+
+
+
+      border: 0;
+
+
+
+      outline: 0;
+
+
+
+      background: transparent;
+
+
+
+      flex: 1;
+
+
+
+      padding: 0 13px;
+
+
+
+      min-width: 0;
+
+
+
+      font-size: 11px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .email-box button {
+
+
+
+      width: 45px;
+
+
+
+      border: 0;
+
+
+
+      background: transparent;
+
+
+
+      cursor: pointer;
+
+
+
+    }
+
+
+
+
+
+
+
+    .socials {
+
+
+
+      display: flex;
+
+
+
+      gap: 16px;
+
+
+
+      margin-top: 20px;
+
+
+
+      font-size: 13px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .footer-bottom {
+
+
+
+      border-top: 1px solid var(--line);
+
+
+
+      padding-top: 22px;
+
+
+
+      display: flex;
+
+
+
+      align-items: center;
+
+
+
+      justify-content: space-between;
+
+
+
+      color: var(--muted);
+
+
+
+      font-size: 9px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .legal {
+
+
+
+      display: flex;
+
+
+
+      gap: 22px;
+
+
+
+    }
+
+
+
+
+
+
+
+    /* ------------------------------------------------------------
+
+
+
+       RESPONSIVE
+
+
+
+    ------------------------------------------------------------ */
+
+
+
+
+
+
+
+    @media (max-width: 1000px) {
+
+
+
+      :root {
+
+
+
+        --page: min(100% - 40px, 900px);
+
+
+
+      }
+
+
+
+
+
+
+
+      .nav-links {
+
+
+
+        display: none;
+
+
+
+      }
+
+
+
+
+
+
+
+      .hero {
+
+
+
+        min-height: 1050px;
+
+
+
+      }
+
+
+
+
+
+
+
+      .hero-inner {
+
+
+
+        min-height: 980px;
+
+
+
+      }
+
+
+
+
+
+
+
+      .hero-copy {
+
+
+
+        width: 100%;
+
+
+
+      }
+
+
+
+
+
+
+
+      .hero-visual {
+
+
+
+        width: 720px;
+
+
+
+        right: -180px;
+
+
+
+        top: 330px;
+
+
+
+      }
+
+
+
+
+
+
+
+      .metrics {
+
+
+
+        grid-template-columns: repeat(2, 1fr);
+
+
+
+        gap: 30px 0;
+
+
+
+      }
+
+
+
+
+
+
+
+      .metric:nth-child(2)::after {
+
+
+
+        display: none;
+
+
+
+      }
+
+
+
+
+
+
+
+      .why-top,
+
+
+
+      .solution-layout,
+
+
+
+      .who-layout {
+
+
+
+        grid-template-columns: 1fr;
+
+
+
+      }
+
+
+
+
+
+
+
+      .why-top {
+
+
+
+        gap: 30px;
+
+
+
+      }
+
+
+
+
+
+
+
+      .why-top p {
+
+
+
+        padding-top: 0;
+
+
+
+      }
+
+
+
+
+
+
+
+      .feature-list {
+
+
+
+        padding-inline: 0;
+
+
+
+      }
+
+
+
+
+
+
+
+      .audience {
+
+
+
+        grid-template-columns: repeat(3, 1fr);
+
+
+
+      }
+
+
+
+    }
+
+
+
+
+
+
+
+    @media (max-width: 700px) {
+
+
+
+      :root {
+
+
+
+        --page: calc(100% - 32px);
+
+
+
+      }
+
+
+
+
+
+
+
+      .nav-actions .btn-light {
+
+
+
+        display: none;
+
+
+
+      }
+
+
+
+
+
+
+
+      .nav-actions .btn {
+
+
+
+        padding-inline: 14px;
+
+
+
+      }
+
+
+
+
+
+
+
+      .hero {
+
+
+
+        min-height: 980px;
+
+
+
+      }
+
+
+
+
+
+
+
+      .hero-copy {
+
+
+
+        padding-top: 60px;
+
+
+
+      }
+
+
+
+
+
+
+
+      .hero-copy h1 {
+
+
+
+        font-size: 59px;
+
+
+
+      }
+
+
+
+
+
+
+
+      .hero-visual {
+
+
+
+        width: 600px;
+
+
+
+        height: 600px;
+
+
+
+        right: -250px;
+
+
+
+        top: 390px;
+
+
+
+      }
+
+
+
+
+
+
+
+      .planet {
+
+
+
+        width: 520px;
+
+
+
+        height: 520px;
+
+
+
+      }
+
+
+
+
+
+
+
+      .satellite {
+
+
+
+        left: 65px;
+
+
+
+      }
+
+
+
+
+
+
+
+      .prediction-card {
+
+
+
+        right: 175px;
+
+
+
+        bottom: 100px;
+
+
+
+      }
+
+
+
+
+
+
+
+      .metrics {
+
+
+
+        grid-template-columns: 1fr 1fr;
+
+
+
+        padding: 30px 5px;
+
+
+
+      }
+
+
+
+
+
+
+
+      .why h2,
+
+
+
+      .solutions h2,
+
+
+
+      .process h2,
+
+
+
+      .who h2 {
+
+
+
+        font-size: 45px;
+
+
+
+      }
+
+
+
+
+
+
+
+      .feature-list {
+
+
+
+        grid-template-columns: 1fr;
+
+
+
+        gap: 35px;
+
+
+
+        padding-top: 45px;
+
+
+
+      }
+
+
+
+
+
+
+
+      .feature-orbit::before {
+
+
+
+        display: none;
+
+
+
+      }
+
+
+
+
+
+
+
+      .steps {
+
+
+
+        grid-template-columns: 1fr 1fr;
+
+
+
+        gap: 55px 20px;
+
+
+
+      }
+
+
+
+
+
+
+
+      .steps::before {
+
+
+
+        display: none;
+
+
+
+      }
+
+
+
+
+
+
+
+      .audience {
+
+
+
+        grid-template-columns: 1fr 1fr;
+
+
+
+      }
+
+
+
+
+
+
+
+      .cta-panel {
+
+
+
+        padding: 55px 30px 310px;
+
+
+
+      }
+
+
+
+
+
+
+
+      .cta h2 {
+
+
+
+        font-size: 45px;
+
+
+
+      }
+
+
+
+
+
+
+
+      .cta-satellite {
+
+
+
+        top: 260px;
+
+
+
+        right: -120px;
+
+
+
+      }
+
+
+
+
+
+
+
+      .footer-main {
+
+
+
+        grid-template-columns: 1fr 1fr;
+
+
+
+      }
+
+
+
+    }
+
+
+
+
+
+
+
+    @media (max-width: 520px) {
+
+
+
+      .logo {
+
+
+
+        font-size: 15px;
+
+
+
+      }
+
+
+
+
+
+
+
+      .hero-copy h1 {
+
+
+
+        font-size: 50px;
+
+
+
+      }
+
+
+
+
+
+
+
+      .hero-copy p {
+
+
+
+        font-size: 13px;
+
+
+
+      }
+
+
+
+
+
+
+
+      .hero-visual {
+
+
+
+        right: -290px;
+
+
+
+      }
+
+
+
+
+
+
+
+      .prediction-card {
+
+
+
+        right: 210px;
+
+
+
+      }
+
+
+
+
+
+
+
+      .metric strong {
+
+
+
+        font-size: 27px;
+
+
+
+      }
+
+
+
+
+
+
+
+      .steps,
+
+
+
+      .audience,
+
+
+
+      .footer-main {
+
+
+
+        grid-template-columns: 1fr;
+
+
+
+      }
+
+
+
+
+
+
+
+      .solution-layout {
+
+
+
+        gap: 40px;
+
+
+
+      }
+
+
+
+
+
+
+
+      .dish {
+
+
+
+        transform: scale(.8);
+
+
+
+        transform-origin: left bottom;
+
+
+
+      }
+
+
+
+
+
+
+
+      .footer-bottom {
+
+
+
+        flex-direction: column;
+
+
+
+        gap: 15px;
+
+
+
+        align-items: flex-start;
+
+
+
+      }
+
+
+
+    }
+
+
+
+  </style>
+
+
+
+</head>
+
+
+
+
+
+
+
+<body>
+
+
+
+<div class="page-shell">
+
+
+
+
+
+
+
+  <div class="grain"></div>
+
+
+
+
+
+
+
+  <!-- NAVIGATION -->
+
+
+
+  <header class="nav">
+
+
+
+    <div class="nav-inner">
+
+
+
+
+
+
+
+      <a href="#" class="logo">
+
+
+
+        <span class="logo-mark"></span>
+
+
+
+        ORBIQT
+
+
+
+      </a>
+
+
+
+
+
+
+
+      <nav class="nav-links">
+
+
+
+        <a href="#home">Home</a>
+
+
+
+        <a href="#why">Services</a>
+
+
+
+        <a href="#solutions">Solutions</a>
+
+
+
+        <a href="#about">About Us</a>
+
+
+
+        <a href="#insights">Insights</a>
+
+
+
+      </nav>
+
+
+
+
+
+
+
+      <div class="nav-actions">
+
+
+
+        <a href="#" class="btn btn-light">Sign in</a>
+
+
+
+        <a href="#contact" class="btn btn-dark">Book a Demo</a>
+
+
+
+      </div>
+
+
+
+
+
+
+
+    </div>
+
+
+
+  </header>
+
+
+
+
+
+
+
+
+
+
+
+  <!-- HERO -->
+
+
+
+  <section class="hero" id="home">
+
+
+
+
+
+
+
+    <div class="hero-inner">
+
+
+
+
+
+
+
+      <div class="hero-copy">
+
+
+
+
+
+
+
+        <h1>
+
+
+
+          Predict with<br>
+
+
+
+          Precision<span class="orange-dot">.</span><br>
+
+
+
+          Connect with<br>
+
+
+
+          Confidence<span class="orange-dot">.</span>
+
+
+
+        </h1>
+
+
+
+
+
+
+
+        <p>
+
+
+
+          AI-powered satellite communication prediction and
+
+
+
+          pass forecasting for a smarter, connected world.
+
+
+
+        </p>
+
+
+
+
+
+
+
+        <div class="hero-actions">
+
+
+
+          <a href="#solutions" class="btn btn-dark">
+
+
+
+            Explore Our Solutions
+
+
+
+            <span>→</span>
+
+
+
+          </a>
+
+
+
+        </div>
+
+
+
+
+
+
+
+        <div class="trusted">
+
+
+
+          <span class="trusted-dot"></span>
+
+
+
+          Trusted by operators and teams worldwide
+
+
+
+        </div>
+
+
+
+
+
+
+
+      </div>
+
+
+
+
+
+
+
+
+
+
+
+      <div class="hero-visual">
+
+
+
+
+
+
+
+        <div class="orbit three"></div>
+
+
+
+        <div class="orbit two"></div>
+
+
+
+        <div class="orbit one"></div>
+
+
+
+
+
+
+
+        <div class="orbit-node a"></div>
+
+
+
+        <div class="orbit-node b"></div>
+
+
+
+        <div class="orbit-node c"></div>
+
+
+
+
+
+
+
+        <div class="satellite">
+
+
+
+          <div class="sat-panel left"></div>
+
+
+
+          <div class="sat-body"></div>
+
+
+
+          <div class="sat-panel right"></div>
+
+
+
+          <div class="sat-dish"></div>
+
+
+
+        </div>
+
+
+
+
+
+
+
+        <div class="planet"></div>
+
+
+
+
+
+
+
+        <div class="prediction-card">
+
+
+
+
+
+
+
+          <div class="prediction-head">
+
+
+
+            <span>Real-time Prediction</span>
+
+
+
+
+
+
+
+            <span class="live">
+
+
+
+              <span class="live-dot"></span>
+
+
+
+              Live
+
+
+
+            </span>
+
+
+
+          </div>
+
+
+
+
+
+
+
+          <div class="window-label">
+
+
+
+            Visibility Window
+
+
+
+          </div>
+
+
+
+
+
+
+
+          <div class="window-time">
+
+
+
+            09:42 min
+
+
+
+          </div>
+
+
+
+
+
+
+
+          <div class="chart">
+
+
+
+            <svg viewBox="0 0 200 45">
+
+
+
+              <path
+
+
+
+                d="M0 35
+
+
+
+                   C15 35 15 13 27 13
+
+
+
+                   C40 13 41 37 55 37
+
+
+
+                   C68 37 72 19 82 19
+
+
+
+                   C92 19 96 33 108 33
+
+
+
+                   C121 33 126 8 138 8
+
+
+
+                   C150 8 154 29 168 29
+
+
+
+                   C180 29 185 11 200 11"
+
+
+
+                fill="none"
+
+
+
+                stroke="#d49a58"
+
+
+
+                stroke-width="2"
+
+
+
+              />
+
+
+
+            </svg>
+
+
+
+          </div>
+
+
+
+
+
+
+
+        </div>
+
+
+
+
+
+
+
+      </div>
+
+
+
+
+
+
+
+    </div>
+
+
+
+
+
+
+
+  </section>
+
+
+
+
+
+
+
+
+
+
+
+  <!-- METRICS -->
+
+
+
+  <div class="metrics-wrap">
+
+
+
+
+
+
+
+    <div class="metrics">
+
+
+
+
+
+
+
+      <div class="metric">
+
+
+
+        <strong>99.6%</strong>
+
+
+
+        <span>Prediction Accuracy</span>
+
+
+
+      </div>
+
+
+
+
+
+
+
+      <div class="metric">
+
+
+
+        <strong>50K+</strong>
+
+
+
+        <span>Passes Predicted Daily</span>
+
+
+
+      </div>
+
+
+
+
+
+
+
+      <div class="metric">
+
+
+
+        <strong>120+</strong>
+
+
+
+        <span>Satellites Supported</span>
+
+
+
+      </div>
+
+
+
+
+
+
+
+      <div class="metric">
+
+
+
+        <strong>24/7</strong>
+
+
+
+        <span>Global Coverage</span>
+
+
+
+      </div>
+
+
+
+
+
+
+
+    </div>
+
+
+
+
+
+
+
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+  <!-- WHY ORBIQT -->
+
+
+
+  <section class="why" id="why">
+
+
+
+
+
+
+
+    <div class="container">
+
+
+
+
+
+
+
+      <div class="why-top">
+
+
+
+
+
+
+
+        <div>
+
+
+
+          <div class="eyebrow">Why ORBIQT</div>
+
+
+
+
+
+
+
+          <h2 class="serif-title">
+
+
+
+            Turning orbital data<br>
+
+
+
+            into operational<br>
+
+
+
+            confidence<span class="orange-dot">.</span>
+
+
+
+          </h2>
+
+
+
+        </div>
+
+
+
+
+
+
+
+        <p>
+
+
+
+          ORBIQT delivers accurate, real-time satellite communication
+
+
+
+          predictions and pass forecasting solutions that empower
+
+
+
+          ground stations, network operators and mission teams.
+
+
+
+        </p>
+
+
+
+
+
+
+
+      </div>
+
+
+
+
+
+
+
+
+
+
+
+      <div class="feature-orbit">
+
+
+
+
+
+
+
+        <div class="feature-list">
+
+
+
+
+
+
+
+          <article class="feature">
+
+
+
+
+
+
+
+            <div class="feature-icon">◎</div>
+
+
+
+
+
+
+
+            <div>
+
+
+
+              <h3>Accurate Predictions</h3>
+
+
+
+
+
+
+
+              <p>
+
+
+
+                High-fidelity models for signal availability
+
+
+
+                and link performance.
+
+
+
+              </p>
+
+
+
+            </div>
+
+
+
+
+
+
+
+          </article>
+
+
+
+
+
+
+
+
+
+
+
+          <article class="feature">
+
+
+
+
+
+
+
+            <div class="feature-icon">⌁</div>
+
+
+
+
+
+
+
+            <div>
+
+
+
+              <h3>Actionable Insights</h3>
+
+
+
+
+
+
+
+              <p>
+
+
+
+                Make smarter decisions with clear,
+
+
+
+                real-time forecasts.
+
+
+
+              </p>
+
+
+
+            </div>
+
+
+
+
+
+
+
+          </article>
+
+
+
+
+
+
+
+
+
+
+
+          <article class="feature">
+
+
+
+
+
+
+
+            <div class="feature-icon">△</div>
+
+
+
+
+
+
+
+            <div>
+
+
+
+              <h3>Operational Reliability</h3>
+
+
+
+
+
+
+
+              <p>
+
+
+
+                Built for critical operations that demand
+
+
+
+                uptime and precision.
+
+
+
+              </p>
+
+
+
+            </div>
+
+
+
+
+
+
+
+          </article>
+
+
+
+
+
+
+
+        </div>
+
+
+
+
+
+
+
+      </div>
+
+
+
+
+
+
+
+    </div>
+
+
+
+
+
+
+
+  </section>
+
+
+
+
+
+
+
+
+
+
+
+  <!-- SOLUTIONS -->
+
+
+
+  <section class="solutions" id="solutions">
+
+
+
+
+
+
+
+    <div class="container solution-layout">
+
+
+
+
+
+
+
+      <div>
+
+
+
+
+
+
+
+        <div class="eyebrow">
+
+
+
+          Our Solutions
+
+
+
+        </div>
+
+
+
+
+
+
+
+        <h2 class="serif-title">
+
+
+
+          Built for every link<br>
+
+
+
+          that matters<span class="orange-dot">.</span>
+
+
+
+        </h2>
+
+
+
+
+
+
+
+
+
+
+
+        <div class="dish-wrap">
+
+
+
+
+
+
+
+          <div class="dish">
+
+
+
+            <div class="dish-plate"></div>
+
+
+
+            <div class="dish-arm"></div>
+
+
+
+            <div class="dish-base"></div>
+
+
+
+          </div>
+
+
+
+
+
+
+
+        </div>
+
+
+
+
+
+
+
+      </div>
+
+
+
+
+
+
+
+
+
+
+
+      <div class="solution-items">
+
+
+
+
+
+
+
+        <article class="solution-item">
+
+
+
+
+
+
+
+          <span class="solution-no">01</span>
+
+
+
+
+
+
+
+          <div>
+
+
+
+            <h3>SATCOM PASS PREDICTOR</h3>
+
+
+
+
+
+
+
+            <p>
+
+
+
+              Precise pass predictions with AOS/LOS time,
+
+
+
+              duration and link quality insights.
+
+
+
+            </p>
+
+
+
+          </div>
+
+
+
+
+
+
+
+          <span class="arrow">→</span>
+
+
+
+
+
+
+
+        </article>
+
+
+
+
+
+
+
+
+
+
+
+        <article class="solution-item">
+
+
+
+
+
+
+
+          <span class="solution-no">02</span>
+
+
+
+
+
+
+
+          <div>
+
+
+
+            <h3>LINK QUALITY FORECASTER</h3>
+
+
+
+
+
+
+
+            <p>
+
+
+
+              Predict signal strength and visibility for
+
+
+
+              stronger, more reliable connections.
+
+
+
+            </p>
+
+
+
+          </div>
+
+
+
+
+
+
+
+          <span class="arrow">→</span>
+
+
+
+
+
+
+
+        </article>
+
+
+
+
+
+
+
+
+
+
+
+        <article class="solution-item">
+
+
+
+
+
+
+
+          <span class="solution-no">03</span>
+
+
+
+
+
+
+
+          <div>
+
+
+
+            <h3>GROUND STATION OPTIMIZER</h3>
+
+
+
+
+
+
+
+            <p>
+
+
+
+              Optimize schedules and resources with
+
+
+
+              intelligent forecasting.
+
+
+
+            </p>
+
+
+
+          </div>
+
+
+
+
+
+
+
+          <span class="arrow">→</span>
+
+
+
+
+
+
+
+        </article>
+
+
+
+
+
+
+
+      </div>
+
+
+
+
+
+
+
+    </div>
+
+
+
+
+
+
+
+  </section>
+
+
+
+
+
+
+
+
+
+
+
+  <!-- PROCESS -->
+
+
+
+  <section class="process">
+
+
+
+
+
+
+
+    <div class="container">
+
+
+
+
+
+
+
+      <div class="eyebrow">
+
+
+
+        How It Works
+
+
+
+      </div>
+
+
+
+
+
+
+
+      <h2 class="serif-title">
+
+
+
+        From data to decisions<br>
+
+
+
+        in four steps<span class="orange-dot">.</span>
+
+
+
+      </h2>
+
+
+
+
+
+
+
+
+
+
+
+      <div class="steps">
+
+
+
+
+
+
+
+        <article class="step">
+
+
+
+
+
+
+
+          <div class="step-number">
+
+
+
+            01
+
+
+
+          </div>
+
+
+
+
+
+
+
+          <h3>Ingest</h3>
+
+
+
+
+
+
+
+          <p>
+
+
+
+            We collect and process orbital and
+
+
+
+            atmospheric data.
+
+
+
+          </p>
+
+
+
+
+
+
+
+        </article>
+
+
+
+
+
+
+
+
+
+
+
+        <article class="step">
+
+
+
+
+
+
+
+          <div class="step-number">
+
+
+
+            02
+
+
+
+          </div>
+
+
+
+
+
+
+
+          <h3>Model</h3>
+
+
+
+
+
+
+
+          <p>
+
+
+
+            Our AI models predict visibility
+
+
+
+            and link performance.
+
+
+
+          </p>
+
+
+
+
+
+
+
+        </article>
+
+
+
+
+
+
+
+
+
+
+
+        <article class="step">
+
+
+
+
+
+
+
+          <div class="step-number">
+
+
+
+            03
+
+
+
+          </div>
+
+
+
+
+
+
+
+          <h3>Predict</h3>
+
+
+
+
+
+
+
+          <p>
+
+
+
+            Get accurate forecasts for passes
+
+
+
+            and signal quality.
+
+
+
+          </p>
+
+
+
+
+
+
+
+        </article>
+
+
+
+
+
+
+
+
+
+
+
+        <article class="step">
+
+
+
+
+
+
+
+          <div class="step-number">
+
+
+
+            04
+
+
+
+          </div>
+
+
+
+
+
+
+
+          <h3>Act</h3>
+
+
+
+
+
+
+
+          <p>
+
+
+
+            Use insights to plan, connect
+
+
+
+            and stay ahead.
+
+
+
+          </p>
+
+
+
+
+
+
+
+        </article>
+
+
+
+
+
+
+
+      </div>
+
+
+
+
+
+
+
+    </div>
+
+
+
+
+
+
+
+  </section>
+
+
+
+
+
+
+
+
+
+
+
+  <!-- WHO -->
+
+
+
+  <section class="who" id="about">
+
+
+
+
+
+
+
+    <div class="container who-layout">
+
+
+
+
+
+
+
+      <div>
+
+
+
+
+
+
+
+        <div class="eyebrow">
+
+
+
+          Who We Serve
+
+
+
+        </div>
+
+
+
+
+
+
+
+        <h2 class="serif-title">
+
+
+
+          Powering missions<br>
+
+
+
+          across the globe<span class="orange-dot">.</span>
+
+
+
+        </h2>
+
+
+
+
+
+
+
+      </div>
+
+
+
+
+
+
+
+
+
+
+
+      <div class="audience">
+
+
+
+
+
+
+
+        <div class="audience-item">
+
+
+
+          <div class="audience-icon">⌁</div>
+
+
+
+          <span>Satellite Operators</span>
+
+
+
+        </div>
+
+
+
+
+
+
+
+        <div class="audience-item">
+
+
+
+          <div class="audience-icon">⌖</div>
+
+
+
+          <span>Ground Stations</span>
+
+
+
+        </div>
+
+
+
+
+
+
+
+        <div class="audience-item">
+
+
+
+          <div class="audience-icon">◇</div>
+
+
+
+          <span>Defence & Gov</span>
+
+
+
+        </div>
+
+
+
+
+
+
+
+        <div class="audience-item">
+
+
+
+          <div class="audience-icon">△</div>
+
+
+
+          <span>Research Teams</span>
+
+
+
+        </div>
+
+
+
+
+
+
+
+        <div class="audience-item">
+
+
+
+          <div class="audience-icon">✦</div>
+
+
+
+          <span>Maritime & Aviation</span>
+
+
+
+        </div>
+
+
+
+
+
+
+
+      </div>
+
+
+
+
+
+
+
+    </div>
+
+
+
+
+
+
+
+  </section>
+
+
+
+
+
+
+
+
+
+
+
+  <!-- CTA -->
+
+
+
+  <section class="cta" id="contact">
+
+
+
+
+
+
+
+    <div class="container">
+
+
+
+
+
+
+
+      <div class="cta-panel">
+
+
+
+
+
+
+
+        <div class="cta-orbit"></div>
+
+
+
+
+
+
+
+
+
+
+
+        <div class="cta-copy">
+
+
+
+
+
+
+
+          <h2>
+
+
+
+            Ready to elevate your<br>
+
+
+
+            satellite operations?
+
+
+
+          </h2>
+
+
+
+
+
+
+
+          <p>
+
+
+
+            Let's build a more connected tomorrow.
+
+
+
+          </p>
+
+
+
+
+
+
+
+          <a href="#" class="btn btn-dark">
+
+
+
+            Book a Demo
+
+
+
+            <span>→</span>
+
+
+
+          </a>
+
+
+
+
+
+
+
+        </div>
+
+
+
+
+
+
+
+
+
+
+
+        <div class="cta-satellite">
+
+
+
+
+
+
+
+          <div class="sat-large-body">
+
+
+
+            <div class="sat-large-panel"></div>
+
+
+
+          </div>
+
+
+
+
+
+
+
+          <div class="sat-nozzle"></div>
+
+
+
+
+
+
+
+        </div>
+
+
+
+
+
+
+
+      </div>
+
+
+
+
+
+
+
+    </div>
+
+
+
+
+
+
+
+  </section>
+
+
+
+
+
+
+
+
+
+
+
+  <!-- FOOTER -->
+
+
+
+  <footer>
+
+
+
+
+
+
+
+    <div class="container">
+
+
+
+
+
+
+
+      <div class="footer-main">
+
+
+
+
+
+
+
+        <div class="footer-brand">
+
+
+
+
+
+
+
+          <div class="logo">
+
+
+
+            <span class="logo-mark"></span>
+
+
+
+            ORBIQT
+
+
+
+          </div>
+
+
+
+
+
+
+
+          <p>
+
+
+
+            Predicting connections.<br>
+
+
+
+            Powering missions.
+
+
+
+          </p>
+
+
+
+
+
+
+
+        </div>
+
+
+
+
+
+
+
+
+
+
+
+        <div class="footer-col">
+
+
+
+
+
+
+
+          <h4>Company</h4>
+
+
+
+
+
+
+
+          <a href="#">About Us</a>
+
+
+
+          <a href="#">Careers</a>
+
+
+
+          <a href="#">Blog</a>
+
+
+
+          <a href="#">Contact</a>
+
+
+
+
+
+
+
+        </div>
+
+
+
+
+
+
+
+
+
+
+
+        <div class="footer-col">
+
+
+
+
+
+
+
+          <h4>Solutions</h4>
+
+
+
+
+
+
+
+          <a href="#">Pass Predictor</a>
+
+
+
+          <a href="#">Link Quality Forecaster</a>
+
+
+
+          <a href="#">Ground Station Optimizer</a>
+
+
+
+          <a href="#">Integrations</a>
+
+
+
+
+
+
+
+        </div>
+
+
+
+
+
+
+
+
+
+
+
+        <div class="footer-col subscribe">
+
+
+
+
+
+
+
+          <h4>Stay Connected</h4>
+
+
+
+
+
+
+
+          <p>
+
+
+
+            Get the latest updates<br>
+
+
+
+            and insights.
+
+
+
+          </p>
+
+
+
+
+
+
+
+          <div class="email-box">
+
+
+
+
+
+
+
+            <input
+
+
+
+              type="email"
+
+
+
+              placeholder="Enter your email"
+
+
+
+            >
+
+
+
+
+
+
+
+            <button>
+
+
+
+              →
+
+
+
+            </button>
+
+
+
+
+
+
+
+          </div>
+
+
+
+
+
+
+
+          <div class="socials">
+
+
+
+            <span>in</span>
+
+
+
+            <span>𝕏</span>
+
+
+
+            <span>◉</span>
+
+
+
+            <span>◎</span>
+
+
+
+          </div>
+
+
+
+
+
+
+
+        </div>
+
+
+
+
+
+
+
+      </div>
+
+
+
+
+
+
+
+
+
+
+
+      <div class="footer-bottom">
+
+
+
+
+
+
+
+        <span>
+
+
+
+          © 2026 ORBIQT. All rights reserved.
+
+
+
+        </span>
+
+
+
+
+
+
+
+        <div class="legal">
+
+
+
+          <a href="#">Privacy Policy</a>
+
+
+
+          <a href="#">Terms of Service</a>
+
+
+
+        </div>
+
+
+
+
+
+
+
+      </div>
+
+
+
+
+
+
+
+    </div>
+
+
+
+
+
+
+
+  </footer>
+
+
+
+
+
+
+
+</div>
+
+
+
+</body>
+
+
+
+</html> use this html  as reference for knowledge and context and then use backend too for context and create
