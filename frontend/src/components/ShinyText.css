@@ -1,0 +1,11 @@
+.shiny-text {
+  display: inline-block;
+  line-height: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shiny-text {
+    background-position: 50% center !important;
+    transition: none;
+  }
+}

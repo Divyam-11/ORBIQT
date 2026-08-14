@@ -1,0 +1,36 @@
+[data-scroll-reveal] {
+  --scroll-delay: 0ms;
+  opacity: 0;
+  transform: translate3d(0, 28px, 0);
+  transition:
+    opacity 680ms cubic-bezier(0.22, 1, 0.36, 1) var(--scroll-delay),
+    transform 680ms cubic-bezier(0.22, 1, 0.36, 1) var(--scroll-delay);
+  will-change: opacity, transform;
+}
+
+[data-scroll-reveal="left"] {
+  transform: translate3d(-34px, 0, 0);
+}
+
+[data-scroll-reveal="right"] {
+  transform: translate3d(34px, 0, 0);
+}
+
+[data-scroll-reveal="soft"] {
+  transform: scale(0.975);
+}
+
+[data-scroll-reveal].is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-scroll-reveal],
+  [data-scroll-reveal].is-visible {
+    opacity: 1;
+    transform: none;
+    transition: none;
+    will-change: auto;
+  }
+}

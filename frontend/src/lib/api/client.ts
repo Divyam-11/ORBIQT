@@ -1,0 +1,104 @@
+import {
+  ErrorResponseSchema,
+  LinkBudgetConfigSchema,
+  LiveOrbitResponseSchema,
+  SatelliteListResponseSchema,
+  SimulatePassResponseSchema,
+  SimulateTestPassResponseSchema,
+} from "@/lib/api/schemas";
+import type { LinkBudgetConfig, LiveOrbitResponse, SatelliteListResponse, SimulatePassResponse, SimulateTestPassResponse } from "@/lib/api/types";
+import { ApiError } from "@/lib/api/types";
+import { beginInferenceRun, completeInferenceRun, failInferenceRun } from "@/lib/inference/history";
+
+const API_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "").trim().replace(/\/$/, "");
+
+async function readJson(response: Response): Promise<unknown> {
+  try {
+    return await response.json();
+  } catch {
+    throw new ApiError("The backend returned an unreadable response.", "invalid", response.status);
+  }
+}
+
+function backendErrorMessage(payload: unknown): string | null {
+  const parsed = ErrorResponseSchema.safeParse(payload);
+  return parsed.success ? parsed.data.error : null;
+}
+
+async function request<T>(path: string, init: RequestInit, parse: (payload: unknown) => T): Promise<T> {
+  if (!API_BASE_URL) {
+    throw new ApiError("Analytics API URL is not configured. Set NEXT_PUBLIC_API_BASE_URL.", "network");
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      ...init,
+      headers: { "Content-Type": "application/json", ...(init.headers ?? {}) },
+    });
+  } catch {
+    throw new ApiError("The analytics engine is offline.", "network");
+  }
+
+  const payload = await readJson(response);
+  const backendMessage = backendErrorMessage(payload);
+  if (backendMessage) throw new ApiError(backendMessage, "backend", response.status);
+  if (!response.ok) throw new ApiError(`Backend request failed (${response.status}).`, "http", response.status);
+
+  try {
+    return parse(payload);
+  } catch {
+    throw new ApiError("The backend returned an unexpected response.", "invalid", response.status);
+  }
+}
+
+export function getApiBaseUrl() {
+  return API_BASE_URL;
+}
+
+export function buildLiveOrbitStreamUrl(config: LinkBudgetConfig) {
+  if (!API_BASE_URL) return null;
+  const validatedConfig = LinkBudgetConfigSchema.parse(config);
+  const url = new URL(`${API_BASE_URL}/live-orbit/stream`);
+  Object.entries(validatedConfig).forEach(([key, value]) => url.searchParams.set(key, String(value)));
+  return url.toString();
+}
+
+export async function fetchSatellites(signal?: AbortSignal): Promise<SatelliteListResponse> {
+  return request("/satellites", { method: "GET", signal }, (payload) => SatelliteListResponseSchema.parse(payload));
+}
+
+export async function fetchLiveOrbit(config: LinkBudgetConfig, signal?: AbortSignal): Promise<LiveOrbitResponse> {
+  const validatedConfig = LinkBudgetConfigSchema.parse(config);
+  return request(
+    "/live-orbit",
+    { method: "POST", body: JSON.stringify(validatedConfig), signal },
+    (payload) => LiveOrbitResponseSchema.parse(payload),
+  );
+}
+
+export async function simulatePass(config: LinkBudgetConfig, signal?: AbortSignal): Promise<SimulatePassResponse> {
+  const validatedConfig = LinkBudgetConfigSchema.parse(config);
+  const run = beginInferenceRun(validatedConfig);
+  try {
+    const result = await request(
+      "/simulate-pass",
+      { method: "POST", body: JSON.stringify(validatedConfig), signal },
+      (payload) => SimulatePassResponseSchema.parse(payload),
+    );
+    completeInferenceRun(run, validatedConfig, result);
+    return result;
+  } catch (error) {
+    failInferenceRun(run, validatedConfig, error);
+    throw error;
+  }
+}
+
+export async function simulateTestPass(passId?: number, signal?: AbortSignal): Promise<SimulateTestPassResponse> {
+  const query = typeof passId === "number" ? `?pass_id=${encodeURIComponent(String(passId))}` : "";
+  return request(
+    `/simulate-test-pass${query}`,
+    { method: "POST", signal },
+    (payload) => SimulateTestPassResponseSchema.parse(payload),
+  );
+}
