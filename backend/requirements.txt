@@ -9,4 +9,8 @@ itur
 requests
 python-dotenv
 scikit-learn
+scipy
+pillow
 google-generativeai
+ortools
+apscheduler

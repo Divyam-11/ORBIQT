@@ -41,6 +41,7 @@ import {
   getInferenceEvents,
   getInferenceHistory,
   INFERENCE_HISTORY_CHANGED,
+  migrateInferenceHistory,
   type InferenceEvent,
   type InferenceRecord,
 } from "@/lib/inference/history";
@@ -56,14 +57,19 @@ function useInferenceLogStore() {
   }, []);
 
   useEffect(() => {
-    const timer = window.setTimeout(reload, 0);
+    let cancelled = false;
+    const restore = async () => {
+      await migrateInferenceHistory();
+      if (!cancelled) reload();
+    };
+    void restore();
     const onStorage = (event: StorageEvent) => {
       if (!event.key || event.key.startsWith("orbiqt:inference-")) reload();
     };
     window.addEventListener(INFERENCE_HISTORY_CHANGED, reload);
     window.addEventListener("storage", onStorage);
     return () => {
-      window.clearTimeout(timer);
+      cancelled = true;
       window.removeEventListener(INFERENCE_HISTORY_CHANGED, reload);
       window.removeEventListener("storage", onStorage);
     };
@@ -247,13 +253,13 @@ export default function InferenceLogsPageClient() {
         <MissionContextBar />
         <section className="ai-logs-heading site-shell" data-scroll-reveal="up" aria-labelledby="ai-logs-page-title">
           <div><div className="eyebrow">INFERENCE &amp; EXPLAINABILITY HISTORY</div><h1 id="ai-logs-page-title" className="display">Audit every model decision<span className="dot">.</span></h1><p>Review what the pass model was asked, inspect its stored SHAP receipt, and track influence and latency across real runs.</p></div>
-          <div className="ai-logs-heading-status"><span className={records.length ? "is-ready" : "is-idle"}><i /> {records.length ? `${records.length} stored inference${records.length === 1 ? "" : "s"}` : hydrated ? "Waiting for the first inference" : "Restoring local history"}</span><small>Stored locally in this browser · newest first</small></div>
+          <div className="ai-logs-heading-status"><span className={records.length ? "is-ready" : "is-idle"}><i /> {records.length ? `${records.length} stored inference${records.length === 1 ? "" : "s"}` : hydrated ? "Waiting for the first inference" : "Restoring server history"}</span><small>Server-backed history · browser cache read-through · newest first</small></div>
         </section>
 
         <div className="site-shell ai-logs-content">
           <section className="ai-log-controls" aria-label="Inference history filters">
             <div><Filter size={15} /><label htmlFor="ai-satellite-filter">Satellite</label><select id="ai-satellite-filter" value={satelliteFilter} onChange={(event) => setSatelliteFilter(event.target.value)}><option value="all">All satellites ({records.length})</option>{satellites.map((satellite) => <option value={satellite} key={satellite}>{satellite} ({records.filter((record) => record.satellite === satellite).length})</option>)}</select></div>
-            <p><Info size={14} /> Cached page reads do not create duplicate records. Only real `/simulate-pass` requests enter this history.</p>
+            <p><Info size={14} /> The server is authoritative. The browser cache only keeps the audit view responsive; real `/simulate-pass` requests create the records.</p>
           </section>
 
           {!hydrated ? <section className="ai-logs-empty"><TimerReset className="spin" size={22} /><div><h2>Restoring inference history</h2><p>Reading the browser-local decision store.</p></div></section> : !records.length ? <section className="ai-logs-empty"><BrainCircuit size={24} /><div><h2>No inference history yet</h2><p>Run Pass Analytics, Simulator, or Payload Scheduling once. The successful response and its factual event trail will appear here automatically.</p><div><Link href="/analytics">Run Pass Analytics</Link><Link href="/simulator">Open Simulator</Link><Link href="/payloads">Open Payloads</Link></div></div></section> : (

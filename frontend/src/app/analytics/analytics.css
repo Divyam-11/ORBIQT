@@ -1365,3 +1365,37 @@
     transition: none;
   }
 }
+
+.narrative-status-error {
+  color: #ffbd65;
+}
+
+.narrative-card-error {
+  border-color: rgba(242, 121, 27, 0.3);
+}
+
+.narrative-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  color: #c8c4bb;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.narrative-error > svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: #ffbd65;
+}
+
+.narrative-error strong {
+  display: block;
+  color: #f5f3ee;
+  font-size: 15px;
+}
+
+.narrative-error p {
+  margin: 5px 0 0;
+  color: #9b9a93;
+}

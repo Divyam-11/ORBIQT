@@ -1,0 +1,15 @@
+{
+  "id": "fixture-observation-001",
+  "pass_id": "fixture-pass-001",
+  "station_id": "fixture-station",
+  "satellite_norad": 33591,
+  "satellite_name": "NOAA 19",
+  "start": "2024-01-02T00:00:00Z",
+  "frequency_hz": 8,
+  "bin_hz": 1,
+  "waterfall_matrix": [
+    [0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 12, 0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0]
+  ]
+}
