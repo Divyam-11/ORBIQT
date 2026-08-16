@@ -7,6 +7,11 @@ shap
 skyfield
 itur
 requests
+PyYAML
 python-dotenv
 scikit-learn
+scipy
+pillow
 google-generativeai
+ortools
+apscheduler

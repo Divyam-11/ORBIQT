@@ -1,15 +1,28 @@
 =======================================
-      ORBIQT MODEL EVALUATION REPORT          
+      ORBIQT MODEL EVALUATION REPORT
 =======================================
+Dataset: data\datasets\historical_multi_target_v1\historical_training_data.csv
 Dataset Split Details:
-- Total Historical Passes  : 1143
-- Training Data Passes     : 914 (80%)
-- Blind Test Set Passes    : 229 (20%)
+- Total Historical Passes  : 74
+- Training Data Passes     : 59 (chronological first 80%)
+- Blind Test Set Passes    : 15 (chronological final 20%)
 
-Pairwise Ranking Metrics (Tested strictly on Unseen Data):
-- Average NDCG Score      : 0.9969  (1.0 is Perfect Ranking)
-- Average Kendall Tau     : 0.9802  (1.0 is Perfect Orderly Sort)
+Chronological Pairwise Ranking Metrics:
+- Overall NDCG Score       : NDCG=0.9631 | elevation baseline=0.9790 | Kendall tau=0.7369
+
+Per-satellite chronological metrics:
+- 25544: NDCG=0.9795 | elevation baseline=0.9879 | Kendall tau=0.8060
+- 39634: NDCG=0.9444 | elevation baseline=0.9688 | Kendall tau=0.6580
+
+Leave-one-satellite-out holdout:
+- held out 25544: NDCG=0.9753 | elevation baseline=0.9775 | Kendall tau=0.8029
+- held out 39634: NDCG=0.9413 | elevation baseline=0.9713 | Kendall tau=0.5926
+
+Leave-one-station-out holdout:
+- held out bengaluru: NDCG=0.9579 | elevation baseline=0.9660 | Kendall tau=0.7093
+- held out patiala: NDCG=0.9566 | elevation baseline=0.9808 | Kendall tau=0.7171
 
 Interpretation:
-The NDCG (Normalized Discounted Cumulative Gain) represents how accurately XGBoost ranked the top-tier minutes of SNR without confusing them with high-interference weather minutes.
+The elevation-only NDCG is a baseline, not a model result. A trained ranker that does not beat it is reported as such.
+The label includes seeded stochastic effects and is kept separate from snr_db_physics, so near-perfect scores are not expected by construction.
 =======================================

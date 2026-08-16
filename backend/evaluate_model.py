@@ -1,83 +1,116 @@
-import pandas as pd
-import numpy as np
+"""Evaluate the saved pairwise ranker using the canonical chronological split."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+from typing import Any
+
 import xgboost as xgb
-from sklearn.model_selection import train_test_split
-from sklearn.metrics import ndcg_score
-from scipy.stats import kendalltau
-import os
 
-def evaluate_model():
-    data_path = os.path.join(os.path.dirname(__file__), 'historical_training_data.csv')
-    model_path = os.path.join(os.path.dirname(__file__), 'sat_xai_ranker.json')
-    report_path = os.path.join(os.path.dirname(__file__), 'evaluation_report.txt')
+try:
+    from train_xgboost import (
+        DEFAULT_MODEL_PATH,
+        DEFAULT_REPORT_PATH,
+        _ordered,
+        build_report_text,
+        chronological_split,
+        default_data_path,
+        evaluate_predictions,
+        load_training_frame,
+    )
+except ModuleNotFoundError:  # pragma: no cover - supports ``python -m backend.evaluate_model``
+    from backend.train_xgboost import (
+        DEFAULT_MODEL_PATH,
+        DEFAULT_REPORT_PATH,
+        _ordered,
+        build_report_text,
+        chronological_split,
+        default_data_path,
+        evaluate_predictions,
+        load_training_frame,
+    )
 
-    if not os.path.exists(data_path) or not os.path.exists(model_path):
-        print("Error: Ensure historical dataset and trained model exist before evaluating.")
-        return
 
-    print("Loading data and Model...")
-    df = pd.read_csv(data_path)
-    df = df.sort_values(by=['pass_id', 'timestamp'])
-    
-    features = ['slant_range_km', 'elevation_deg', 'rain_rate_mmh', 'humidity', 'cloud_cover', 'f107_flux', 'k_index']
-    
-    df['relevance'] = df.groupby('pass_id')['snr_db'].rank(method='dense').astype(int) - 1
-    target = 'relevance'
-    
-    pass_ids = df['pass_id'].unique()
-    # Identical random state ensures we test the exact same split that the model was blind to during training
-    train_passes, test_passes = train_test_split(pass_ids, test_size=0.2, random_state=42)
-    test_df = df[df['pass_id'].isin(test_passes)].copy()
-    
-    X_test = test_df[features]
-    
+def _load_training_metadata(model_path: Path) -> dict[str, Any]:
+    metadata_path = model_path.with_name(f"{model_path.stem}.metadata.json")
+    if not metadata_path.exists():
+        return {}
+    try:
+        payload = json.loads(metadata_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return payload if isinstance(payload, dict) else {}
+
+
+def evaluate_model(
+    data_path: str | Path | None = None,
+    model_path: str | Path = DEFAULT_MODEL_PATH,
+    report_path: str | Path = DEFAULT_REPORT_PATH,
+) -> dict[str, Any]:
+    """Load the saved model and write the same metrics used during training."""
+
+    resolved_data_path = Path(data_path) if data_path is not None else default_data_path()
+    resolved_model_path = Path(model_path)
+    if not resolved_model_path.exists():
+        raise FileNotFoundError(f"Model not found: {resolved_model_path}. Run train_xgboost.py first.")
+    frame = load_training_frame(resolved_data_path)
+    _, test, split_info = chronological_split(frame)
+    ordered_test = _ordered(test)
     model = xgb.XGBRanker()
-    model.load_model(model_path)
-    
-    print("Computing inference on Test Set...")
-    test_df['predicted_rank'] = model.predict(X_test)
-    
-    ndcg_scores = []
-    kendall_scores = []
-    
-    for pid, group in test_df.groupby('pass_id'):
-        if len(group) > 1:
-            y_t = np.asarray([group[target].values])
-            y_p = np.asarray([group['predicted_rank'].values])
-            try:
-                n_score = ndcg_score(y_t, y_p)
-                ndcg_scores.append(n_score)
-                k_score, _ = kendalltau(group[target].values, group['predicted_rank'].values)
-                if not np.isnan(k_score):
-                    kendall_scores.append(k_score)
-            except ValueError:
-                pass
-                
-    avg_ndcg = np.mean(ndcg_scores) if ndcg_scores else 0
-    avg_kendall = np.mean(kendall_scores) if kendall_scores else 0
-    
-    report_text = f"""=======================================
-      ORBIQT MODEL EVALUATION REPORT          
-=======================================
-Dataset Split Details:
-- Total Historical Passes  : {len(pass_ids)}
-- Training Data Passes     : {len(train_passes)} (80%)
-- Blind Test Set Passes    : {len(test_passes)} (20%)
+    model.load_model(resolved_model_path)
+    predictions = model.predict(ordered_test[_feature_names(model, frame)])
+    metadata = _load_training_metadata(resolved_model_path)
+    summary: dict[str, Any] = {
+        "data_path": str(resolved_data_path),
+        "model_path": str(resolved_model_path),
+        "split": split_info,
+        "features": _feature_names(model, frame),
+        "chronological_metrics": evaluate_predictions(ordered_test, predictions),
+        "satellite_holdout": metadata.get(
+            "satellite_holdout",
+            {"status": "unavailable", "reason": "training metadata not found", "results": {}},
+        ),
+        "station_holdout": metadata.get(
+            "station_holdout",
+            {"status": "unavailable", "reason": "training metadata not found", "results": {}},
+        ),
+    }
+    report = build_report_text(summary)
+    output_path = Path(report_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(report + "\n", encoding="utf-8")
+    summary["report_path"] = str(output_path)
+    print(report)
+    print(f"Metrics successfully exported to {output_path}")
+    return summary
 
-Pairwise Ranking Metrics (Tested strictly on Unseen Data):
-- Average NDCG Score      : {avg_ndcg:.4f}  (1.0 is Perfect Ranking)
-- Average Kendall Tau     : {avg_kendall:.4f}  (1.0 is Perfect Orderly Sort)
 
-Interpretation:
-The NDCG (Normalized Discounted Cumulative Gain) represents how accurately XGBoost ranked the top-tier minutes of SNR without confusing them with high-interference weather minutes.
-======================================="""
+def _feature_names(model: xgb.XGBRanker, frame) -> list[str]:
+    """Read the saved feature names when available, otherwise use the canonical list."""
 
-    print("\n" + report_text + "\n")
-    
-    with open(report_path, "w") as f:
-        f.write(report_text)
-        
-    print(f"Metrics successfully exported to {report_path}")
+    try:
+        names = list(model.feature_names or [])
+    except AttributeError:
+        names = []
+    if names and all(name in frame.columns for name in names):
+        return names
+    try:
+        from train_xgboost import FEATURES
+    except ModuleNotFoundError:  # pragma: no cover
+        from backend.train_xgboost import FEATURES
+    return FEATURES
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--data", help="Versioned dataset CSV; defaults to the newest generated dataset")
+    parser.add_argument("--model", default=str(DEFAULT_MODEL_PATH))
+    parser.add_argument("--report-output", default=str(DEFAULT_REPORT_PATH))
+    args = parser.parse_args()
+    print(json.dumps(evaluate_model(args.data, args.model, args.report_output), indent=2, allow_nan=False))
+
 
 if __name__ == "__main__":
-    evaluate_model()
+    main()

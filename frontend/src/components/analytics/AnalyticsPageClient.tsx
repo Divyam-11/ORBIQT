@@ -31,6 +31,7 @@ import { useEffect, useState } from "react";
 
 import AsyncState from "@/components/shared/AsyncState";
 import MissionContextBar from "@/components/mission/MissionContextBar";
+import MissionSnrPanel from "@/components/snr/MissionSnrPanel";
 import SpecularButton from "@/components/SpecularButton";
 import SpotlightCard from "@/components/SpotlightCard";
 import { simulatePass } from "@/lib/api/client";
@@ -126,6 +127,12 @@ function PassMetadataStrip({ result, config, mounted, runAt }: { result: Simulat
       <Metric label="Engine latency" value={`${formatNumber(result.latency_ms, 0)} ms`} detail={`Generated ${formatLocal(runAt, mounted)}`} />
     </section>
   );
+}
+
+function CapacityEstimate({ result }: { result: SimulatePassResponse }) {
+  const estimate = result.capacity_estimate;
+  if (!estimate) return null;
+  return <section className="capacity-estimate-strip" aria-label="Pass capacity estimate"><div><span>DELIVERABLE THIS PASS</span><strong>{formatNumber(estimate.p50_mb, 0)} MB expected</strong></div><div><span>CONSERVATIVE</span><b>{formatNumber(estimate.p10_mb, 0)} MB</b></div><div><span>UPSIDE</span><b>{formatNumber(estimate.p90_mb, 0)} MB</b></div><div><span>SNR SOURCE</span><b>{result.snr_source === "measured_calibrated" ? "Measured calibrated" : result.snr_source === "d1_quantile_model" ? "D1 quantile model" : "Physics only"}</b></div></section>;
 }
 
 function PassProfileChart({
@@ -289,13 +296,19 @@ function ShapReceipt({ result }: { result: SimulatePassResponse }) {
 }
 
 function AiNarrative({ explanation }: { explanation?: string }) {
-  if (!explanation || explanation.startsWith("Explanation generation failed:")) return null;
+  if (!explanation) return null;
+  const isUnavailable = explanation.startsWith("Explanation generation failed:");
+  const isQuotaLimited = isUnavailable && /(429|quota|rate limit)/i.test(explanation);
   return (
     <section className="analytics-narrative" data-scroll-reveal="up" aria-labelledby="narrative-title">
-      <div className="analytics-section-heading"><div><div className="eyebrow">OPTIONAL MODEL NARRATIVE</div><h2 id="narrative-title">A plain-language readout<span className="dot">.</span></h2></div><span className="section-aside"><Sparkles size={15} /> AI-generated</span></div>
-      <SpotlightCard className="narrative-card" spotlightColor="rgba(242, 121, 27, 0.1)">
-        <div className="narrative-disclaimer">Derived from the SHAP values above. Treat this as supporting context, not a replacement for the numeric receipt.</div>
-        <div className="markdown-content"><ReactMarkdown>{explanation}</ReactMarkdown></div>
+      <div className="analytics-section-heading"><div><div className="eyebrow">OPTIONAL MODEL NARRATIVE</div><h2 id="narrative-title">A plain-language readout<span className="dot">.</span></h2></div><span className={`section-aside ${isUnavailable ? "narrative-status-error" : ""}`}>{isUnavailable ? <Info size={15} /> : <Sparkles size={15} />} {isUnavailable ? "Unavailable" : "AI-generated"}</span></div>
+      <SpotlightCard className={`narrative-card ${isUnavailable ? "narrative-card-error" : ""}`} spotlightColor="rgba(242, 121, 27, 0.1)">
+        {isUnavailable ? (
+          <div className="narrative-error" role="status">
+            <Info size={18} aria-hidden="true" />
+            <div><strong>AI narrative unavailable right now.</strong><p>{isQuotaLimited ? "Gemini has reached its request quota." : "Gemini could not generate the narrative for this run."} The numeric SHAP receipt above is still available and remains the source of truth for this analysis.</p></div>
+          </div>
+        ) : <><div className="narrative-disclaimer">Derived from the SHAP values above. Treat this as supporting context, not a replacement for the numeric receipt.</div><div className="markdown-content"><ReactMarkdown>{explanation}</ReactMarkdown></div></>}
       </SpotlightCard>
     </section>
   );
@@ -341,6 +354,8 @@ function LoadedAnalysis({ result, config, mounted, runAt, initialPayload }: { re
   return (
     <div className="analytics-results">
       <PassMetadataStrip result={result} config={config} mounted={mounted} runAt={runAt} />
+      <CapacityEstimate result={result} />
+      <MissionSnrPanel satellite={parseResponseSatellite(result.pass_id, config.satellite_name)} />
       <PassProfileChart data={result.pass_data} bestMinute={result.best_time_instance.minute_offset} selectedWindow={availableWindow} view={view} onViewChange={setView} />
       <PayloadWindowGrid result={result} selected={selectedPayload} onSelect={setSelectedPayload} />
       <ShapReceipt result={result} />

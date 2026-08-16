@@ -1,0 +1,203 @@
+{
+  "dataset_id": "d3_deadline_cliff_v1",
+  "scenario": "deadline_cliff",
+  "seed": 1337,
+  "generated_at": "2025-01-01T00:00:00+00:00",
+  "start": "2025-01-01T00:00:00+00:00",
+  "duration_hours": 24,
+  "weather_regime": "mixed",
+  "satellites": [
+    39634,
+    33591,
+    25544
+  ],
+  "stations": [
+    "patiala",
+    "bengaluru",
+    "hyderabad"
+  ],
+  "events": [
+    {
+      "at_hour": 3.0,
+      "kind": "deadline_cliff",
+      "station_id": null,
+      "payload": {
+        "count": 6,
+        "deadline_offset_hours": 4
+      }
+    }
+  ],
+  "products": [
+    {
+      "id": "SCN-deadline_cliff-CLIFF-01",
+      "name": "deadline cliff product 1",
+      "satellite_norad": 39634,
+      "size_bytes": 18000000,
+      "created_at": "2025-01-01T03:00:00+00:00",
+      "deadline": "2025-01-01T07:00:00+00:00",
+      "priority": "high",
+      "required_confidence": 0.95,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.75,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "cliff"
+    },
+    {
+      "id": "SCN-deadline_cliff-CLIFF-02",
+      "name": "deadline cliff product 2",
+      "satellite_norad": 33591,
+      "size_bytes": 18500000,
+      "created_at": "2025-01-01T03:00:00+00:00",
+      "deadline": "2025-01-01T07:00:00+00:00",
+      "priority": "high",
+      "required_confidence": 0.95,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.75,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "cliff"
+    },
+    {
+      "id": "SCN-deadline_cliff-CLIFF-03",
+      "name": "deadline cliff product 3",
+      "satellite_norad": 25544,
+      "size_bytes": 19000000,
+      "created_at": "2025-01-01T03:00:00+00:00",
+      "deadline": "2025-01-01T07:00:00+00:00",
+      "priority": "routine",
+      "required_confidence": 0.95,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.75,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "cliff"
+    },
+    {
+      "id": "SCN-deadline_cliff-CLIFF-04",
+      "name": "deadline cliff product 4",
+      "satellite_norad": 39634,
+      "size_bytes": 19500000,
+      "created_at": "2025-01-01T03:00:00+00:00",
+      "deadline": "2025-01-01T07:00:00+00:00",
+      "priority": "routine",
+      "required_confidence": 0.95,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.75,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "cliff"
+    },
+    {
+      "id": "SCN-deadline_cliff-CLIFF-05",
+      "name": "deadline cliff product 5",
+      "satellite_norad": 33591,
+      "size_bytes": 20000000,
+      "created_at": "2025-01-01T03:00:00+00:00",
+      "deadline": "2025-01-01T07:00:00+00:00",
+      "priority": "routine",
+      "required_confidence": 0.95,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.75,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "cliff"
+    },
+    {
+      "id": "SCN-deadline_cliff-CLIFF-06",
+      "name": "deadline cliff product 6",
+      "satellite_norad": 25544,
+      "size_bytes": 20500000,
+      "created_at": "2025-01-01T03:00:00+00:00",
+      "deadline": "2025-01-01T07:00:00+00:00",
+      "priority": "routine",
+      "required_confidence": 0.95,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.75,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "cliff"
+    }
+  ],
+  "spec": {
+    "arrival_rate_per_hour": {
+      "image": 0.0,
+      "telemetry": 0.0,
+      "bulk": 0.0
+    },
+    "size_distribution": {
+      "image": [
+        21.0,
+        0.7
+      ],
+      "telemetry": [
+        17.0,
+        0.45
+      ],
+      "bulk": [
+        23.0,
+        0.8
+      ]
+    },
+    "deadline_offset_hours": {
+      "critical": [
+        1.0,
+        3.0
+      ],
+      "high": [
+        3.0,
+        8.0
+      ],
+      "routine": [
+        8.0,
+        18.0
+      ],
+      "bulk": [
+        12.0,
+        24.0
+      ]
+    },
+    "priority_mix": {
+      "critical": 0.1,
+      "high": 0.25,
+      "routine": 0.5,
+      "bulk": 0.15
+    }
+  }
+}

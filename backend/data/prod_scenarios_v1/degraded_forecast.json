@@ -1,0 +1,1273 @@
+{
+  "dataset_id": "d3_degraded_forecast_v1",
+  "scenario": "degraded_forecast",
+  "seed": 1337,
+  "generated_at": "2025-01-01T00:00:00+00:00",
+  "start": "2025-01-01T00:00:00+00:00",
+  "duration_hours": 24,
+  "weather_regime": "mixed",
+  "satellites": [
+    39634,
+    33591,
+    25544
+  ],
+  "stations": [
+    "patiala",
+    "bengaluru",
+    "hyderabad"
+  ],
+  "events": [
+    {
+      "at_hour": 0.0,
+      "kind": "forecast_bias",
+      "station_id": null,
+      "payload": {
+        "capacity_factor": 0.7
+      }
+    }
+  ],
+  "products": [
+    {
+      "id": "SCN-degraded_forecast-0038",
+      "name": "telemetry scenario product 38",
+      "satellite_norad": 39634,
+      "size_bytes": 26589131,
+      "created_at": "2025-01-01T00:29:39.696859+00:00",
+      "deadline": "2025-01-01T06:18:10.129722+00:00",
+      "priority": "high",
+      "required_confidence": 0.95,
+      "splittable": true,
+      "progressive": false,
+      "min_useful_fraction": 1.0,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "telemetry"
+    },
+    {
+      "id": "SCN-degraded_forecast-0020",
+      "name": "image scenario product 20",
+      "satellite_norad": 33591,
+      "size_bytes": 794938769,
+      "created_at": "2025-01-01T00:32:24.304857+00:00",
+      "deadline": "2025-01-01T19:03:18.837219+00:00",
+      "priority": "bulk",
+      "required_confidence": 0.9,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.5,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "image"
+    },
+    {
+      "id": "SCN-degraded_forecast-0055",
+      "name": "bulk scenario product 55",
+      "satellite_norad": 25544,
+      "size_bytes": 6119680259,
+      "created_at": "2025-01-01T00:37:22.938972+00:00",
+      "deadline": "2025-01-01T05:50:05.178232+00:00",
+      "priority": "high",
+      "required_confidence": 0.95,
+      "splittable": true,
+      "progressive": false,
+      "min_useful_fraction": 1.0,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "bulk"
+    },
+    {
+      "id": "SCN-degraded_forecast-0052",
+      "name": "bulk scenario product 52",
+      "satellite_norad": 33591,
+      "size_bytes": 15308269524,
+      "created_at": "2025-01-01T01:36:33.947135+00:00",
+      "deadline": "2025-01-01T06:40:09.484808+00:00",
+      "priority": "high",
+      "required_confidence": 0.95,
+      "splittable": true,
+      "progressive": false,
+      "min_useful_fraction": 1.0,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "bulk"
+    },
+    {
+      "id": "SCN-degraded_forecast-0056",
+      "name": "bulk scenario product 56",
+      "satellite_norad": 33591,
+      "size_bytes": 4467215985,
+      "created_at": "2025-01-01T01:51:28.645094+00:00",
+      "deadline": "2025-01-01T10:11:03.335214+00:00",
+      "priority": "routine",
+      "required_confidence": 0.9,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.5,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "bulk"
+    },
+    {
+      "id": "SCN-degraded_forecast-0039",
+      "name": "telemetry scenario product 39",
+      "satellite_norad": 39634,
+      "size_bytes": 20492138,
+      "created_at": "2025-01-01T02:35:42.213163+00:00",
+      "deadline": "2025-01-01T16:35:09.700646+00:00",
+      "priority": "routine",
+      "required_confidence": 0.9,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.5,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "telemetry"
+    },
+    {
+      "id": "SCN-degraded_forecast-0029",
+      "name": "image scenario product 29",
+      "satellite_norad": 39634,
+      "size_bytes": 4703592583,
+      "created_at": "2025-01-01T02:37:44.213234+00:00",
+      "deadline": "2025-01-01T20:12:47.271032+00:00",
+      "priority": "routine",
+      "required_confidence": 0.9,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.5,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "image"
+    },
+    {
+      "id": "SCN-degraded_forecast-0043",
+      "name": "telemetry scenario product 43",
+      "satellite_norad": 25544,
+      "size_bytes": 11189294,
+      "created_at": "2025-01-01T03:23:57.676996+00:00",
+      "deadline": "2025-01-01T18:55:58.754943+00:00",
+      "priority": "routine",
+      "required_confidence": 0.9,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.5,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "telemetry"
+    },
+    {
+      "id": "SCN-degraded_forecast-0051",
+      "name": "bulk scenario product 51",
+      "satellite_norad": 39634,
+      "size_bytes": 2615736510,
+      "created_at": "2025-01-01T05:13:22.549812+00:00",
+      "deadline": "2025-01-01T13:52:03.691072+00:00",
+      "priority": "routine",
+      "required_confidence": 0.9,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.5,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "bulk"
+    },
+    {
+      "id": "SCN-degraded_forecast-0009",
+      "name": "image scenario product 9",
+      "satellite_norad": 39634,
+      "size_bytes": 1686800328,
+      "created_at": "2025-01-01T05:19:32.877946+00:00",
+      "deadline": "2025-01-01T20:19:56.398051+00:00",
+      "priority": "routine",
+      "required_confidence": 0.9,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.5,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "image"
+    },
+    {
+      "id": "SCN-degraded_forecast-0003",
+      "name": "image scenario product 3",
+      "satellite_norad": 33591,
+      "size_bytes": 1522703239,
+      "created_at": "2025-01-01T05:27:28.350749+00:00",
+      "deadline": "2025-01-01T17:36:02.672590+00:00",
+      "priority": "routine",
+      "required_confidence": 0.9,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.5,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "image"
+    },
+    {
+      "id": "SCN-degraded_forecast-0032",
+      "name": "telemetry scenario product 32",
+      "satellite_norad": 39634,
+      "size_bytes": 31803453,
+      "created_at": "2025-01-01T06:30:35.298556+00:00",
+      "deadline": "2025-01-01T23:50:20.195202+00:00",
+      "priority": "routine",
+      "required_confidence": 0.9,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.5,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "telemetry"
+    },
+    {
+      "id": "SCN-degraded_forecast-0053",
+      "name": "bulk scenario product 53",
+      "satellite_norad": 25544,
+      "size_bytes": 8568054491,
+      "created_at": "2025-01-01T06:34:15.362221+00:00",
+      "deadline": "2025-01-01T09:50:30.597899+00:00",
+      "priority": "high",
+      "required_confidence": 0.95,
+      "splittable": true,
+      "progressive": false,
+      "min_useful_fraction": 1.0,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "bulk"
+    },
+    {
+      "id": "SCN-degraded_forecast-0024",
+      "name": "image scenario product 24",
+      "satellite_norad": 33591,
+      "size_bytes": 1465338807,
+      "created_at": "2025-01-01T06:40:53.655498+00:00",
+      "deadline": "2025-01-01T17:11:24.683717+00:00",
+      "priority": "routine",
+      "required_confidence": 0.9,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.5,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "image"
+    },
+    {
+      "id": "SCN-degraded_forecast-0012",
+      "name": "image scenario product 12",
+      "satellite_norad": 25544,
+      "size_bytes": 1449525772,
+      "created_at": "2025-01-01T06:45:52.099954+00:00",
+      "deadline": "2025-01-01T10:21:11.893679+00:00",
+      "priority": "high",
+      "required_confidence": 0.95,
+      "splittable": true,
+      "progressive": false,
+      "min_useful_fraction": 1.0,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "image"
+    },
+    {
+      "id": "SCN-degraded_forecast-0025",
+      "name": "image scenario product 25",
+      "satellite_norad": 25544,
+      "size_bytes": 727596973,
+      "created_at": "2025-01-01T06:49:43.150089+00:00",
+      "deadline": "2025-01-01T16:44:05.889708+00:00",
+      "priority": "routine",
+      "required_confidence": 0.9,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.5,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "image"
+    },
+    {
+      "id": "SCN-degraded_forecast-0041",
+      "name": "telemetry scenario product 41",
+      "satellite_norad": 39634,
+      "size_bytes": 15665219,
+      "created_at": "2025-01-01T07:12:43.837014+00:00",
+      "deadline": "2025-01-01T19:20:34.281004+00:00",
+      "priority": "bulk",
+      "required_confidence": 0.9,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.5,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "telemetry"
+    },
+    {
+      "id": "SCN-degraded_forecast-0011",
+      "name": "image scenario product 11",
+      "satellite_norad": 33591,
+      "size_bytes": 2026619637,
+      "created_at": "2025-01-01T07:46:57.729959+00:00",
+      "deadline": "2025-01-01T20:24:49.170715+00:00",
+      "priority": "routine",
+      "required_confidence": 0.9,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.5,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "image"
+    },
+    {
+      "id": "SCN-degraded_forecast-0057",
+      "name": "bulk scenario product 57",
+      "satellite_norad": 25544,
+      "size_bytes": 20747814863,
+      "created_at": "2025-01-01T08:02:42.720665+00:00",
+      "deadline": "2025-01-01T22:24:41.302962+00:00",
+      "priority": "routine",
+      "required_confidence": 0.9,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.5,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "bulk"
+    },
+    {
+      "id": "SCN-degraded_forecast-0004",
+      "name": "image scenario product 4",
+      "satellite_norad": 39634,
+      "size_bytes": 1200906320,
+      "created_at": "2025-01-01T08:08:58.953990+00:00",
+      "deadline": "2025-01-01T10:55:50.109865+00:00",
+      "priority": "critical",
+      "required_confidence": 0.99,
+      "splittable": false,
+      "progressive": false,
+      "min_useful_fraction": 1.0,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "image"
+    },
+    {
+      "id": "SCN-degraded_forecast-0002",
+      "name": "image scenario product 2",
+      "satellite_norad": 39634,
+      "size_bytes": 1241658268,
+      "created_at": "2025-01-01T08:12:06.093866+00:00",
+      "deadline": "2025-01-02T01:11:07.458247+00:00",
+      "priority": "routine",
+      "required_confidence": 0.9,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.5,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "image"
+    },
+    {
+      "id": "SCN-degraded_forecast-0010",
+      "name": "image scenario product 10",
+      "satellite_norad": 25544,
+      "size_bytes": 686213056,
+      "created_at": "2025-01-01T08:25:27.489904+00:00",
+      "deadline": "2025-01-01T21:31:47.904327+00:00",
+      "priority": "bulk",
+      "required_confidence": 0.9,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.5,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "image"
+    },
+    {
+      "id": "SCN-degraded_forecast-0028",
+      "name": "image scenario product 28",
+      "satellite_norad": 33591,
+      "size_bytes": 1234379539,
+      "created_at": "2025-01-01T08:27:12.008794+00:00",
+      "deadline": "2025-01-01T19:36:46.437124+00:00",
+      "priority": "routine",
+      "required_confidence": 0.9,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.5,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "image"
+    },
+    {
+      "id": "SCN-degraded_forecast-0048",
+      "name": "telemetry scenario product 48",
+      "satellite_norad": 25544,
+      "size_bytes": 33479935,
+      "created_at": "2025-01-01T08:53:21.591059+00:00",
+      "deadline": "2025-01-01T11:47:19.393255+00:00",
+      "priority": "critical",
+      "required_confidence": 0.99,
+      "splittable": false,
+      "progressive": false,
+      "min_useful_fraction": 1.0,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "telemetry"
+    },
+    {
+      "id": "SCN-degraded_forecast-0015",
+      "name": "image scenario product 15",
+      "satellite_norad": 25544,
+      "size_bytes": 494089351,
+      "created_at": "2025-01-01T10:40:41.055430+00:00",
+      "deadline": "2025-01-01T21:13:50.001435+00:00",
+      "priority": "routine",
+      "required_confidence": 0.9,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.5,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "image"
+    },
+    {
+      "id": "SCN-degraded_forecast-0046",
+      "name": "telemetry scenario product 46",
+      "satellite_norad": 39634,
+      "size_bytes": 41908941,
+      "created_at": "2025-01-01T11:41:41.871070+00:00",
+      "deadline": "2025-01-01T16:25:46.843404+00:00",
+      "priority": "high",
+      "required_confidence": 0.95,
+      "splittable": true,
+      "progressive": false,
+      "min_useful_fraction": 1.0,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "telemetry"
+    },
+    {
+      "id": "SCN-degraded_forecast-0036",
+      "name": "telemetry scenario product 36",
+      "satellite_norad": 25544,
+      "size_bytes": 20167936,
+      "created_at": "2025-01-01T12:16:45.729563+00:00",
+      "deadline": "2025-01-02T01:23:29.795703+00:00",
+      "priority": "bulk",
+      "required_confidence": 0.9,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.5,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "telemetry"
+    },
+    {
+      "id": "SCN-degraded_forecast-0035",
+      "name": "telemetry scenario product 35",
+      "satellite_norad": 39634,
+      "size_bytes": 22135077,
+      "created_at": "2025-01-01T14:18:25.401789+00:00",
+      "deadline": "2025-01-02T08:09:06.345746+00:00",
+      "priority": "bulk",
+      "required_confidence": 0.9,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.5,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "telemetry"
+    },
+    {
+      "id": "SCN-degraded_forecast-0026",
+      "name": "image scenario product 26",
+      "satellite_norad": 39634,
+      "size_bytes": 2363459718,
+      "created_at": "2025-01-01T14:39:33.105214+00:00",
+      "deadline": "2025-01-02T07:58:31.007310+00:00",
+      "priority": "bulk",
+      "required_confidence": 0.9,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.5,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "image"
+    },
+    {
+      "id": "SCN-degraded_forecast-0045",
+      "name": "telemetry scenario product 45",
+      "satellite_norad": 33591,
+      "size_bytes": 11320909,
+      "created_at": "2025-01-01T14:53:33.752545+00:00",
+      "deadline": "2025-01-02T04:21:37.529792+00:00",
+      "priority": "routine",
+      "required_confidence": 0.9,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.5,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "telemetry"
+    },
+    {
+      "id": "SCN-degraded_forecast-0054",
+      "name": "bulk scenario product 54",
+      "satellite_norad": 39634,
+      "size_bytes": 24385504580,
+      "created_at": "2025-01-01T15:24:14.891552+00:00",
+      "deadline": "2025-01-01T17:27:05.462866+00:00",
+      "priority": "critical",
+      "required_confidence": 0.99,
+      "splittable": false,
+      "progressive": false,
+      "min_useful_fraction": 1.0,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "bulk"
+    },
+    {
+      "id": "SCN-degraded_forecast-0021",
+      "name": "image scenario product 21",
+      "satellite_norad": 25544,
+      "size_bytes": 1242510770,
+      "created_at": "2025-01-01T15:28:33.230206+00:00",
+      "deadline": "2025-01-01T16:49:23.870218+00:00",
+      "priority": "critical",
+      "required_confidence": 0.99,
+      "splittable": false,
+      "progressive": false,
+      "min_useful_fraction": 1.0,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "image"
+    },
+    {
+      "id": "SCN-degraded_forecast-0044",
+      "name": "telemetry scenario product 44",
+      "satellite_norad": 25544,
+      "size_bytes": 27796369,
+      "created_at": "2025-01-01T15:37:17.228783+00:00",
+      "deadline": "2025-01-02T05:09:47.332033+00:00",
+      "priority": "routine",
+      "required_confidence": 0.9,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.5,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "telemetry"
+    },
+    {
+      "id": "SCN-degraded_forecast-0047",
+      "name": "telemetry scenario product 47",
+      "satellite_norad": 39634,
+      "size_bytes": 19529026,
+      "created_at": "2025-01-01T16:10:10.282978+00:00",
+      "deadline": "2025-01-02T05:10:19.449944+00:00",
+      "priority": "routine",
+      "required_confidence": 0.9,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.5,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "telemetry"
+    },
+    {
+      "id": "SCN-degraded_forecast-0031",
+      "name": "image scenario product 31",
+      "satellite_norad": 25544,
+      "size_bytes": 1190094655,
+      "created_at": "2025-01-01T16:43:29.563664+00:00",
+      "deadline": "2025-01-02T01:33:21.584036+00:00",
+      "priority": "routine",
+      "required_confidence": 0.9,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.5,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "image"
+    },
+    {
+      "id": "SCN-degraded_forecast-0016",
+      "name": "image scenario product 16",
+      "satellite_norad": 39634,
+      "size_bytes": 1834707888,
+      "created_at": "2025-01-01T17:05:31.510674+00:00",
+      "deadline": "2025-01-01T23:11:34.528881+00:00",
+      "priority": "high",
+      "required_confidence": 0.95,
+      "splittable": true,
+      "progressive": false,
+      "min_useful_fraction": 1.0,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "image"
+    },
+    {
+      "id": "SCN-degraded_forecast-0040",
+      "name": "telemetry scenario product 40",
+      "satellite_norad": 39634,
+      "size_bytes": 36143076,
+      "created_at": "2025-01-01T17:07:04.951119+00:00",
+      "deadline": "2025-01-02T08:48:33.142854+00:00",
+      "priority": "routine",
+      "required_confidence": 0.9,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.5,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "telemetry"
+    },
+    {
+      "id": "SCN-degraded_forecast-0042",
+      "name": "telemetry scenario product 42",
+      "satellite_norad": 25544,
+      "size_bytes": 36816013,
+      "created_at": "2025-01-01T17:08:46.383098+00:00",
+      "deadline": "2025-01-02T16:25:42.665306+00:00",
+      "priority": "bulk",
+      "required_confidence": 0.9,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.5,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "telemetry"
+    },
+    {
+      "id": "SCN-degraded_forecast-0006",
+      "name": "image scenario product 6",
+      "satellite_norad": 25544,
+      "size_bytes": 744250660,
+      "created_at": "2025-01-01T17:12:39.930200+00:00",
+      "deadline": "2025-01-01T19:28:07.219202+00:00",
+      "priority": "critical",
+      "required_confidence": 0.99,
+      "splittable": false,
+      "progressive": false,
+      "min_useful_fraction": 1.0,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "image"
+    },
+    {
+      "id": "SCN-degraded_forecast-0037",
+      "name": "telemetry scenario product 37",
+      "satellite_norad": 33591,
+      "size_bytes": 34887696,
+      "created_at": "2025-01-01T17:43:26.914702+00:00",
+      "deadline": "2025-01-02T09:09:57.729720+00:00",
+      "priority": "routine",
+      "required_confidence": 0.9,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.5,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "telemetry"
+    },
+    {
+      "id": "SCN-degraded_forecast-0018",
+      "name": "image scenario product 18",
+      "satellite_norad": 33591,
+      "size_bytes": 1629799437,
+      "created_at": "2025-01-01T17:51:12.190425+00:00",
+      "deadline": "2025-01-02T08:21:53.259924+00:00",
+      "priority": "routine",
+      "required_confidence": 0.9,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.5,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "image"
+    },
+    {
+      "id": "SCN-degraded_forecast-0019",
+      "name": "image scenario product 19",
+      "satellite_norad": 33591,
+      "size_bytes": 1656668279,
+      "created_at": "2025-01-01T17:57:00.824341+00:00",
+      "deadline": "2025-01-02T03:42:45.537133+00:00",
+      "priority": "routine",
+      "required_confidence": 0.9,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.5,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "image"
+    },
+    {
+      "id": "SCN-degraded_forecast-0007",
+      "name": "image scenario product 7",
+      "satellite_norad": 39634,
+      "size_bytes": 395530173,
+      "created_at": "2025-01-01T18:30:41.525554+00:00",
+      "deadline": "2025-01-01T21:56:27.249763+00:00",
+      "priority": "high",
+      "required_confidence": 0.95,
+      "splittable": true,
+      "progressive": false,
+      "min_useful_fraction": 1.0,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "image"
+    },
+    {
+      "id": "SCN-degraded_forecast-0030",
+      "name": "image scenario product 30",
+      "satellite_norad": 39634,
+      "size_bytes": 1658727927,
+      "created_at": "2025-01-01T18:51:22.857836+00:00",
+      "deadline": "2025-01-01T19:57:16.513081+00:00",
+      "priority": "critical",
+      "required_confidence": 0.99,
+      "splittable": false,
+      "progressive": false,
+      "min_useful_fraction": 1.0,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "image"
+    },
+    {
+      "id": "SCN-degraded_forecast-0014",
+      "name": "image scenario product 14",
+      "satellite_norad": 25544,
+      "size_bytes": 3126453209,
+      "created_at": "2025-01-01T19:28:47.314571+00:00",
+      "deadline": "2025-01-01T21:50:10.709933+00:00",
+      "priority": "critical",
+      "required_confidence": 0.99,
+      "splittable": false,
+      "progressive": false,
+      "min_useful_fraction": 1.0,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "image"
+    },
+    {
+      "id": "SCN-degraded_forecast-0013",
+      "name": "image scenario product 13",
+      "satellite_norad": 25544,
+      "size_bytes": 1730300480,
+      "created_at": "2025-01-01T19:34:12.585276+00:00",
+      "deadline": "2025-01-01T22:59:11.504993+00:00",
+      "priority": "high",
+      "required_confidence": 0.95,
+      "splittable": true,
+      "progressive": false,
+      "min_useful_fraction": 1.0,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "image"
+    },
+    {
+      "id": "SCN-degraded_forecast-0005",
+      "name": "image scenario product 5",
+      "satellite_norad": 39634,
+      "size_bytes": 1041921701,
+      "created_at": "2025-01-01T20:03:34.875782+00:00",
+      "deadline": "2025-01-02T04:27:50.416728+00:00",
+      "priority": "routine",
+      "required_confidence": 0.9,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.5,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "image"
+    },
+    {
+      "id": "SCN-degraded_forecast-0049",
+      "name": "telemetry scenario product 49",
+      "satellite_norad": 39634,
+      "size_bytes": 28398694,
+      "created_at": "2025-01-01T20:14:17.105220+00:00",
+      "deadline": "2025-01-02T08:30:41.618008+00:00",
+      "priority": "routine",
+      "required_confidence": 0.9,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.5,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "telemetry"
+    },
+    {
+      "id": "SCN-degraded_forecast-0033",
+      "name": "telemetry scenario product 33",
+      "satellite_norad": 25544,
+      "size_bytes": 31789715,
+      "created_at": "2025-01-01T21:28:12.719297+00:00",
+      "deadline": "2025-01-02T03:33:35.566621+00:00",
+      "priority": "high",
+      "required_confidence": 0.95,
+      "splittable": true,
+      "progressive": false,
+      "min_useful_fraction": 1.0,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "telemetry"
+    },
+    {
+      "id": "SCN-degraded_forecast-0034",
+      "name": "telemetry scenario product 34",
+      "satellite_norad": 39634,
+      "size_bytes": 21171267,
+      "created_at": "2025-01-01T21:32:54.321967+00:00",
+      "deadline": "2025-01-02T15:17:05.358103+00:00",
+      "priority": "routine",
+      "required_confidence": 0.9,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.5,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "telemetry"
+    },
+    {
+      "id": "SCN-degraded_forecast-0050",
+      "name": "telemetry scenario product 50",
+      "satellite_norad": 33591,
+      "size_bytes": 44939819,
+      "created_at": "2025-01-01T21:42:42.856837+00:00",
+      "deadline": "2025-01-02T08:14:37.880509+00:00",
+      "priority": "routine",
+      "required_confidence": 0.9,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.5,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "telemetry"
+    },
+    {
+      "id": "SCN-degraded_forecast-0001",
+      "name": "image scenario product 1",
+      "satellite_norad": 33591,
+      "size_bytes": 651981232,
+      "created_at": "2025-01-01T22:06:05.799301+00:00",
+      "deadline": "2025-01-02T20:35:44.548806+00:00",
+      "priority": "bulk",
+      "required_confidence": 0.9,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.5,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "image"
+    },
+    {
+      "id": "SCN-degraded_forecast-0023",
+      "name": "image scenario product 23",
+      "satellite_norad": 33591,
+      "size_bytes": 1142343609,
+      "created_at": "2025-01-01T22:44:28.410175+00:00",
+      "deadline": "2025-01-02T13:26:32.324298+00:00",
+      "priority": "routine",
+      "required_confidence": 0.9,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.5,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "image"
+    },
+    {
+      "id": "SCN-degraded_forecast-0017",
+      "name": "image scenario product 17",
+      "satellite_norad": 33591,
+      "size_bytes": 1807764655,
+      "created_at": "2025-01-01T23:11:59.371794+00:00",
+      "deadline": "2025-01-02T12:20:04.147740+00:00",
+      "priority": "routine",
+      "required_confidence": 0.9,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.5,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "image"
+    },
+    {
+      "id": "SCN-degraded_forecast-0022",
+      "name": "image scenario product 22",
+      "satellite_norad": 33591,
+      "size_bytes": 1499827949,
+      "created_at": "2025-01-01T23:17:00.635601+00:00",
+      "deadline": "2025-01-02T16:00:30.852199+00:00",
+      "priority": "bulk",
+      "required_confidence": 0.9,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.5,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "image"
+    },
+    {
+      "id": "SCN-degraded_forecast-0008",
+      "name": "image scenario product 8",
+      "satellite_norad": 25544,
+      "size_bytes": 338276027,
+      "created_at": "2025-01-01T23:29:25.498434+00:00",
+      "deadline": "2025-01-02T08:49:33.541647+00:00",
+      "priority": "routine",
+      "required_confidence": 0.9,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.5,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "image"
+    },
+    {
+      "id": "SCN-degraded_forecast-0027",
+      "name": "image scenario product 27",
+      "satellite_norad": 33591,
+      "size_bytes": 610451848,
+      "created_at": "2025-01-01T23:34:05.160621+00:00",
+      "deadline": "2025-01-02T08:22:24.600455+00:00",
+      "priority": "routine",
+      "required_confidence": 0.9,
+      "splittable": true,
+      "progressive": true,
+      "min_useful_fraction": 0.5,
+      "eligible_stations": [
+        "patiala",
+        "bengaluru",
+        "hyderabad"
+      ],
+      "state": "waiting",
+      "delivered_bytes": 0,
+      "instrument_type": "image"
+    }
+  ],
+  "spec": {
+    "arrival_rate_per_hour": {
+      "image": 1.0,
+      "telemetry": 0.8,
+      "bulk": 0.35
+    },
+    "size_distribution": {
+      "image": [
+        21.0,
+        0.7
+      ],
+      "telemetry": [
+        17.0,
+        0.45
+      ],
+      "bulk": [
+        23.0,
+        0.8
+      ]
+    },
+    "deadline_offset_hours": {
+      "critical": [
+        1.0,
+        3.0
+      ],
+      "high": [
+        3.0,
+        8.0
+      ],
+      "routine": [
+        8.0,
+        18.0
+      ],
+      "bulk": [
+        12.0,
+        24.0
+      ]
+    },
+    "priority_mix": {
+      "critical": 0.1,
+      "high": 0.25,
+      "routine": 0.5,
+      "bulk": 0.15
+    }
+  }
+}

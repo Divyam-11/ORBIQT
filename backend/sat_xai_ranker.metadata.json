@@ -1,0 +1,112 @@
+{
+  "data_path": "data\\datasets\\historical_multi_target_v1\\historical_training_data.csv",
+  "model_path": "sat_xai_ranker.json",
+  "split": {
+    "method": "chronological_by_pass_start",
+    "train_fraction": 0.8,
+    "train_passes": 59,
+    "test_passes": 15,
+    "train_end": "2026-08-14T12:21:00+00:00",
+    "test_start": "2026-08-14T12:25:00+00:00"
+  },
+  "features": [
+    "slant_range_km",
+    "elevation_deg",
+    "rain_rate_mmh",
+    "humidity",
+    "cloud_cover",
+    "f107_flux",
+    "k_index",
+    "tle_age_hours",
+    "freq_ghz",
+    "bandwidth_hz",
+    "satellite_norad",
+    "station_lat",
+    "station_lon",
+    "station_elevation_m",
+    "station_code"
+  ],
+  "chronological_metrics": {
+    "overall": {
+      "passes": 15,
+      "ndcg": 0.9631421414831366,
+      "kendall_tau": 0.7369312169312169,
+      "elevation_baseline_ndcg": 0.978965407791708,
+      "ndcg_minus_elevation_baseline": -0.01582326630857145
+    },
+    "per_satellite": {
+      "25544": {
+        "passes": 8,
+        "ndcg": 0.9795323003941817,
+        "kendall_tau": 0.805952380952381,
+        "elevation_baseline_ndcg": 0.987862299161883,
+        "ndcg_minus_elevation_baseline": -0.008329998767701241
+      },
+      "39634": {
+        "passes": 7,
+        "ndcg": 0.9444105312990851,
+        "kendall_tau": 0.6580498866213151,
+        "elevation_baseline_ndcg": 0.9687975319400798,
+        "ndcg_minus_elevation_baseline": -0.02438700064099464
+      }
+    },
+    "per_station": {
+      "bengaluru": {
+        "passes": 5,
+        "ndcg": 0.9963293464130889,
+        "kendall_tau": 0.8984126984126984,
+        "elevation_baseline_ndcg": 0.9921202059609808,
+        "ndcg_minus_elevation_baseline": 0.004209140452108073
+      },
+      "patiala": {
+        "passes": 10,
+        "ndcg": 0.9465485390181605,
+        "kendall_tau": 0.6561904761904761,
+        "elevation_baseline_ndcg": 0.9723880087070718,
+        "ndcg_minus_elevation_baseline": -0.025839469688911265
+      }
+    }
+  },
+  "satellite_holdout": {
+    "status": "ok",
+    "results": {
+      "25544": {
+        "status": "ok",
+        "passes": 35,
+        "ndcg": 0.9753175797991251,
+        "kendall_tau": 0.8029480106476281,
+        "elevation_baseline_ndcg": 0.9775245399673675,
+        "ndcg_minus_elevation_baseline": -0.0022069601682424
+      },
+      "39634": {
+        "status": "ok",
+        "passes": 39,
+        "ndcg": 0.9413464213276763,
+        "kendall_tau": 0.5925925612336296,
+        "elevation_baseline_ndcg": 0.9713017968929486,
+        "ndcg_minus_elevation_baseline": -0.02995537556527228
+      }
+    }
+  },
+  "station_holdout": {
+    "status": "ok",
+    "results": {
+      "bengaluru": {
+        "status": "ok",
+        "passes": 33,
+        "ndcg": 0.9578513625603932,
+        "kendall_tau": 0.7092980486150908,
+        "elevation_baseline_ndcg": 0.9660389627778402,
+        "ndcg_minus_elevation_baseline": -0.008187600217447022
+      },
+      "patiala": {
+        "status": "ok",
+        "passes": 41,
+        "ndcg": 0.9566365467126152,
+        "kendall_tau": 0.7170674910514263,
+        "elevation_baseline_ndcg": 0.9808498342930275,
+        "ndcg_minus_elevation_baseline": -0.0242132875804123
+      }
+    }
+  }
+}
