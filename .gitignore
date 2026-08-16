@@ -42,3 +42,6 @@ backend/data/*.db
 backend/data/datasets/
 backend/data/models/
 backend/data/weather_cache.json
+backend/data/tle_cache/
+backend/data/weather_cache/
+backend/data/space_weather_cache/

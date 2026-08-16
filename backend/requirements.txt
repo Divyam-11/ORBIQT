@@ -7,6 +7,7 @@ shap
 skyfield
 itur
 requests
+PyYAML
 python-dotenv
 scikit-learn
 scipy

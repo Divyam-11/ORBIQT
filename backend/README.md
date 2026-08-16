@@ -24,6 +24,23 @@ commitments, measured SNR, replay, calibration, and plan SSE.
 
 ## Dataset and scenario builds
 
+The historical pairwise-ranker dataset is built separately from the D1
+measured-data path. Its YAML configuration defines satellites, stations,
+dates, link budgets, noise, and cache locations. The builder retrieves real
+Celestrak TLEs and NOAA/Open-Meteo inputs, writes a versioned CSV plus
+`manifest.json`, and marks any degraded weather join explicitly:
+
+```powershell
+python data_pipeline.py --config config/dataset.yaml
+python train_xgboost.py --data data/datasets/historical_multi_target_v1/historical_training_data.csv
+python evaluate_model.py --data data/datasets/historical_multi_target_v1/historical_training_data.csv
+```
+
+The ranker uses a chronological pass split, reports per-satellite metrics,
+leave-one-satellite/station holdouts, and compares against elevation-only
+ranking. `snr_db_physics` is retained for auditability but is intentionally
+excluded from the model features.
+
 The dataset path is explicit and reproducible.  D1 keeps raw bins in
 `snr_observations` and writes five-degree segment rows plus a manifest.  The
 physics path is a separate cold-start baseline; it is never mixed into the
