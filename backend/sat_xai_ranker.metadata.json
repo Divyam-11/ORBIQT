@@ -1,6 +1,6 @@
 {
   "data_path": "data\\datasets\\historical_multi_target_v1\\historical_training_data.csv",
-  "model_path": "sat_xai_ranker.json",
+  "model_path": "D:\\coding-2\\Capstone\\capstone_sat_xai\\backend\\sat_xai_ranker.json",
   "split": {
     "method": "chronological_by_pass_start",
     "train_fraction": 0.8,
@@ -16,54 +16,46 @@
     "humidity",
     "cloud_cover",
     "f107_flux",
-    "k_index",
-    "tle_age_hours",
-    "freq_ghz",
-    "bandwidth_hz",
-    "satellite_norad",
-    "station_lat",
-    "station_lon",
-    "station_elevation_m",
-    "station_code"
+    "k_index"
   ],
   "chronological_metrics": {
     "overall": {
       "passes": 15,
-      "ndcg": 0.9631421414831366,
-      "kendall_tau": 0.7369312169312169,
+      "ndcg": 0.9613195122027591,
+      "kendall_tau": 0.7403174603174603,
       "elevation_baseline_ndcg": 0.978965407791708,
-      "ndcg_minus_elevation_baseline": -0.01582326630857145
+      "ndcg_minus_elevation_baseline": -0.017645895588948912
     },
     "per_satellite": {
       "25544": {
         "passes": 8,
-        "ndcg": 0.9795323003941817,
-        "kendall_tau": 0.805952380952381,
+        "ndcg": 0.9738586584416403,
+        "kendall_tau": 0.7821428571428571,
         "elevation_baseline_ndcg": 0.987862299161883,
-        "ndcg_minus_elevation_baseline": -0.008329998767701241
+        "ndcg_minus_elevation_baseline": -0.014003640720242627
       },
       "39634": {
         "passes": 7,
-        "ndcg": 0.9444105312990851,
-        "kendall_tau": 0.6580498866213151,
+        "ndcg": 0.9469890593583231,
+        "kendall_tau": 0.692517006802721,
         "elevation_baseline_ndcg": 0.9687975319400798,
-        "ndcg_minus_elevation_baseline": -0.02438700064099464
+        "ndcg_minus_elevation_baseline": -0.021808472581756666
       }
     },
     "per_station": {
       "bengaluru": {
         "passes": 5,
-        "ndcg": 0.9963293464130889,
-        "kendall_tau": 0.8984126984126984,
+        "ndcg": 0.993100029232432,
+        "kendall_tau": 0.8492063492063494,
         "elevation_baseline_ndcg": 0.9921202059609808,
-        "ndcg_minus_elevation_baseline": 0.004209140452108073
+        "ndcg_minus_elevation_baseline": 0.0009798232714511856
       },
       "patiala": {
         "passes": 10,
-        "ndcg": 0.9465485390181605,
-        "kendall_tau": 0.6561904761904761,
+        "ndcg": 0.9454292536879224,
+        "kendall_tau": 0.6858730158730159,
         "elevation_baseline_ndcg": 0.9723880087070718,
-        "ndcg_minus_elevation_baseline": -0.025839469688911265
+        "ndcg_minus_elevation_baseline": -0.02695875501914935
       }
     }
   },
@@ -73,18 +65,18 @@
       "25544": {
         "status": "ok",
         "passes": 35,
-        "ndcg": 0.9753175797991251,
-        "kendall_tau": 0.8029480106476281,
+        "ndcg": 0.9682564112835312,
+        "kendall_tau": 0.7589278130340009,
         "elevation_baseline_ndcg": 0.9775245399673675,
-        "ndcg_minus_elevation_baseline": -0.0022069601682424
+        "ndcg_minus_elevation_baseline": -0.009268128683836308
       },
       "39634": {
         "status": "ok",
         "passes": 39,
-        "ndcg": 0.9413464213276763,
-        "kendall_tau": 0.5925925612336296,
+        "ndcg": 0.9352998890131977,
+        "kendall_tau": 0.5732922709739099,
         "elevation_baseline_ndcg": 0.9713017968929486,
-        "ndcg_minus_elevation_baseline": -0.02995537556527228
+        "ndcg_minus_elevation_baseline": -0.03600190787975088
       }
     }
   },
@@ -94,18 +86,18 @@
       "bengaluru": {
         "status": "ok",
         "passes": 33,
-        "ndcg": 0.9578513625603932,
-        "kendall_tau": 0.7092980486150908,
+        "ndcg": 0.9594836223095626,
+        "kendall_tau": 0.7110175933156724,
         "elevation_baseline_ndcg": 0.9660389627778402,
-        "ndcg_minus_elevation_baseline": -0.008187600217447022
+        "ndcg_minus_elevation_baseline": -0.0065553404682775485
       },
       "patiala": {
         "status": "ok",
         "passes": 41,
-        "ndcg": 0.9566365467126152,
-        "kendall_tau": 0.7170674910514263,
+        "ndcg": 0.9632121150722134,
+        "kendall_tau": 0.7483862568640754,
         "elevation_baseline_ndcg": 0.9808498342930275,
-        "ndcg_minus_elevation_baseline": -0.0242132875804123
+        "ndcg_minus_elevation_baseline": -0.01763771922081414
       }
     }
   }

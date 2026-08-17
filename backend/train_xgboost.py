@@ -24,25 +24,15 @@ MODULE_DIR = Path(__file__).resolve().parent
 DEFAULT_MODEL_PATH = MODULE_DIR / "sat_xai_ranker.json"
 DEFAULT_REPORT_PATH = MODULE_DIR / "evaluation_report.txt"
 
-# Do not include snr_db_physics: that column is the deterministic formula that
-# created the label and would recreate the circular evaluation problem.
-FEATURES = [
-    "slant_range_km",
-    "elevation_deg",
-    "rain_rate_mmh",
-    "humidity",
-    "cloud_cover",
-    "f107_flux",
-    "k_index",
-    "tle_age_hours",
-    "freq_ghz",
-    "bandwidth_hz",
-    "satellite_norad",
-    "station_lat",
-    "station_lon",
-    "station_elevation_m",
-    "station_code",
-]
+# Keep the serving contract intentionally small and physics-facing. Do not
+# include snr_db_physics: that column is the deterministic formula that created
+# the label and would recreate the circular evaluation problem.
+try:
+    from app.services.ranker import FEATURES as RANKER_FEATURES
+except ModuleNotFoundError:  # pragma: no cover - repository-root imports
+    from backend.app.services.ranker import FEATURES as RANKER_FEATURES
+
+FEATURES = list(RANKER_FEATURES)
 
 
 def default_data_path(base_dir: Path = MODULE_DIR) -> Path:

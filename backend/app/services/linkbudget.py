@@ -1,4 +1,4 @@
-"""Deterministic RF link budget and SNR-to-throughput bridge."""
+"""Deterministic RF link budget backed by the canonical physics module."""
 
 from __future__ import annotations
 
@@ -7,6 +7,13 @@ from dataclasses import dataclass
 from typing import Any
 
 from ..config import LinkBudgetConfig, Settings
+from ..physics import (
+    DEFAULT_PHYSICS,
+    calculate_atmospheric_attenuation as _canonical_atmospheric_attenuation,
+    calculate_atmospheric_components as _canonical_atmospheric_components,
+    calculate_fspl as _canonical_fspl,
+    calculate_snr as _canonical_snr,
+)
 
 
 MODCODS: tuple[tuple[str, float, float], ...] = (
@@ -49,9 +56,9 @@ class LinkBudgetResult:
 
 
 def calculate_fspl(slant_range_km: float, freq_ghz: float) -> float:
-    if slant_range_km <= 0 or freq_ghz <= 0:
+    if slant_range_km <= 0:
         return 0.0
-    return 20.0 * math.log10(slant_range_km) + 20.0 * math.log10(freq_ghz) + 92.45
+    return float(_canonical_fspl(slant_range_km, freq_ghz))
 
 
 def calculate_atmospheric_attenuation(
@@ -62,30 +69,11 @@ def calculate_atmospheric_attenuation(
     rain_rate: float,
     humidity: float,
 ) -> float:
-    """A visible, bounded ITU-inspired rain/gas approximation.
-
-    ``lat`` and ``lon`` are retained in the signature for compatibility and
-    future ITU-R P.839 effective-height improvements.
-    """
-
-    del lon
-    if elevation_angle <= 0:
-        return 0.0
-    elevation = max(0.1, float(elevation_angle))
-    frequency_factor = max(0.25, min(3.0, float(freq_ghz) / 12.0))
-    # Effective rain height is latitude-dependent; this simple interpolation is
-    # stable for the capstone's station-scale calculations.
-    rain_height_km = max(2.0, 5.0 - abs(float(lat)) / 60.0 * 2.0)
-    slant_factor = min(12.0, rain_height_km / math.sin(math.radians(elevation)))
-    gamma_r = 0.0188 * max(0.0, float(rain_rate)) ** 1.15 * frequency_factor
-    rain_loss = gamma_r * slant_factor
-    gas_loss = 0.5 * max(0.0, min(100.0, float(humidity))) / 100.0 / math.sin(math.radians(elevation))
-    return max(0.0, rain_loss + gas_loss)
+    return float(_canonical_atmospheric_attenuation(lat, lon, freq_ghz, elevation_angle, rain_rate, humidity, DEFAULT_PHYSICS))
 
 
 def calculate_snr(fspl: float, l_atm: float, config: LinkBudgetConfig, bandwidth_hz: float = 36e6) -> float:
-    cn0_dbhz = config.eirp_dbw + config.g_t_dbk - fspl - l_atm + 228.6
-    return cn0_dbhz - 10.0 * math.log10(max(1.0, bandwidth_hz))
+    return float(_canonical_snr(fspl, l_atm, config, bandwidth_hz))
 
 
 def select_modcod(snr_db: float) -> tuple[str, float]:
@@ -118,26 +106,32 @@ def link_budget(
             spectral_efficiency=0.0,
             bitrate_bps=0.0,
         )
+
     fspl = calculate_fspl(slant_range_km, config.freq_ghz)
-    atmospheric = calculate_atmospheric_attenuation(
-        config.lat, config.lon, config.freq_ghz, elevation_deg, rain_rate_mmh, humidity
+    rain_loss, gas_loss = _canonical_atmospheric_components(
+        config.lat,
+        config.lon,
+        config.freq_ghz,
+        elevation_deg,
+        rain_rate_mmh,
+        humidity,
+        DEFAULT_PHYSICS,
     )
-    cn0 = config.eirp_dbw + config.g_t_dbk - fspl - atmospheric + 228.6
-    snr = cn0 - 10.0 * math.log10(settings.bandwidth_hz)
+    atmospheric = rain_loss + gas_loss
+    snr = calculate_snr(fspl, atmospheric, config, settings.bandwidth_hz)
+    cn0 = snr + 10.0 * math.log10(settings.bandwidth_hz)
     modcod, efficiency = select_modcod(snr)
-    bitrate = settings.symbol_rate * efficiency
-    rain_only = max(0.0, atmospheric - 0.5 * max(0.0, min(100.0, humidity)) / 100.0 / math.sin(math.radians(max(0.1, elevation_deg))))
     return LinkBudgetResult(
         slant_range_km=float(slant_range_km),
         elevation_deg=float(elevation_deg),
         fspl_db=fspl,
-        atmospheric_loss_db=atmospheric,
-        cn0_dbhz=cn0,
-        snr_db=snr,
-        rain_attenuation_db=rain_only,
+        atmospheric_loss_db=float(atmospheric),
+        cn0_dbhz=float(cn0),
+        snr_db=float(snr),
+        rain_attenuation_db=float(rain_loss),
         modcod=modcod,
         spectral_efficiency=efficiency,
-        bitrate_bps=bitrate,
+        bitrate_bps=float(settings.symbol_rate * efficiency),
     )
 
 
@@ -147,7 +141,7 @@ def capacity_from_profile(
     settings: Settings | None = None,
     weather_by_timestamp: dict[str, dict[str, float]] | None = None,
 ) -> tuple[int, list[dict[str, Any]]]:
-    """Integrate supportable bitrate over a contact profile."""
+    """Integrate supportable bitrate over a physical contact profile."""
 
     settings = settings or Settings()
     weather_by_timestamp = weather_by_timestamp or {}
@@ -183,4 +177,3 @@ def capacity_from_profile(
     acquisition_bits = settings.acquisition_delay_s * settings.symbol_rate
     total_bits = max(0.0, total_bits - acquisition_bits) * usable
     return int(total_bits / 8.0), enriched
-

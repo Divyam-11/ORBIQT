@@ -20,7 +20,6 @@ import "./simulator/simulator.css";
 import "./payloads/payloads.css";
 import "./ai-logs/ai-logs.css";
 import "./validation/validation.css";
-import "./operations.css";
 
 const poppins = Poppins({
   variable: "--font-poppins",

@@ -8,11 +8,26 @@ from fastapi import APIRouter, HTTPException, Query, Request
 
 from ..config import LinkBudgetConfig
 from ..services.legacy import live_orbit, simulate_pass, simulate_test_pass
+from ..services.ranker import FEATURES
 from .common import not_found, services_from
 from .schemas import AnalyzeRequest, ExplainRequest
 
 
 router = APIRouter()
+
+
+def _render_facts(facts: list[dict[str, Any]]) -> str:
+    rendered: list[str] = []
+    for fact in facts:
+        text = fact.get("text") or fact.get("rendered")
+        if text:
+            rendered.append(str(text))
+            continue
+        feature = fact.get("feature")
+        contribution = fact.get("contribution")
+        if feature is not None and contribution is not None:
+            rendered.append(f"{feature} contributed {float(contribution):.3f} to the ordinal rank.")
+    return " ".join(rendered) if rendered else "No verified explanation facts were supplied."
 
 
 @router.get("/satellites")
@@ -48,7 +63,7 @@ def simulate_pass_route(config: LinkBudgetConfig, request: Request) -> dict[str,
 
 
 @router.post("/simulate-test-pass")
-def simulate_test_pass_route(request: Request, pass_id: int | None = Query(default=None)) -> dict[str, Any]:
+def simulate_test_pass_route(request: Request, pass_id: str | None = Query(default=None)) -> dict[str, Any]:
     services = services_from(request)
     try:
         return simulate_test_pass(services, pass_id)
@@ -76,59 +91,53 @@ def tle_metadata(norad: int, request: Request) -> dict[str, Any]:
 
 @router.get("/api/stations")
 def stations(request: Request) -> list[dict[str, Any]]:
-    return services_from(request).contacts.station_response()
+    del request
+    return [
+        {"id": "patiala", "name": "Patiala", "lat": 30.3398, "lon": 76.3869, "elevation_m": 250.0},
+        {"id": "bengaluru", "name": "Bengaluru", "lat": 12.9716, "lon": 77.5946, "elevation_m": 900.0},
+    ]
 
 
 @router.post("/api/analyze")
 def analyze(config: AnalyzeRequest, request: Request) -> dict[str, Any]:
-    # The legacy analyzer is an additive adapter over the capacity-aware pass
-    # pipeline; all original keys remain present.
+    # Keep the historical analyzer URL as an adapter over the pass-ranking
+    # pipeline so existing clients can migrate without a second implementation.
     return simulate_pass_route(config, request)
 
 
 @router.post("/api/explain")
 def explain(payload: ExplainRequest, request: Request) -> dict[str, Any]:
-    services = services_from(request)
+    del request
     if payload.facts:
-        rendered = services.explanations.render(payload.facts)
-        return {"explains": "capacity_forecast", "facts": payload.facts, "text": rendered, "narrative": rendered, "shap_receipt": {"base_value": payload.base_value or 0.0, "additive_contributions": payload.additive_contributions}}
+        rendered = _render_facts(payload.facts)
+        return {"explains": "pairwise_rank", "facts": payload.facts, "text": rendered, "narrative": rendered, "shap_receipt": {"base_value": payload.base_value or 0.0, "additive_contributions": payload.additive_contributions}}
     contributions = payload.additive_contributions
     positive = [item for item in contributions if float(item.get("contribution", 0.0)) >= 0]
     negative = [item for item in contributions if float(item.get("contribution", 0.0)) < 0]
-    text = f"The capacity forecast starts from {payload.base_value or 0.0:.3f}; {len(positive)} factors increase it and {len(negative)} factors reduce it."
-    return {"explains": "capacity_forecast", "text": text, "narrative": text, "shap_receipt": {"base_value": payload.base_value or 0.0, "additive_contributions": contributions, "llm_explanation": text}}
+    text = f"The pairwise rank starts from {payload.base_value or 0.0:.3f}; {len(positive)} factors increase it and {len(negative)} factors reduce it."
+    return {"explains": "pairwise_rank", "text": text, "narrative": text, "shap_receipt": {"base_value": payload.base_value or 0.0, "additive_contributions": contributions, "llm_explanation": text}}
 
 
 @router.post("/api/explain-narrative")
 def explain_narrative(payload: ExplainRequest, request: Request) -> dict[str, Any]:
-    services = services_from(request)
+    del request
     facts = payload.facts
-    rendered = services.explanations.render(facts) if facts else "No verified explanation facts were supplied."
+    rendered = _render_facts(facts)
     return {"text": rendered, "source": "deterministic_template", "facts": facts}
 
 
 @router.get("/model-info")
 def model_info(request: Request) -> dict[str, Any]:
     services = services_from(request)
-    served = services.forecaster.model_info()
-    latest = services.registry.latest("snr_residual")
-    served_metadata = served.get("metadata", {})
-    metrics = (latest or {}).get("metrics", {}) or served_metadata.get("metrics", {})
-    encoder_columns = served_metadata.get("feature_encoder", {}).get("columns", []) if isinstance(served_metadata, dict) else []
-    feature_names = encoder_columns or ["elevation_deg", "slant_range_km", "rain_rate_mm_h", "station_id"]
-    split = served_metadata.get("split", {}) if isinstance(served_metadata, dict) else {}
+    if services.ranker is not None:
+        return services.ranker.info()
     return {
-        "model_version": served["model_version"],
-        "trained_at": (latest or {}).get("trained_at") or served_metadata.get("trained_at"),
-        "best_iteration": None,
-        "features": [{"name": name, "display_name": name.replace("_", " ").title(), "unit": "model_feature"} for name in feature_names],
-        "metrics": {
-            **metrics,
-            "forecast_mae_bytes": metrics.get("forecast_mae_bytes"),
-            "snr_residual_mae_db": metrics.get("residual_mae_db"),
-            "baselines": metrics.get("baselines", {"physics_only": {"status": "active"}, "p50_scheduler": {"status": "available"}}),
-        },
-        "split": {"method": split.get("method", "grouped_chronological"), "station_holdout": True, "details": split},
-        "data_window": {"start": split.get("date_start"), "end": split.get("date_end")},
-        "serving": served,
+        "model_version": "physics-fallback",
+        "status": "fallback",
+        "artifact_path": services.settings.ranker_path,
+        "features": [{"name": feature, "display_name": feature.replace("_", " ").title(), "unit": "model_feature"} for feature in FEATURES],
+        "metrics": {},
+        "split": {},
+        "metadata": {},
+        "message": services.ranker_error or "The pairwise ranker is unavailable.",
     }

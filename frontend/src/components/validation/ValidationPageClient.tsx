@@ -4,10 +4,12 @@ import { AlertTriangle, CheckCircle2, Database, FlaskConical, Info, Play, Refres
 import { useMemo, useState } from "react";
 import { CartesianGrid, ComposedChart, Line, LineChart, ResponsiveContainer, Scatter, Tooltip, XAxis, YAxis } from "recharts";
 import { useHistoricalValidation } from "@/hooks/useHistoricalValidation";
-import type { HistoricalPassRecord } from "@/lib/api/types";
-import { MODEL_METRICS, VALIDATION_FEATURES } from "@/lib/validation/model-metrics";
+import { fetchModelInfo } from "@/lib/api/client";
+import type { HistoricalPassRecord, ModelInfo } from "@/lib/api/types";
+import { VALIDATION_FEATURES } from "@/lib/validation/model-metrics";
 import { normalizeValidationReplay, pinnedRow, timingDelta, type ValidationReplay, type ValidationRow } from "@/lib/validation/derivations";
 import { ApiError } from "@/lib/api/types";
+import { useQuery } from "@tanstack/react-query";
 
 function utc(value: string) { return new Date(value).toISOString().replace("T", " ").slice(0, 16) + " UTC"; }
 function fmt(value: number, digits = 2) { return Number.isFinite(value) ? value.toFixed(digits) : "—"; }
@@ -32,15 +34,20 @@ function ReplayChart({ replay, selected, onSelect }: { replay: ValidationReplay;
   </div>;
 }
 
-function MetricCards() {
+function MetricCards({ modelInfo }: { modelInfo?: ModelInfo }) {
+  const metrics = modelInfo?.metrics;
+  const formatMetric = (value: number | null | undefined, digits = 4) => value == null ? "—" : value.toFixed(digits);
+  const passes = metrics?.passes ?? 0;
+  const trainPasses = metrics?.train_passes ?? 0;
+  const testPasses = metrics?.test_passes ?? passes;
   return <section className="validation-section" data-scroll-reveal>
-    <div className="validation-section-head"><div><span className="eyebrow">PUBLISHED EVIDENCE</span><h2>Model-level performance.</h2></div><span className="source-note"><Database size={13} /> {MODEL_METRICS.source}</span></div>
+    <div className="validation-section-head"><div><span className="eyebrow">PUBLISHED EVIDENCE</span><h2>Model-level performance.</h2></div><span className="source-note"><Database size={13} /> {modelInfo?.model_version ?? "Loading model metadata"}</span></div>
     <div className="validation-metric-grid">
-      <article className="validation-metric-card"><span>NDCG</span><strong>{MODEL_METRICS.ndcg}</strong><p>Did the model put genuinely strong minutes near the top?</p><small>Average across 229 unseen passes · 1.0 is ideal</small></article>
-      <article className="validation-metric-card"><span>Kendall τ</span><strong>{MODEL_METRICS.kendallTau}</strong><p>Did it sort the full pass in nearly the measured order?</p><small>Average rank-order agreement · 1.0 is perfect</small></article>
-      <article className="validation-metric-card split-card"><span>Dataset split</span><strong>{MODEL_METRICS.totalPasses.toLocaleString()} passes</strong><div className="split-bar"><i style={{ width: "80%" }} /><b style={{ width: "20%" }} /></div><small>914 training · 229 blind test</small></article>
+      <article className="validation-metric-card"><span>NDCG</span><strong>{formatMetric(metrics?.ndcg)}</strong><p>Did the model put genuinely strong minutes near the top?</p><small>Chronological blind-test average · 1.0 is ideal</small></article>
+      <article className="validation-metric-card"><span>Kendall τ</span><strong>{formatMetric(metrics?.kendall_tau)}</strong><p>Did it sort the full pass in nearly the measured order?</p><small>Blind-test rank-order agreement · 1.0 is perfect</small></article>
+      <article className="validation-metric-card split-card"><span>Dataset split</span><strong>{passes ? passes.toLocaleString() : "—"} test passes</strong><div className="split-bar"><i style={{ width: trainPasses + testPasses ? `${(trainPasses / (trainPasses + testPasses)) * 100}%` : "0%" }} /><b style={{ width: trainPasses + testPasses ? `${(testPasses / (trainPasses + testPasses)) * 100}%` : "0%" }} /></div><small>{trainPasses || "—"} training · {testPasses || "—"} blind test</small></article>
     </div>
-    <p className="validation-static-note"><Info size={14} /> These are published model-level metrics from the repository report, not a score calculated from the selected pass.</p>
+    <p className="validation-static-note"><Info size={14} /> These metrics are served from the loaded pairwise-ranker metadata, not calculated from the selected pass.</p>
   </section>;
 }
 
@@ -61,6 +68,7 @@ function EvidenceTable({ replay, selected, onSelect }: { replay: ValidationRepla
 
 export default function ValidationPageClient() {
   const { replay, random, randomLoading } = useHistoricalValidation();
+  const modelInfo = useQuery({ queryKey: ["model-info"], queryFn: ({ signal }) => fetchModelInfo(signal), staleTime: Infinity });
   const [draft, setDraft] = useState(() => typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("pass_id") ?? "");
   const [result, setResult] = useState<ValidationReplay | null>(null);
   const [selectedTimestamp, setSelectedTimestamp] = useState<string | null>(null);
@@ -69,17 +77,17 @@ export default function ValidationPageClient() {
   const [integrityError, setIntegrityError] = useState<string | null>(null);
   const selected = result ? pinnedRow(result, selectedTimestamp) : null;
   const delta = result ? timingDelta(result) : null;
-  const run = async (passId?: number) => { setLoading(true); setError(null); setIntegrityError(null); try { const response = passId ? await replay(passId) : await random(); const normalized = normalizeValidationReplay(response); setResult(normalized); setSelectedTimestamp(normalized.predictedBest.timestamp); if (passId) window.history.replaceState({}, "", `/validation?pass_id=${passId}`); else window.history.replaceState({}, "", `/validation?pass_id=${normalized.pass_id}`); } catch (cause) { const message = errorMessage(cause); if (message.includes("exactly one") || message.includes("timestamp") || message.includes("mixed")) setIntegrityError(message); else setError(message); } finally { setLoading(false); } };
+  const run = async (passId?: string) => { setLoading(true); setError(null); setIntegrityError(null); try { const response = passId ? await replay(passId) : await random(); const normalized = normalizeValidationReplay(response); setResult(normalized); setSelectedTimestamp(normalized.predictedBest.timestamp); if (passId) window.history.replaceState({}, "", `/validation?pass_id=${encodeURIComponent(passId)}`); else window.history.replaceState({}, "", `/validation?pass_id=${encodeURIComponent(normalized.pass_id)}`); } catch (cause) { const message = errorMessage(cause); if (message.includes("exactly one") || message.includes("timestamp") || message.includes("mixed")) setIntegrityError(message); else setError(message); } finally { setLoading(false); } };
   const status = useMemo(() => !result ? null : result.is_test_set ? { label: "Blind test", detail: "Held out from training", className: "is-blind" } : { label: "Training data", detail: "Not independent evidence", className: "is-training" }, [result]);
   return <main className="orbiqt-page validation-page"><div className="site-shell validation-main">
-    <div className="validation-context"><FlaskConical size={16} /><span>Historical model evaluation</span><b>1,143 passes · minute-sampled</b><span className="validation-context-status"><i /> Backend evidence endpoint</span></div>
-    <header className="validation-heading" data-scroll-reveal><div className="validation-title-row"><div><span className="eyebrow">MODEL VALIDATION</span><h1>Compare prediction with truth<span className="dot">.</span></h1><p>Replay a historical pass and compare the model’s top-ranked minute with measured SNR.</p></div><span className="validation-title-note">Historical evidence workspace</span></div><form className="validation-selector" onSubmit={(event) => { event.preventDefault(); const id = Number.parseInt(draft, 10); if (Number.isInteger(id) && id > 0) run(id); else setError("Enter a positive numeric pass ID."); }}><label htmlFor="validation-pass-id">Historical pass</label><div className="validation-input-row"><Search size={16} /><input id="validation-pass-id" inputMode="numeric" value={draft} onChange={(event) => setDraft(event.target.value.replace(/[^0-9]/g, ""))} placeholder="Pass ID" /><button type="submit" disabled={loading || randomLoading}><Play size={14} /> Replay</button></div><button className="validation-random" type="button" onClick={() => run()} disabled={loading || randomLoading}><Shuffle size={14} /> Draw random blind-test pass</button><small>Direct lookup is useful for inspection; only the returned split badge determines whether evidence is held out.</small></form></header>
+    <div className="validation-context"><FlaskConical size={16} /><span>Historical model evaluation</span><b>{modelInfo.data?.metrics.test_passes ?? "—"} blind-test passes · minute-sampled</b><span className="validation-context-status"><i /> {modelInfo.data?.status === "loaded" ? "Pairwise ranker loaded" : "Model metadata"}</span></div>
+    <header className="validation-heading" data-scroll-reveal><div className="validation-title-row"><div><span className="eyebrow">MODEL VALIDATION</span><h1>Compare prediction with truth<span className="dot">.</span></h1><p>Replay a historical pass and compare the model’s top-ranked minute with measured SNR.</p></div><span className="validation-title-note">Historical evidence workspace</span></div><form className="validation-selector" onSubmit={(event) => { event.preventDefault(); const id = draft.trim(); if (id) run(id); else setError("Enter a historical pass ID."); }}><label htmlFor="validation-pass-id">Historical pass</label><div className="validation-input-row"><Search size={16} /><input id="validation-pass-id" value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="e.g. 25544_bengaluru_1" /><button type="submit" disabled={loading || randomLoading}><Play size={14} /> Replay</button></div><button className="validation-random" type="button" onClick={() => run()} disabled={loading || randomLoading}><Shuffle size={14} /> Draw random blind-test pass</button><small>Direct lookup is useful for inspection; only the returned split badge determines whether evidence is held out.</small></form></header>
     {(error || integrityError) && <div className="validation-alert" role="alert"><AlertTriangle size={17} /><span>{integrityError ?? error}</span><button type="button" onClick={() => run()} disabled={loading}><RefreshCw size={14} /> Retry random</button></div>}
     {!result && !loading && <div className="validation-empty" data-scroll-reveal><TimerReset size={30} /><div><h2>Replay a real pass to begin.</h2><p>The published metrics remain visible below. Choose a random blind-test pass or enter a historical pass ID to see the minute-level comparison.</p></div></div>}
     {loading && <div className="validation-loading" aria-live="polite"><RefreshCw size={18} /> Loading historical replay…</div>}
     {result && selected && delta && status && <><section className="validation-verdict" data-scroll-reveal><div><span>Pass</span><strong>#{result.pass_id}</strong><small>{result.rows.length} scored minutes</small></div><div className={`validation-split ${status.className}`}><span>Evidence split</span><strong>{status.label}</strong><small>{status.detail}</small></div><div><span>Top-minute error</span><strong>{delta.absoluteSampleDelta === 0 ? "Exact match" : `${delta.absoluteSampleDelta} sample${delta.absoluteSampleDelta === 1 ? "" : "s"}`}</strong><small>{delta.absoluteSampleDelta === 0 ? "Same measured minute" : `${delta.direction} · ${duration(delta.absoluteElapsedMs)} apart`}</small></div><div><span>SNR opportunity gap</span><strong>{fmt(result.actualBest.snr_db - result.predictedBest.snr_db)} dB</strong><small>Actual optimum minus predicted-minute SNR</small></div></section><section className="validation-workspace" data-scroll-reveal><div className="validation-panel validation-chart-panel"><div className="validation-panel-head"><div><span className="eyebrow">HISTORICAL REPLAY</span><h2>Measured truth vs model rank.</h2></div><span>All times UTC · separate scales</span></div><ReplayChart replay={result} selected={selected} onSelect={(row) => setSelectedTimestamp(row.timestamp)} /><p className="validation-chart-note">The blue line is measured SNR. The orange line is the model’s ranking score; separate axes keep their units honest.</p></div><aside className="validation-panel validation-detail-panel"><div className="validation-panel-head"><div><span className="eyebrow">PINNED MINUTE</span><h2>{utc(selected.timestamp)}</h2></div><CheckCircle2 size={18} className={selected.is_best_actual && selected.is_best_predicted ? "is-match" : ""} /></div><div className="validation-best-card actual"><span>Measured optimum</span><strong>{fmt(result.actualBest.snr_db)} dB SNR</strong><small>{utc(result.actualBest.timestamp)}</small><button type="button" onClick={() => setSelectedTimestamp(result.actualBest.timestamp)}>Jump to actual best</button></div><div className="validation-best-card predicted"><span>Model’s top rank</span><strong>{fmt(result.predictedBest.predicted_rank, 3)}</strong><small>{utc(result.predictedBest.timestamp)}</small><button type="button" onClick={() => setSelectedTimestamp(result.predictedBest.timestamp)}>Jump to predicted best</button></div><div className="validation-selected-values"><span>Selected row</span><b>{fmt(selected.snr_db)} dB SNR · rank {fmt(selected.predicted_rank, 3)}</b><small>{fmt(selected.elevation_deg)}° elevation · {fmt(selected.slant_range_km)} km range</small></div></aside></section></>}
-    {result && selected && <><MetricCards /><LossSection replay={result} selected={selected} /><FeatureReference selected={selected} /><EvidenceTable replay={result} selected={selected} onSelect={(row) => setSelectedTimestamp(row.timestamp)} /></>}
-    {!result && <MetricCards />}
-    <footer className="validation-footer">Historical replay source: <code>POST /simulate-test-pass</code> · Published metrics: <code>{MODEL_METRICS.source}</code> · All times UTC.</footer>
+    {result && selected && <><MetricCards modelInfo={modelInfo.data} /><LossSection replay={result} selected={selected} /><FeatureReference selected={selected} /><EvidenceTable replay={result} selected={selected} onSelect={(row) => setSelectedTimestamp(row.timestamp)} /></>}
+    {!result && <MetricCards modelInfo={modelInfo.data} />}
+    <footer className="validation-footer">Historical replay source: <code>POST /simulate-test-pass</code> · Published metrics: <code>GET /model-info</code> · All times UTC.</footer>
   </div></main>;
 }

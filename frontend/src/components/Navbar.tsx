@@ -6,32 +6,23 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import SpecularButton from "@/components/SpecularButton";
 
-const NAV_ITEMS = [
-  { key: "home", label: "Home", href: "#top", sectionId: "home" },
+const PRIMARY_NAV_ITEMS = [
   { key: "tracker", label: "Tracker", href: "/tracker", sectionId: "" },
   { key: "analytics", label: "Analytics", href: "/analytics", sectionId: "" },
   { key: "simulator", label: "Simulator", href: "/simulator", sectionId: "" },
   { key: "payloads", label: "Payloads", href: "/payloads", sectionId: "" },
-  { key: "products", label: "Products", href: "/products", sectionId: "" },
-  { key: "plan", label: "Plan", href: "/plan", sectionId: "" },
-  { key: "commitments", label: "Commitments", href: "/commitments", sectionId: "" },
-  { key: "calibration", label: "Calibration", href: "/calibration", sectionId: "" },
   { key: "ai-logs", label: "AI Logs", href: "/ai-logs", sectionId: "" },
   { key: "validation", label: "Validation", href: "/validation", sectionId: "" },
 ] as const;
 
+const NAV_ITEMS = [
+  { key: "home", label: "Home", href: "#top", sectionId: "home" },
+  ...PRIMARY_NAV_ITEMS,
+] as const;
+
 const OPERATIONAL_NAV_ITEMS = [
   { key: "home", label: "Home", href: "/", sectionId: "" },
-  { key: "tracker", label: "Tracker", href: "/tracker", sectionId: "tracker" },
-  { key: "analytics", label: "Analytics", href: "/analytics", sectionId: "analytics" },
-  { key: "simulator", label: "Simulator", href: "/simulator", sectionId: "simulator" },
-  { key: "payloads", label: "Payloads", href: "/payloads", sectionId: "payloads" },
-  { key: "products", label: "Products", href: "/products", sectionId: "products" },
-  { key: "plan", label: "Plan", href: "/plan", sectionId: "plan" },
-  { key: "commitments", label: "Commitments", href: "/commitments", sectionId: "commitments" },
-  { key: "calibration", label: "Calibration", href: "/calibration", sectionId: "calibration" },
-  { key: "ai-logs", label: "AI Logs", href: "/ai-logs", sectionId: "ai-logs" },
-  { key: "validation", label: "Validation", href: "/validation", sectionId: "validation" },
+  ...PRIMARY_NAV_ITEMS,
 ] as const;
 
 const ACTIVE_KEY_BY_SECTION: Record<string, string> = {
@@ -61,10 +52,11 @@ export default function Navbar() {
   const headerRef = useRef<HTMLElement | null>(null);
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const routeKey = ({ "/analytics": "analytics", "/tracker": "tracker", "/simulator": "simulator", "/payloads": "payloads", "/products": "products", "/plan": "plan", "/commitments": "commitments", "/calibration": "calibration", "/ai-logs": "ai-logs", "/validation": "validation" } as Record<string, string>)[pathname] ?? "home";
+  const routeKey = ({ "/analytics": "analytics", "/tracker": "tracker", "/simulator": "simulator", "/payloads": "payloads", "/ai-logs": "ai-logs", "/validation": "validation" } as Record<string, string>)[pathname] ?? "home";
   const [activeKey, setActiveKey] = useState(routeKey);
-  const isOperationalRoute = pathname === "/analytics" || pathname === "/tracker" || pathname === "/simulator" || pathname === "/payloads" || pathname === "/products" || pathname === "/plan" || pathname === "/commitments" || pathname === "/calibration" || pathname === "/ai-logs" || pathname === "/validation";
-  const navItems = isOperationalRoute ? OPERATIONAL_NAV_ITEMS : NAV_ITEMS;
+  const isOperationalRoute = pathname === "/analytics" || pathname === "/tracker" || pathname === "/simulator" || pathname === "/payloads" || pathname === "/ai-logs" || pathname === "/validation";
+  const navItems = PRIMARY_NAV_ITEMS;
+  const mobileNavItems = isOperationalRoute ? OPERATIONAL_NAV_ITEMS : NAV_ITEMS;
 
   useEffect(() => {
     if (isOperationalRoute) {
@@ -196,7 +188,7 @@ export default function Navbar() {
       {menuOpen && (
         <div id="mobile-nav" className="mobile-nav-panel" aria-label="Mobile navigation">
           <div className="mobile-navlinks">
-            {navItems.map((item) => (
+            {mobileNavItems.map((item) => (
               <a
                 className={activeKey === item.key ? "active" : undefined}
                 href={item.href}

@@ -1,5 +1,9 @@
 # OrbiQT backend
 
+The backend is a small FastAPI service for satellite pass ranking. It uses a
+deterministic link-budget calculation to build pass features and serves the
+seven-feature XGBoost pairwise ranker saved in `sat_xai_ranker.json`.
+
 Run from this directory:
 
 ```powershell
@@ -7,28 +11,26 @@ python -m pip install -r requirements.txt
 python -m uvicorn main:app --reload
 ```
 
-The default service uses `data/orbiqt.db` and seeds deterministic TLE and
-ground-station snapshots, so the legacy demo works without external API keys.
-Set `ORBIQT_LIVE_WEATHER=true` to enable Open-Meteo forecast reads and
-`ORBIQT_DATABASE_PATH` to point at another SQLite file. Set
-`ORBIQT_SNR_MODEL_DIR=data/models/d1_v1` to serve the three quantile heads
-produced by the training command; if the artifact is missing, the runtime
-stays on the physics bridge. OR-Tools and
-APScheduler are optional at runtime; when installed they enable CP-SAT solves
-and scheduled refresh/health jobs respectively.
+The default service uses `data/orbiqt.db`, the checked-in historical dataset,
+and the checked-in ranker artifact. Override paths with
+`ORBIQT_DATABASE_PATH`, `ORBIQT_DATASET_PATH`, or `ORBIQT_RANKER_PATH`.
+Set `ORBIQT_LIVE_WEATHER=true` only when the optional Open-Meteo snapshot
+service should use live forecast data; the pass ranker remains deterministic
+with nominal weather defaults unless the serving path is changed explicitly.
 
-The original `/satellites`, `/live-orbit`, `/live-orbit/stream`,
-`/simulate-pass`, and `/simulate-test-pass` routes remain available.  The
-capacity/planning API is under `/api`, including products, contacts, plans,
-commitments, measured SNR, replay, calibration, and plan SSE.
+## Model and dataset
 
-## Dataset and scenario builds
+The training dataset is
+`data/datasets/historical_multi_target_v1/historical_training_data.csv`.
+The model feature contract is intentionally small and shared by training and
+serving:
 
-The historical pairwise-ranker dataset is built separately from the D1
-measured-data path. Its YAML configuration defines satellites, stations,
-dates, link budgets, noise, and cache locations. The builder retrieves real
-Celestrak TLEs and NOAA/Open-Meteo inputs, writes a versioned CSV plus
-`manifest.json`, and marks any degraded weather join explicitly:
+```text
+slant_range_km, elevation_deg, rain_rate_mmh, humidity,
+cloud_cover, f107_flux, k_index
+```
+
+Rebuild the dataset, model, and evaluation report with:
 
 ```powershell
 python data_pipeline.py --config config/dataset.yaml
@@ -36,58 +38,33 @@ python train_xgboost.py --data data/datasets/historical_multi_target_v1/historic
 python evaluate_model.py --data data/datasets/historical_multi_target_v1/historical_training_data.csv
 ```
 
-The ranker uses a chronological pass split, reports per-satellite metrics,
-leave-one-satellite/station holdouts, and compares against elevation-only
-ranking. `snr_db_physics` is retained for auditability but is intentionally
-excluded from the model features.
+The historical replay uses a chronological 80/20 pass split and the actual
+ranker predictions. `snr_db_physics` remains in the CSV for auditability, but
+it is not a model feature. Live simulation uses the same ranker when the
+artifact loads and reports an explicit `physics-fallback` source otherwise.
 
-The dataset path is explicit and reproducible.  D1 keeps raw bins in
-`snr_observations` and writes five-degree segment rows plus a manifest.  The
-physics path is a separate cold-start baseline; it is never mixed into the
-measured residual dataset.
+## API surface
 
-Physics pass generation uses a deterministic 70% NOAA APT / 20% Meteor-style /
-10% ISS composition, while the default satellite holdout keeps ISS visible as
-an explicit evaluation slice. Measured builds preserve their observed mix.
+The active routes are:
 
-```powershell
-python -m scripts.build_dataset --source measured --out data/datasets/d1_v1
-python -m scripts.build_dataset --source measured --input tests/fixtures/satnogs/observation.json --out data/datasets/d1_fixture
-python -m scripts.build_dataset --source physics --n-passes 500 --out data/datasets/d1_physics_v1
-python -m scripts.build_capacity --input data/datasets/d1_v1 --out data/datasets/d2_v1
-python -m scripts.build_scenarios --library standard --out data/scenarios
-python -m app.ml.train_snr_residual data/datasets/d1_v1 data/models/d1_v1 --estimators 600
+```text
+GET  /satellites
+GET  /live-orbit
+GET  /live-orbit/stream
+POST /simulate-pass
+POST /simulate-test-pass
+GET  /model-info
+GET  /api/satellites/search
+GET  /api/tle/{norad}
+GET  /api/stations
+POST /api/analyze
+POST /api/explain
+POST /api/explain-narrative
+GET  /api/inference/history
+POST /api/inference/backfill
+GET  /api/stream/position
 ```
 
-Every D1 build contains `segments.csv`, an optional `segments.parquet`, and
-`manifest.json` with gate counts, coverage, split definitions, extraction
-sources, and SHA-256.  The HTTP API can now run the same builds; jobs are
-asynchronous because measured joins and model training can take a while:
-
-```powershell
-# Optional: fetch the last seven days of ISS observations first.
-Invoke-RestMethod -Method Post http://localhost:8000/api/datasets/harvest `
-  -ContentType 'application/json' -Body '{"norad_id":25544,"limit":25}'
-
-# D1 measured build from the server database.
-$job = Invoke-RestMethod -Method Post http://localhost:8000/api/datasets/build `
-  -ContentType 'application/json' -Body '{"source":"measured","dataset_id":"d1_iss_v1"}'
-$jobUrl = "http://localhost:8000$($job.poll)"
-Invoke-RestMethod $jobUrl
-
-# D1 physics cold-start build, then D2 capacity and D1 residual training.
-$job = Invoke-RestMethod -Method Post http://localhost:8000/api/datasets/build `
-  -ContentType 'application/json' -Body '{"source":"physics","dataset_id":"d1_physics_v1","n_passes":500}'
-Invoke-RestMethod "http://localhost:8000$($job.poll)"
-Invoke-RestMethod -Method Post http://localhost:8000/api/datasets/capacity `
-  -ContentType 'application/json' -Body '{"input_dataset_id":"d1_physics_v1","output_dataset_id":"d2_physics_v1"}'
-Invoke-RestMethod -Method Post http://localhost:8000/api/datasets/train `
-  -ContentType 'application/json' -Body '{"input_dataset_id":"d1_iss_v1","model_id":"d1_iss_v1","estimators":600}'
-```
-
-The job can be polled at `GET /api/datasets/jobs/{job_id}`; completed
-manifests are listed by `GET /api/datasets`.  The full interactive endpoint
-catalogue is available at `/docs`.  Standard D3 scenario files can be written
-through `POST /api/datasets/scenarios/build`.  The measured SNR path is
-`POST /api/snr/harvest` (or the equivalent `/api/datasets/harvest` alias),
-followed by `/api/satellite/{norad}/snr` and its history endpoint.
+Orbit streams are retained for the tracker and simulator. Capacity planning,
+commitments, product plans, measured-SNR ingestion, scheduled jobs, and the
+old multi-model ML stack are no longer part of the application.

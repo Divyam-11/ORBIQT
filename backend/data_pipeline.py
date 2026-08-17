@@ -32,6 +32,23 @@ try:
 except ModuleNotFoundError as exc:  # pragma: no cover - dependency error is actionable
     raise RuntimeError("PyYAML is required to load backend/config/dataset.yaml") from exc
 
+try:
+    from app.physics import (
+        calculate_atmospheric_attenuation as _canonical_atmospheric_attenuation,
+        calculate_atmospheric_components as _canonical_atmospheric_components,
+        calculate_fspl as _canonical_fspl,
+        calculate_snr as _canonical_snr,
+        rain_height_km as _canonical_rain_height,
+    )
+except ModuleNotFoundError:  # pragma: no cover - repository-root imports
+    from backend.app.physics import (
+        calculate_atmospheric_attenuation as _canonical_atmospheric_attenuation,
+        calculate_atmospheric_components as _canonical_atmospheric_components,
+        calculate_fspl as _canonical_fspl,
+        calculate_snr as _canonical_snr,
+        rain_height_km as _canonical_rain_height,
+    )
+
 
 UTC = timezone.utc
 MODULE_DIR = Path(__file__).resolve().parent
@@ -366,18 +383,13 @@ load_config = load_dataset_config
 def calculate_fspl(slant_range_km: float | np.ndarray, freq_ghz: float) -> float | np.ndarray:
     """Free-space path loss in dB for kilometres and GHz."""
 
-    if freq_ghz <= 0:
-        raise ValueError("Frequency must be positive")
-    distance = np.maximum(np.asarray(slant_range_km, dtype=float), 1e-9)
-    result = 20 * np.log10(distance) + 20 * np.log10(freq_ghz) + 92.45
-    return float(result) if result.ndim == 0 else result
+    return _canonical_fspl(slant_range_km, freq_ghz)
 
 
 def rain_height_km(latitude_deg: float, physics: PhysicsConfig | None = None) -> float:
     """Approximate the rain-layer height with a latitude-dependent profile."""
 
-    model = physics or PhysicsConfig()
-    return max(1.0, model.rain_height_base_km - model.rain_height_latitude_factor_km * abs(float(latitude_deg)))
+    return _canonical_rain_height(latitude_deg, physics or PhysicsConfig())
 
 
 def calculate_atmospheric_components(
@@ -396,25 +408,9 @@ def calculate_atmospheric_components(
     rain-insensitive while retaining meaningful Ku-band attenuation.
     """
 
-    del lon  # retained in the public signature for callers that pass station data
-    model = physics or PhysicsConfig()
-    if freq_ghz <= 0:
-        raise ValueError("Frequency must be positive")
-    elevation = max(float(elevation_angle), 0.1)
-    sin_elevation = max(float(np.sin(np.radians(elevation))), 1e-6)
-    frequency_ratio = float(freq_ghz) / model.rain_reference_freq_ghz
-    rain_frequency_scale = frequency_ratio**2
-    rain_specific = model.rain_k * max(float(rain_rate), 0.0) ** model.rain_alpha * rain_frequency_scale
-    rain_path_km = rain_height_km(lat, model) / sin_elevation
-    rain_loss = rain_specific * rain_path_km
-    gas_loss = (
-        model.gas_coefficient
-        * max(frequency_ratio, 1e-9) ** model.gas_frequency_exponent
-        * max(float(humidity), 0.0)
-        / 100.0
-        / sin_elevation
+    return _canonical_atmospheric_components(
+        lat, lon, freq_ghz, elevation_angle, rain_rate, humidity, physics or PhysicsConfig()
     )
-    return float(rain_loss), float(gas_loss)
 
 
 def calculate_atmospheric_attenuation(
@@ -426,10 +422,9 @@ def calculate_atmospheric_attenuation(
     humidity: float,
     physics: PhysicsConfig | None = None,
 ) -> float:
-    rain_loss, gas_loss = calculate_atmospheric_components(
-        lat, lon, freq_ghz, elevation_angle, rain_rate, humidity, physics
+    return _canonical_atmospheric_attenuation(
+        lat, lon, freq_ghz, elevation_angle, rain_rate, humidity, physics or PhysicsConfig()
     )
-    return rain_loss + gas_loss
 
 
 def calculate_snr(
@@ -440,12 +435,7 @@ def calculate_snr(
 ) -> float:
     """Compute the deterministic link-budget SNR estimate in dB."""
 
-    bandwidth = config.bandwidth_hz if bandwidth_hz is None else bandwidth_hz
-    if bandwidth <= 0:
-        raise ValueError("Bandwidth must be positive")
-    k_boltzmann_db = -228.6
-    bandwidth_db = 10 * np.log10(bandwidth)
-    return float(config.eirp_dbw - fspl - l_atm + config.g_t_dbk - k_boltzmann_db - bandwidth_db)
+    return _canonical_snr(fspl, l_atm, config, bandwidth_hz)
 
 
 def _http_get(url: str, timeout: int = DEFAULT_TIMEOUT_SECONDS) -> requests.Response:

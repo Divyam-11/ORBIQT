@@ -31,7 +31,6 @@ import { useEffect, useState } from "react";
 
 import AsyncState from "@/components/shared/AsyncState";
 import MissionContextBar from "@/components/mission/MissionContextBar";
-import MissionSnrPanel from "@/components/snr/MissionSnrPanel";
 import SpecularButton from "@/components/SpecularButton";
 import SpotlightCard from "@/components/SpotlightCard";
 import { simulatePass } from "@/lib/api/client";
@@ -132,7 +131,7 @@ function PassMetadataStrip({ result, config, mounted, runAt }: { result: Simulat
 function CapacityEstimate({ result }: { result: SimulatePassResponse }) {
   const estimate = result.capacity_estimate;
   if (!estimate) return null;
-  return <section className="capacity-estimate-strip" aria-label="Pass capacity estimate"><div><span>DELIVERABLE THIS PASS</span><strong>{formatNumber(estimate.p50_mb, 0)} MB expected</strong></div><div><span>CONSERVATIVE</span><b>{formatNumber(estimate.p10_mb, 0)} MB</b></div><div><span>UPSIDE</span><b>{formatNumber(estimate.p90_mb, 0)} MB</b></div><div><span>SNR SOURCE</span><b>{result.snr_source === "measured_calibrated" ? "Measured calibrated" : result.snr_source === "d1_quantile_model" ? "D1 quantile model" : "Physics only"}</b></div></section>;
+  return <section className="capacity-estimate-strip" aria-label="Physical pass estimate"><div><span>DELIVERABLE THIS PASS</span><strong>{formatNumber(estimate.p50_mb, 0)} MB expected</strong></div><div><span>CONSERVATIVE</span><b>{formatNumber(estimate.p10_mb, 0)} MB</b></div><div><span>UPSIDE</span><b>{formatNumber(estimate.p90_mb, 0)} MB</b></div><div><span>RANKING ENGINE</span><b>{result.model_version ?? "physics-fallback"}</b></div></section>;
 }
 
 function PassProfileChart({
@@ -355,7 +354,6 @@ function LoadedAnalysis({ result, config, mounted, runAt, initialPayload }: { re
     <div className="analytics-results">
       <PassMetadataStrip result={result} config={config} mounted={mounted} runAt={runAt} />
       <CapacityEstimate result={result} />
-      <MissionSnrPanel satellite={parseResponseSatellite(result.pass_id, config.satellite_name)} />
       <PassProfileChart data={result.pass_data} bestMinute={result.best_time_instance.minute_offset} selectedWindow={availableWindow} view={view} onViewChange={setView} />
       <PayloadWindowGrid result={result} selected={selectedPayload} onSelect={setSelectedPayload} />
       <ShapReceipt result={result} />

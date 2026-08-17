@@ -91,8 +91,8 @@ def _feature_names(model: xgb.XGBRanker, frame) -> list[str]:
     """Read the saved feature names when available, otherwise use the canonical list."""
 
     try:
-        names = list(model.feature_names or [])
-    except AttributeError:
+        names = list(model.get_booster().feature_names or [])
+    except (AttributeError, xgb.core.XGBoostError):
         names = []
     if names and all(name in frame.columns for name in names):
         return names

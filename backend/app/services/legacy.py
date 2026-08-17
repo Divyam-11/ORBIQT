@@ -1,10 +1,7 @@
-"""Adapters for the original frontend API contracts."""
+"""Physics-driven orbit/pass adapters and pairwise-ranker serving."""
 
 from __future__ import annotations
 
-import json
-import math
-import os
 import random
 import time
 from datetime import datetime, timedelta, timezone
@@ -12,17 +9,13 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
-from sklearn.model_selection import train_test_split
 from skyfield.api import Topos
 
 from ..config import LinkBudgetConfig
-from ..domain.models import GeometrySample
 from ..utils import parse_datetime
 from .container import AppServices
-from .linkbudget import capacity_from_profile, link_budget
-
-
-FEATURES = ["slant_range_km", "elevation_deg", "rain_rate_mmh", "humidity", "cloud_cover", "f107_flux", "k_index"]
+from .linkbudget import link_budget
+from .ranker import FEATURES
 
 
 def _satellite_for(services: AppServices, config: LinkBudgetConfig) -> tuple[str, Any]:
@@ -32,17 +25,27 @@ def _satellite_for(services: AppServices, config: LinkBudgetConfig) -> tuple[str
         raise ValueError(str(error.args[0] if error.args else error)) from error
 
 
+def _weather_values(services: AppServices) -> dict[str, float]:
+    settings = services.settings
+    return {
+        "rain_rate_mmh": settings.nominal_rain_rate_mmh,
+        "humidity": settings.nominal_humidity,
+        "cloud_cover": settings.nominal_cloud_cover,
+        "f107_flux": settings.nominal_f107_flux,
+        "k_index": settings.nominal_k_index,
+    }
+
+
 def live_orbit(services: AppServices, config: LinkBudgetConfig, now: datetime | None = None) -> dict[str, Any]:
     satellite_name, satellite = _satellite_for(services, config)
-    now = now or datetime.now(timezone.utc)
-    now = parse_datetime(now)
+    now = parse_datetime(now or datetime.now(timezone.utc))
     ts = services.tle_store.ts
     t_now = ts.utc(now.year, now.month, now.day, now.hour, now.minute, now.second)
     ground_station = Topos(latitude_degrees=config.lat, longitude_degrees=config.lon, elevation_m=config.elevation_m)
     subpoint = satellite.at(t_now).subpoint()
     topocentric = (satellite - ground_station).at(t_now)
     alt, az, distance = topocentric.altaz()
-    weather = {"rain_rate_mmh": 0.0, "humidity": 50.0}
+    weather = _weather_values(services)
     budget = link_budget(distance.km, alt.degrees, config, weather["rain_rate_mmh"], weather["humidity"], services.settings)
     visible = float(alt.degrees) >= services.settings.contact_min_elevation_deg
     trajectory = []
@@ -51,8 +54,6 @@ def live_orbit(services: AppServices, config: LinkBudgetConfig, now: datetime | 
         future_time = ts.utc(future.year, future.month, future.day, future.hour, future.minute, future.second)
         sub = satellite.at(future_time).subpoint()
         trajectory.append({"lat": float(sub.latitude.degrees), "lng": float(sub.longitude.degrees), "alt": float(sub.elevation.km)})
-    # rain_atten is retained as a legacy field, but it is now the computed
-    # weather/link-budget loss rather than the old elevation-shaped proxy.
     current_position = {
         "lat": float(subpoint.latitude.degrees),
         "lng": float(subpoint.longitude.degrees),
@@ -89,20 +90,20 @@ def _next_pass(services: AppServices, config: LinkBudgetConfig, now: datetime) -
 
 
 def fetch_live_api_pass(services: AppServices, config: LinkBudgetConfig, now: datetime | None = None) -> pd.DataFrame:
-    """Build the legacy minute-resolution pass table from the new link budget."""
+    """Build a minute-resolution pass table from the canonical link budget."""
 
     now = parse_datetime(now or datetime.now(timezone.utc))
     satellite, pass_start, pass_end = _next_pass(services, config, now)
     station = Topos(latitude_degrees=config.lat, longitude_degrees=config.lon, elevation_m=config.elevation_m)
     ts = services.tle_store.ts
+    weather = _weather_values(services)
     rows: list[dict[str, Any]] = []
     current = pass_start.replace(second=0, microsecond=0)
     minute_offset = 0
     while current <= pass_end:
         sky_time = ts.utc(current.year, current.month, current.day, current.hour, current.minute, current.second)
         topocentric = (satellite - station).at(sky_time)
-        alt, az, distance = topocentric.altaz()
-        weather = {"rain_rate_mmh": 0.0, "humidity": 50.0, "cloud_cover": 12.0}
+        alt, _az, distance = topocentric.altaz()
         budget = link_budget(distance.km, alt.degrees, config, weather["rain_rate_mmh"], weather["humidity"], services.settings)
         subpoint = satellite.at(sky_time).subpoint()
         rows.append(
@@ -114,8 +115,8 @@ def fetch_live_api_pass(services: AppServices, config: LinkBudgetConfig, now: da
                 "rain_rate_mmh": weather["rain_rate_mmh"],
                 "humidity": weather["humidity"],
                 "cloud_cover": weather["cloud_cover"],
-                "f107_flux": 135.0,
-                "k_index": 2.0,
+                "f107_flux": weather["f107_flux"],
+                "k_index": weather["k_index"],
                 "snr_db": float(budget.snr_db if budget.snr_db is not None else 0.0),
                 "fspl_db": float(budget.fspl_db),
                 "l_atm_db": float(budget.atmospheric_loss_db),
@@ -136,25 +137,42 @@ def fetch_live_api_pass(services: AppServices, config: LinkBudgetConfig, now: da
     return dataframe
 
 
-def _contributions(row: pd.Series, base: float) -> list[dict[str, Any]]:
+def _fallback_contributions(row: pd.Series) -> tuple[float, list[dict[str, Any]]]:
     values = {
         "slant_range_km": (float(row["slant_range_km"]), -float(row["slant_range_km"]) / 1000.0),
         "elevation_deg": (float(row["elevation_deg"]), float(row["elevation_deg"]) / 20.0),
         "rain_rate_mmh": (float(row["rain_rate_mmh"]), -float(row["rain_rate_mmh"]) * 0.5),
         "humidity": (float(row["humidity"]), -(float(row["humidity"]) - 50.0) / 200.0),
         "cloud_cover": (float(row["cloud_cover"]), -float(row["cloud_cover"]) / 200.0),
-        "predicted_snr_db": (float(row["snr_db"]), float(row["snr_db"]) / 20.0),
+        "f107_flux": (float(row["f107_flux"]), 0.0),
+        "k_index": (float(row["k_index"]), 0.0),
     }
-    return [{"name": name, "actual_value": round(value, 2), "contribution": round(contribution, 6)} for name, (value, contribution) in values.items()]
+    base = float(row["rank_score"]) - sum(contribution for _value, contribution in values.values())
+    return base, [
+        {"name": name, "actual_value": round(value, 4), "contribution": round(contribution, 6)}
+        for name, (value, contribution) in values.items()
+    ]
+
+
+def _rank_live_pass(services: AppServices, dataframe: pd.DataFrame) -> tuple[np.ndarray, str, str]:
+    physics_scores = dataframe["capacity_bytes"].astype(float).to_numpy() / 1e6
+    if services.ranker is None:
+        return physics_scores, "physics-fallback", "physics_fallback"
+    try:
+        return services.ranker.predict(dataframe), services.ranker.version, "pairwise_ranker"
+    except Exception:
+        return physics_scores, "physics-fallback", "physics_fallback"
 
 
 def simulate_pass(services: AppServices, config: LinkBudgetConfig) -> dict[str, Any]:
     started = time.perf_counter()
     dataframe = fetch_live_api_pass(services, config)
-    dataframe["rank_score"] = dataframe["capacity_bytes"].astype(float) / 1e6
+    scores, model_version, rank_source = _rank_live_pass(services, dataframe)
+    dataframe["rank_score"] = scores
     best_idx = int(dataframe["rank_score"].idxmax())
     dataframe["is_best_predicted"] = False
     dataframe.loc[best_idx, "is_best_predicted"] = True
+
     windows: dict[str, dict[str, Any]] = {}
     for size, name in [(1, "telemetry_1min"), (3, "imagery_3min"), (5, "sar_5min")]:
         if len(dataframe) < size:
@@ -170,15 +188,18 @@ def simulate_pass(services: AppServices, config: LinkBudgetConfig) -> dict[str, 
             "duration_mins": size,
             "window_score": round(float(rolling.max() / 1e6), 3),
         }
+
     total_capacity = max(0, int(round(float(dataframe["capacity_bytes"].sum()))))
-    p50 = total_capacity
-    p10 = int(round(p50 * 0.78))
-    p90 = int(round(p50 * 1.12))
-    top = dataframe.iloc[best_idx]
-    base = float(dataframe["rank_score"].median())
-    contributions = _contributions(top, base)
+    top = dataframe.loc[best_idx]
+    if services.ranker is not None and rank_source == "pairwise_ranker":
+        try:
+            base, contributions = services.ranker.contributions(dataframe.loc[[best_idx]])
+        except Exception:
+            base, contributions = _fallback_contributions(top)
+    else:
+        base, contributions = _fallback_contributions(top)
     pass_id = f"LIVE_{config.satellite_name}_{dataframe.iloc[0]['timestamp']}"
-    response = {
+    return {
         "pass_id": pass_id,
         "latency_ms": round((time.perf_counter() - started) * 1000.0, 2),
         "best_time_instance": {
@@ -189,23 +210,23 @@ def simulate_pass(services: AppServices, config: LinkBudgetConfig) -> dict[str, 
         "payload_windows": windows,
         "pass_data": dataframe.replace({np.nan: None}).to_dict(orient="records"),
         "shap_receipt": {
-            "base_value": round(base, 6),
+            "base_value": round(float(base), 6),
             "additive_contributions": contributions,
         },
         "capacity_estimate": {
-            "p10_mb": round(p10 / 1e6, 3),
-            "p50_mb": round(p50 / 1e6, 3),
-            "p90_mb": round(p90 / 1e6, 3),
+            "p10_mb": round(total_capacity * 0.78 / 1e6, 3),
+            "p50_mb": round(total_capacity / 1e6, 3),
+            "p90_mb": round(total_capacity * 1.12 / 1e6, 3),
             "outage_probability": 0.04,
         },
-        "snr_source": "physics_only",
-        "forecast_model_version": "physics-bridge-v1",
-        "plan_ref": None,
-        "tle_age_hours": services.tle_store.snapshot(config.satellite_name).age_hours,
+        "snr_source": rank_source,
+        "model_version": model_version,
         "data_provenance": {
-            "weather": "nominal_offline_fallback",
+            "weather": "nominal_fallback",
+            "space_weather": "nominal_fallback",
             "snr": "computed_link_budget",
-            "model": "physics-bridge-v1",
+            "ranking": rank_source,
+            "model": model_version,
         },
         "physics_receipt": {
             "bandwidth_hz": services.settings.bandwidth_hz,
@@ -214,28 +235,41 @@ def simulate_pass(services: AppServices, config: LinkBudgetConfig) -> dict[str, 
             "retransmission_allowance_frac": services.settings.retransmission_allowance_frac,
         },
     }
-    return response
 
 
-def simulate_test_pass(services: AppServices, pass_id: int | None = None) -> dict[str, Any]:
-    path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "historical_training_data.csv")
-    if not os.path.exists(path):
-        raise FileNotFoundError("Training data not found. Run the data pipeline first.")
-    dataframe = pd.read_csv(path)
-    dataframe = dataframe.sort_values(by=["pass_id", "timestamp"])
-    pass_ids = dataframe["pass_id"].unique()
-    if len(pass_ids) == 0:
-        raise LookupError("Training data contains no passes.")
-    train_ids, test_ids = train_test_split(pass_ids, test_size=0.2, random_state=42)
-    target = int(pass_id) if pass_id is not None else int(random.choice(list(test_ids)))
+def _test_pass_ids(dataframe: pd.DataFrame) -> set[str]:
+    timestamps = pd.to_datetime(dataframe["timestamp"], utc=True, errors="coerce")
+    frame = dataframe.assign(_timestamp=timestamps).dropna(subset=["_timestamp"]).copy()
+    starts = frame.groupby("pass_id", sort=False)["_timestamp"].min().sort_values()
+    if len(starts) < 2:
+        return set(starts.index.astype(str))
+    split_index = min(max(1, int(np.floor(len(starts) * 0.8))), len(starts) - 1)
+    return set(starts.index.astype(str)[split_index:])
+
+
+def simulate_test_pass(services: AppServices, pass_id: str | None = None) -> dict[str, Any]:
+    if services.ranker is None:
+        raise FileNotFoundError(services.ranker_error or "Pairwise ranker is unavailable.")
+    path = services.settings.dataset_path
+    try:
+        dataframe = pd.read_csv(path)
+    except FileNotFoundError as error:
+        raise FileNotFoundError(f"Training dataset not found: {path}") from error
+    if dataframe.empty or "pass_id" not in dataframe.columns:
+        raise LookupError("Training dataset contains no usable passes.")
+    dataframe["pass_id"] = dataframe["pass_id"].astype(str)
+    dataframe = dataframe.sort_values(by=["pass_id", "timestamp"]).copy()
+    available_ids = list(dataframe["pass_id"].drop_duplicates())
+    test_ids = _test_pass_ids(dataframe)
+    target = str(pass_id).strip() if pass_id is not None and str(pass_id).strip() else random.choice(sorted(test_ids or set(available_ids)))
     pass_df = dataframe[dataframe["pass_id"] == target].copy()
     if pass_df.empty:
-        raise LookupError("Pass ID not found in dataset.")
-    pass_df["predicted_rank"] = pass_df["snr_db"].astype(float)
+        raise LookupError(f"Pass ID '{target}' was not found in the training dataset.")
+    pass_df["predicted_rank"] = services.ranker.predict(pass_df)
     best_actual = pass_df["snr_db"].astype(float).idxmax()
     best_predicted = pass_df["predicted_rank"].astype(float).idxmax()
-    records = pass_df.to_dict(orient="records")
+    records = pass_df.replace({np.nan: None}).to_dict(orient="records")
     for record in records:
         record["is_best_actual"] = record["timestamp"] == pass_df.loc[best_actual, "timestamp"]
         record["is_best_predicted"] = record["timestamp"] == pass_df.loc[best_predicted, "timestamp"]
-    return {"pass_id": target, "is_test_set": target in set(test_ids), "records": records}
+    return {"pass_id": target, "is_test_set": target in test_ids, "records": records}

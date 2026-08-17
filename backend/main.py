@@ -21,8 +21,8 @@ def fetch_live_api_pass(config: LinkBudgetConfig | None = None):
 
 
 tle_cache = app.state.services.tle_store._satellites
-ranker = None
-explainer = None
+ranker = app.state.services.ranker
+ranker_error = app.state.services.ranker_error
 
 
 if __name__ == "__main__":
