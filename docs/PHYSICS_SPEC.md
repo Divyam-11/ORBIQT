@@ -1,5 +1,10 @@
 # OrbiQT physics specification
 
+This page is the one-page contract. For derivations, simplifications relative
+to the ITU recommendations, numerical guards, worked examples, and the current
+list of known physics defects, see
+[PHYSICS_ONBOARDING.md](PHYSICS_ONBOARDING.md).
+
 `backend/app/physics.py` is the canonical implementation of the deterministic
 link budget. `backend/data_pipeline.py` delegates to it for dataset rows, and
 `backend/app/services/linkbudget.py` delegates to it for serving. This keeps
