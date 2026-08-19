@@ -104,6 +104,25 @@ class TLEStore:
         )
         return TLESnapshot(row["id"] if row else None, norad_id, name, line1, line2, epoch, fetched_at)
 
+    def register(self, name: str, norad_id: int, line1: str, line2: str) -> TLESnapshot:
+        """Add or replace elements for one object and persist the snapshot.
+
+        Used when seeding a fleet from a packaged element set; a later
+        Celestrak refresh overwrites whatever is registered here.
+        """
+        key = name.strip()
+        satellite = EarthSatellite(line1, line2, key, self.ts)
+        raw_epoch = satellite.epoch.utc_datetime()
+        epoch = raw_epoch.replace(tzinfo=timezone.utc) if raw_epoch.tzinfo is None else raw_epoch.astimezone(timezone.utc)
+        self._satellites[key] = satellite
+        snapshot = self._persist_snapshot(key, norad_id, line1, line2, epoch)
+        self._snapshots[key] = snapshot
+        self.db.execute(
+            "INSERT INTO satellites(norad_id,name,rf_config_json) VALUES(?,?,?) ON CONFLICT(norad_id) DO UPDATE SET name=excluded.name",
+            (norad_id, key, "{}"),
+        )
+        return snapshot
+
     def names(self, query: str | None = None, limit: int | None = None) -> list[str]:
         names = sorted(self._satellites)
         if query:

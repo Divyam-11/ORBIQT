@@ -13,6 +13,7 @@ const PRIMARY_NAV_ITEMS = [
   { key: "payloads", label: "Payloads", href: "/payloads", sectionId: "" },
   { key: "ai-logs", label: "AI Logs", href: "/ai-logs", sectionId: "" },
   { key: "validation", label: "Validation", href: "/validation", sectionId: "" },
+  { key: "cpss", label: "CPSS", href: "/cpss", sectionId: "" },
 ] as const;
 
 const NAV_ITEMS = [
@@ -52,9 +53,9 @@ export default function Navbar() {
   const headerRef = useRef<HTMLElement | null>(null);
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const routeKey = ({ "/analytics": "analytics", "/tracker": "tracker", "/simulator": "simulator", "/payloads": "payloads", "/ai-logs": "ai-logs", "/validation": "validation" } as Record<string, string>)[pathname] ?? "home";
+  const routeKey = ({ "/analytics": "analytics", "/tracker": "tracker", "/simulator": "simulator", "/payloads": "payloads", "/ai-logs": "ai-logs", "/validation": "validation", "/cpss": "cpss" } as Record<string, string>)[pathname] ?? "home";
   const [activeKey, setActiveKey] = useState(routeKey);
-  const isOperationalRoute = pathname === "/analytics" || pathname === "/tracker" || pathname === "/simulator" || pathname === "/payloads" || pathname === "/ai-logs" || pathname === "/validation";
+  const isOperationalRoute = PRIMARY_NAV_ITEMS.some((item) => item.href === pathname);
   const navItems = PRIMARY_NAV_ITEMS;
   const mobileNavItems = isOperationalRoute ? OPERATIONAL_NAV_ITEMS : NAV_ITEMS;
 
