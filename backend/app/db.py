@@ -49,6 +49,25 @@ CREATE TABLE IF NOT EXISTS weather_snapshots (
     UNIQUE(station_id, valid_time)
 );
 CREATE INDEX IF NOT EXISTS idx_weather_snapshots_valid_time ON weather_snapshots(valid_time);
+CREATE TABLE IF NOT EXISTS profiles (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    operator TEXT NOT NULL DEFAULT '',
+    station_name TEXT NOT NULL DEFAULT '',
+    station_lat REAL NOT NULL,
+    station_lon REAL NOT NULL,
+    station_elevation_m REAL NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS profile_satellites (
+    profile_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+    norad_id INTEGER NOT NULL REFERENCES satellites(norad_id) ON DELETE CASCADE,
+    slot INTEGER NOT NULL,
+    role TEXT NOT NULL DEFAULT '',
+    instrument TEXT NOT NULL DEFAULT '',
+    PRIMARY KEY (profile_id, norad_id)
+);
+CREATE INDEX IF NOT EXISTS idx_profile_satellites_profile ON profile_satellites(profile_id, slot);
 """
 
 

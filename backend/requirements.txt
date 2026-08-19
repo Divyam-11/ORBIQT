@@ -8,3 +8,8 @@ requests
 PyYAML
 scikit-learn
 scipy
+
+# CPSS scheduling policy. Only imported when a /api/cpss endpoint is first
+# used, so the rest of the API starts and serves without these installed.
+torch
+torchvision

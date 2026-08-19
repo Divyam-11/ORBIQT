@@ -8,9 +8,10 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from .api import inference, legacy, stream
+from .api import cpss, inference, legacy, stream
 from .config import Settings
 from .services.container import build_services
+from .services.cpss import CpssRuntime
 
 
 def create_app(settings: Settings | None = None, database_path: str | None = None) -> FastAPI:
@@ -19,6 +20,9 @@ def create_app(settings: Settings | None = None, database_path: str | None = Non
 
     app = FastAPI(title="OrbiQT Sat-XAI Engine", version="3.0.0")
     app.state.services = services
+    # Constructed eagerly but loaded lazily: the policy's weights and vision
+    # backbone are only pulled in when a CPSS endpoint is first used.
+    app.state.cpss_runtime = CpssRuntime(settings)
     origins = settings.cors_origins or ["*"]
     app.add_middleware(
         CORSMiddleware,
@@ -58,6 +62,7 @@ def create_app(settings: Settings | None = None, database_path: str | None = Non
     app.include_router(legacy.router)
     app.include_router(stream.router)
     app.include_router(inference.router)
+    app.include_router(cpss.router)
     return app
 
 
