@@ -28,13 +28,15 @@ function position(latitude: number, longitude: number, altitudeKm: number) {
 export default function ConstellationGlobe({
   satellites,
   links,
-  station,
+  stations,
   selectedNoradId,
   onSelect,
 }: {
   satellites: FrameSatellite[];
   links: Link[];
-  station: Station | null;
+  /** The whole ground segment. A satellite downlinks to whichever site is
+   *  best placed for it, so the beam has to know which one that was. */
+  stations: Station[];
   selectedNoradId: number | null;
   onSelect: (noradId: number) => void;
 }) {
@@ -43,9 +45,12 @@ export default function ConstellationGlobe({
     [],
   );
   const terrainProvider = useMemo(() => new EllipsoidTerrainProvider(), []);
-  const stationPosition = useMemo(
-    () => (station ? Cartesian3.fromDegrees(station.lon, station.lat, Math.max(station.elevation_m, 0)) : null),
-    [station],
+  const stationPositions = useMemo(
+    () =>
+      stations.map((entry) =>
+        Cartesian3.fromDegrees(entry.lon, entry.lat, Math.max(entry.elevation_m, 0)),
+      ),
+    [stations],
   );
 
   return (
@@ -70,8 +75,8 @@ export default function ConstellationGlobe({
       >
         <ImageryLayer imageryProvider={baseLayer} />
 
-        {stationPosition && (
-          <Entity id="cpss-station" position={stationPosition}>
+        {stationPositions.map((stationPosition, index) => (
+          <Entity id={`cpss-station-${index}`} key={`station-${index}`} position={stationPosition}>
             <PointGraphics
               pixelSize={11}
               color={Color.WHITE}
@@ -80,7 +85,7 @@ export default function ConstellationGlobe({
               disableDepthTestDistance={Number.POSITIVE_INFINITY}
             />
             <LabelGraphics
-              text={station?.name ?? "Ground station"}
+              text={stations[index]?.name ?? "Ground station"}
               font="500 12px Poppins, sans-serif"
               fillColor={Color.WHITE}
               showBackground
@@ -89,7 +94,7 @@ export default function ConstellationGlobe({
               disableDepthTestDistance={Number.POSITIVE_INFINITY}
             />
           </Entity>
-        )}
+        ))}
 
         {/* Inter-satellite links currently inside the coordination range. */}
         {links.map((link) => {
@@ -110,22 +115,25 @@ export default function ConstellationGlobe({
           );
         })}
 
-        {/* Downlink beams for satellites actually transmitting this step. */}
-        {stationPosition &&
-          satellites
-            .filter((satellite) => satellite.transmitting)
-            .map((satellite) => (
+        {/* Downlink beams, drawn to the station each satellite actually used. */}
+        {satellites
+          .filter((satellite) => satellite.transmitting)
+          .map((satellite) => {
+            const target = stationPositions[satellite.station_index ?? 0] ?? stationPositions[0];
+            if (!target) return null;
+            return (
               <Entity id={`cpss-downlink-${satellite.norad_id}`} key={`downlink-${satellite.norad_id}`}>
                 <PolylineGraphics
                   positions={[
                     position(satellite.lat, satellite.lon, satellite.altitude_km),
-                    stationPosition,
+                    target,
                   ]}
                   width={2.6}
                   material={STATE_COLOR.transmitting.withAlpha(0.85)}
                 />
               </Entity>
-            ))}
+            );
+          })}
 
         {satellites.map((satellite) => {
           const state = decisionState(satellite);

@@ -68,6 +68,16 @@ CREATE TABLE IF NOT EXISTS profile_satellites (
     PRIMARY KEY (profile_id, norad_id)
 );
 CREATE INDEX IF NOT EXISTS idx_profile_satellites_profile ON profile_satellites(profile_id, slot);
+CREATE TABLE IF NOT EXISTS profile_stations (
+    profile_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+    slot INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    lat REAL NOT NULL,
+    lon REAL NOT NULL,
+    elevation_m REAL NOT NULL DEFAULT 0,
+    PRIMARY KEY (profile_id, slot)
+);
+CREATE INDEX IF NOT EXISTS idx_profile_stations_profile ON profile_stations(profile_id, slot);
 """
 
 

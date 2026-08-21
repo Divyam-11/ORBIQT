@@ -28,7 +28,7 @@ const LEGEND = [
 export default function ConstellationView({
   satellites,
   links,
-  station,
+  stations,
   selectedNoradId,
   onSelect,
   timestamp,
@@ -36,7 +36,7 @@ export default function ConstellationView({
 }: {
   satellites: FrameSatellite[];
   links: Link[];
-  station: Station | null;
+  stations: Station[];
   selectedNoradId: number | null;
   onSelect: (noradId: number) => void;
   timestamp: string | null;
@@ -63,13 +63,14 @@ export default function ConstellationView({
         <ConstellationGlobe
           satellites={satellites}
           links={links}
-          station={station}
+          stations={stations}
           selectedNoradId={selectedNoradId}
           onSelect={onSelect}
         />
         <div className="cpss-globe-overlay cpss-globe-overlay-top" aria-hidden="true">
           <span>
-            <Orbit size={14} /> {satellites.length} spacecraft · {links.length} ISL pairs
+            <Orbit size={14} /> {satellites.length} spacecraft · {links.length} ISL pairs ·{" "}
+            {stations.length} {stations.length === 1 ? "station" : "stations"}
           </span>
           <span>{timestamp ? `${timestamp.slice(0, 19).replace("T", " ")} UTC` : "Awaiting first frame"}</span>
         </div>
