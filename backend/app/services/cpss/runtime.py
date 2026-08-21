@@ -5,6 +5,12 @@ a few seconds and is not needed by any other part of the service. The runtime
 therefore loads on first use, publishes a warm-up state the API can report
 while that happens, and degrades to an error state rather than preventing the
 application from starting.
+
+The served checkpoint is the corrected one (schema 2): a 14-field ISL packet,
+the log-product decision rule, and an analytic coordination factor. Each of
+those is a contract between the policy and the environment, so the runtime
+reads them off the checkpoint and refuses a mismatch rather than serving a
+policy against observations it was never trained on.
 """
 
 from __future__ import annotations
@@ -22,10 +28,10 @@ import numpy as np
 
 from ...config import Settings
 from .environment import (
+    SCHEMA_VERSION,
     FleetMember,
     FleetSchedulingEnvironment,
     GroundStation,
-    ISL_MESSAGE_DIM,
     PowerModel,
     TileGrid,
 )
@@ -51,6 +57,14 @@ class RuntimeStatus:
     parameters: int | None = None
     trainable_parameters: int | None = None
     gate_temperatures: dict[str, float] = field(default_factory=dict)
+    # Contract the checkpoint carries, so the page can state what it is serving
+    # rather than describing a configuration it might not be running.
+    schema_version: int | None = None
+    decision_rule: str = ""
+    coordination_source: str = ""
+    trained_epochs: int | None = None
+    log_tau: float | None = None
+    env_schema: dict[str, Any] = field(default_factory=dict)
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -64,6 +78,12 @@ class RuntimeStatus:
             "parameters": self.parameters,
             "trainable_parameters": self.trainable_parameters,
             "gate_temperatures": self.gate_temperatures,
+            "schema_version": self.schema_version,
+            "decision_rule": self.decision_rule,
+            "coordination_source": self.coordination_source,
+            "trained_epochs": self.trained_epochs,
+            "log_tau": self.log_tau,
+            "env_schema": self.env_schema,
         }
 
 
@@ -151,6 +171,15 @@ class CpssRuntime:
 
         from cpss_agent import load_cpss_actor  # type: ignore[import-not-found]
 
+        header = torch.load(str(checkpoint), map_location="cpu", weights_only=False)
+        schema = int(header.get("schema_version", 1))
+        if schema != SCHEMA_VERSION:
+            raise ValueError(
+                f"Checkpoint {checkpoint.name} is schema {schema}; this environment "
+                f"serves schema {SCHEMA_VERSION}. A schema-1 policy expects a "
+                "5-field ISL message and cannot read the corrected observation."
+            )
+
         self._torch = torch
         device = torch.device(self.settings.cpss_device)
         actor = load_cpss_actor(
@@ -173,12 +202,32 @@ class CpssRuntime:
             "channel": float(getattr(actor.channel_gate, "tau", 0.0)),
             "coordination": float(getattr(actor.coord_gate, "tau", 0.0)),
         }
+        self.status.schema_version = schema
+        self.status.decision_rule = str(header.get("decision_rule", "combiner"))
+        self.status.coordination_source = str(header.get("gn_source", "learned"))
+        epochs = header.get("epoch")
+        self.status.trained_epochs = int(epochs) if epochs is not None else None
+        self.status.log_tau = float(actor.log_tau.detach().cpu())
+        self.status.env_schema = {
+            key: value for key, value in dict(header.get("env_schema", {})).items()
+        }
+
+    @property
+    def uses_analytic_coordination(self) -> bool:
+        """Whether the checkpoint's g^N is the analytic rule, not the gate.
+
+        A checkpoint trained with ``gn_source="analytic"`` never optimised its
+        coordination gate: the factor it learned around is the marginal-value
+        rule the environment computes. Running the learned gate instead would
+        serve a head that was never trained.
+        """
+        return self.status.coordination_source == "analytic"
 
     # ── environment construction ─────────────────────────────────────────
     def build_environment(
         self,
         members: Sequence[FleetMember],
-        station: GroundStation,
+        stations: Sequence[GroundStation],
         start_time: datetime | None = None,
     ) -> FleetSchedulingEnvironment:
         self.ensure_loaded()
@@ -193,26 +242,46 @@ class CpssRuntime:
             solar_w=settings.cpss_power_solar_w,
             kill_wh=settings.cpss_battery_kill_wh,
         )
+        # Every peer gets its own stable slot, which is what makes the
+        # same-target comparison inside the coordination features a genuine
+        # collision test rather than a comparison against whoever happened to
+        # land in slot 0.
+        neighbours = min(settings.cpss_max_neighbors, max(1, len(members) - 1))
         return FleetSchedulingEnvironment(
             members=members,
-            station=station,
+            stations=stations,
             grid=self._grid,
             power=power,
             step_seconds=settings.cpss_step_seconds,
             isl_range_km=settings.cpss_isl_range_km,
-            max_neighbors=settings.cpss_max_neighbors,
+            max_neighbors=neighbours,
             elevation_threshold_deg=settings.cpss_gs_elevation_deg,
+            link_bandwidth_hz=settings.cpss_link_bandwidth_hz,
+            decode_required_snr_db=settings.cpss_decode_required_snr_db,
+            target_cell_deg=settings.cpss_target_cell_deg,
+            target_window_steps=settings.cpss_target_window_steps,
+            novelty_history_steps=settings.cpss_novelty_history_steps,
+            gs_sync_delay_steps=settings.cpss_gs_sync_delay_steps,
+            belief_confidence_tau=settings.cpss_belief_confidence_tau,
+            demand_requests=settings.cpss_demand_requests,
+            demand_footprint_deg=settings.cpss_demand_footprint_deg,
+            demand_cluster_fraction=settings.cpss_demand_cluster_fraction,
+            demand_cluster_sigma_deg=settings.cpss_demand_cluster_sigma_deg,
+            demand_deadline_steps=(
+                settings.cpss_demand_deadline_min_steps,
+                settings.cpss_demand_deadline_max_steps,
+            ),
+            seed=settings.cpss_seed,
             start_time=start_time,
         )
 
     # ── inference ────────────────────────────────────────────────────────
-    def decide(
-        self, environment: FleetSchedulingEnvironment
-    ) -> tuple[list[dict[str, Any]], np.ndarray]:
+    def decide(self, environment: FleetSchedulingEnvironment) -> list[dict[str, Any]]:
         """Run the policy over the whole fleet for the current step.
 
-        Returns one gate record per satellite plus the ISL messages the agents
-        chose to broadcast.
+        Returns one gate record per satellite. The ISL packets are no longer
+        an output: under schema 2 the environment builds them, so the policy
+        reads its own packet instead of emitting one.
         """
         self.ensure_loaded()
         torch = self._torch
@@ -220,19 +289,24 @@ class CpssRuntime:
         if torch is None or actor is None:
             raise RuntimeError("CPSS policy is not loaded")
 
-        images, telemetry, neighbours = environment.observations()
+        images, telemetry, neighbours, own = environment.observations()
         device = torch.device(self.settings.cpss_device)
 
+        override = None
+        analytic = environment.coordination_values()
+        if self.uses_analytic_coordination:
+            override = torch.as_tensor(analytic, dtype=torch.float32, device=device).view(-1, 1)
+
         with torch.no_grad():
-            action, _, _, gates = actor(
+            _, _, _, gates = actor(
                 torch.as_tensor(images, dtype=torch.float32, device=device),
                 torch.as_tensor(telemetry, dtype=torch.float32, device=device),
                 torch.as_tensor(neighbours, dtype=torch.float32, device=device),
+                obs_own_message=torch.as_tensor(own, dtype=torch.float32, device=device),
                 deterministic=True,
                 hard_gates=False,
+                coord_override=override,
             )
-
-        action_array = action.detach().cpu().numpy()
 
         def column(key: str) -> np.ndarray:
             value = gates.get(key)
@@ -249,8 +323,11 @@ class CpssRuntime:
         transmit_probability = column("p_tx")
         sense_action = column("a_sense")
         transmit_action = column("a_tx")
+        visible = column("gs_visible")
+        best_snr = column("best_snr")
+        time_to_best = column("time_to_best")
 
-        records = [
+        return [
             {
                 "p_semantic": float(semantic[index]),
                 "p_channel": float(channel[index]),
@@ -258,12 +335,12 @@ class CpssRuntime:
                 "p_transmit": float(transmit[index]),
                 "p_sense_head": float(sense_probability[index]),
                 "p_tx_head": float(transmit_probability[index]),
+                "predicted_best_snr": float(best_snr[index]),
+                "time_to_best": float(time_to_best[index]),
+                "gs_visible": bool(visible[index] > 0.5),
                 "is_leader": bool(leader[index] > 0.5),
                 "sense": bool(sense_action[index] > 0.5),
                 "transmit": bool(transmit_action[index] > 0.5),
             }
             for index in range(len(environment.members))
         ]
-
-        messages = action_array[:, 2 : 2 + ISL_MESSAGE_DIM].astype(np.float32)
-        return records, messages

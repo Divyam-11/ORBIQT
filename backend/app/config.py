@@ -12,7 +12,7 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 DEFAULT_DATABASE_PATH = BACKEND_DIR / "data" / "orbiqt.db"
 DEFAULT_DATASET_PATH = BACKEND_DIR / "data" / "datasets" / "historical_multi_target_v1" / "historical_training_data.csv"
 DEFAULT_RANKER_PATH = BACKEND_DIR / "sat_xai_ranker.json"
-DEFAULT_CPSS_CHECKPOINT_PATH = BACKEND_DIR / "models" / "cpss_lambda13.pt"
+DEFAULT_CPSS_CHECKPOINT_PATH = BACKEND_DIR / "models" / "cpss_schema2.pt"
 DEFAULT_CPSS_BINS_PATH = BACKEND_DIR / "data" / "seeds" / "eurosat_bins.npz"
 DEFAULT_CPSS_MISSION_CONFIG_PATH = BACKEND_DIR / "data" / "seeds" / "mission_config.yaml"
 DEFAULT_CPSS_FLEET_SEED_PATH = BACKEND_DIR / "data" / "seeds" / "cpss_fleet.json"
@@ -58,8 +58,11 @@ class Settings(BaseModel):
     cors_origins: list[str] = Field(default_factory=lambda: ["*"])
 
     # ── CPSS scheduling policy runtime ────────────────────────────────────
-    # Defaults reproduce the published operating point (lambda=13, N=10) so a
-    # default deployment serves the same configuration the results describe.
+    # Defaults reproduce the corrected operating point (schema 2, lambda=13):
+    # a geometry-coupled link budget, explicit request tasking, a multi-station
+    # ground segment with backhaul delay, and the analytic coordination factor.
+    # These are contract values, not preferences — the policy was trained
+    # against them and reads observations built from them.
     cpss_checkpoint_path: str = str(DEFAULT_CPSS_CHECKPOINT_PATH)
     cpss_bins_path: str = str(DEFAULT_CPSS_BINS_PATH)
     cpss_mission_config_path: str = str(DEFAULT_CPSS_MISSION_CONFIG_PATH)
@@ -92,6 +95,41 @@ class Settings(BaseModel):
     cpss_lambda: float = Field(default=13.0, ge=0.0)
     cpss_grid_bins: int = Field(default=360, ge=1, le=3600)
 
+    # ── corrected environment (schema 2) ──────────────────────────────────
+    # Channel: the S-band budget at 10 MHz, with a frame decoding only when a
+    # Rayleigh draw clears the modem threshold. Under the published fixed-SNR
+    # environment decode success is independent of geometry, and the channel
+    # factor has nothing to represent.
+    cpss_link_bandwidth_hz: float = Field(default=1e7, gt=0.0)
+    cpss_decode_required_snr_db: float = Field(default=3.0)
+    # Target identity: a 2D equal-area cell, roughly 111 km at every latitude.
+    cpss_target_cell_deg: float = Field(default=1.0, gt=0.0, le=45.0)
+    cpss_target_window_steps: int = Field(default=60, ge=1, le=10_000)
+    cpss_novelty_history_steps: int = Field(default=60, ge=1, le=10_000)
+    # Terrestrial backhaul between stations. Two stations disagree for this
+    # long, which is what a real ground segment costs.
+    cpss_gs_sync_delay_steps: int = Field(default=30, ge=0, le=10_000)
+    # Belief confidence decay. The published operating point disables it: the
+    # decay was destroying most of the belief's value on validation seeds.
+    cpss_belief_confidence_tau: float = Field(default=1e9, gt=0.0)
+    # Task demand. Coordination only exists when several satellites can serve
+    # the same customer request, so the request population is part of the
+    # environment rather than an optional extra.
+    cpss_demand_requests: int = Field(default=800, ge=1, le=100_000)
+    cpss_demand_footprint_deg: float = Field(default=2.0, gt=0.0, le=45.0)
+    # Real tasking concentrates on regions of interest rather than spreading
+    # evenly, and how tightly it clusters is what decides whether two
+    # satellites ever hold the same request — that is, whether the
+    # coordination factor has anything to arbitrate. Raising the footprint and
+    # the clustering is the controlled way to make contention common; see the
+    # sender-election study, where election is worth four times as much under
+    # congestion as at natural workload.
+    cpss_demand_cluster_fraction: float = Field(default=0.5, ge=0.0, le=1.0)
+    cpss_demand_cluster_sigma_deg: float = Field(default=6.0, gt=0.0, le=90.0)
+    cpss_demand_deadline_min_steps: int = Field(default=120, ge=1, le=100_000)
+    cpss_demand_deadline_max_steps: int = Field(default=600, ge=1, le=100_000)
+    cpss_seed: int = Field(default=0, ge=0)
+
     @classmethod
     def from_env(cls, database_path: str | None = None) -> "Settings":
         values: dict[str, object] = {}
@@ -115,6 +153,17 @@ class Settings(BaseModel):
             "ORBIQT_CPSS_GS_ELEVATION_DEG": ("cpss_gs_elevation_deg", float),
             "ORBIQT_CPSS_BATTERY_MAX_WH": ("cpss_battery_max_wh", float),
             "ORBIQT_CPSS_LAMBDA": ("cpss_lambda", float),
+            "ORBIQT_CPSS_LINK_BANDWIDTH_HZ": ("cpss_link_bandwidth_hz", float),
+            "ORBIQT_CPSS_DECODE_SNR_DB": ("cpss_decode_required_snr_db", float),
+            "ORBIQT_CPSS_GS_SYNC_DELAY_STEPS": ("cpss_gs_sync_delay_steps", int),
+            "ORBIQT_CPSS_NOVELTY_HISTORY_STEPS": ("cpss_novelty_history_steps", int),
+            "ORBIQT_CPSS_DEMAND_REQUESTS": ("cpss_demand_requests", int),
+            "ORBIQT_CPSS_DEMAND_FOOTPRINT_DEG": ("cpss_demand_footprint_deg", float),
+            "ORBIQT_CPSS_DEMAND_CLUSTER_FRACTION": ("cpss_demand_cluster_fraction", float),
+            "ORBIQT_CPSS_DEMAND_CLUSTER_SIGMA_DEG": ("cpss_demand_cluster_sigma_deg", float),
+            "ORBIQT_CPSS_DEMAND_DEADLINE_MIN_STEPS": ("cpss_demand_deadline_min_steps", int),
+            "ORBIQT_CPSS_DEMAND_DEADLINE_MAX_STEPS": ("cpss_demand_deadline_max_steps", int),
+            "ORBIQT_CPSS_SEED": ("cpss_seed", int),
         }
         for env_name, field_name in env_map.items():
             raw = os.getenv(env_name)

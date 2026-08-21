@@ -47,6 +47,19 @@ DEFAULT_ROSTER: list[dict[str, str]] = [
 # Celestrak groups searched, in order, when resolving roster names.
 DEFAULT_GROUPS = ("resource", "active")
 
+# Ground segment. The corrected operating point was trained against three
+# stations, and how many there are is not cosmetic: a satellite talks to
+# whichever is best placed, and the stations reconcile their delivery ledgers
+# only after a terrestrial backhaul delay, so the segment decides what the
+# fleet knows and when. The first entry is the operator's own site; the other
+# two are the standard polar and southern stations a sun-synchronous fleet
+# would actually book.
+DEFAULT_STATIONS: list[dict[str, object]] = [
+    {"name": "Patiala Ground Station", "lat": 30.3398, "lon": 76.3869, "elevation_m": 250.0},
+    {"name": "Svalbard (SvalSat)", "lat": 78.2297, "lon": 15.3975, "elevation_m": 458.0},
+    {"name": "Punta Arenas", "lat": -52.9351, "lon": -70.8586, "elevation_m": 35.0},
+]
+
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -58,6 +71,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--station-lat", type=float, default=30.3398)
     parser.add_argument("--station-lon", type=float, default=76.3869)
     parser.add_argument("--station-elevation-m", type=float, default=250.0)
+    parser.add_argument(
+        "--stations",
+        default="",
+        help="Ground segment as name:lat:lon:elevation_m entries, comma separated. "
+             "Defaults to the three-station segment the policy was trained against.",
+    )
     parser.add_argument("--groups", default=",".join(DEFAULT_GROUPS))
     parser.add_argument("--timeout", type=float, default=30.0)
     return parser.parse_args()
@@ -97,9 +116,30 @@ def norad_from_line1(line1: str) -> int:
     return int(line1[2:7])
 
 
+def parse_stations(raw: str) -> list[dict[str, object]]:
+    """Ground segment from the CLI, or the trained default when unspecified."""
+    if not raw.strip():
+        return [dict(station) for station in DEFAULT_STATIONS]
+    stations: list[dict[str, object]] = []
+    for chunk in raw.split(","):
+        parts = [piece.strip() for piece in chunk.split(":")]
+        if len(parts) < 3 or not parts[0]:
+            raise SystemExit(f"[seed] malformed station '{chunk}'; want name:lat:lon[:elevation_m]")
+        stations.append(
+            {
+                "name": parts[0],
+                "lat": float(parts[1]),
+                "lon": float(parts[2]),
+                "elevation_m": float(parts[3]) if len(parts) > 3 and parts[3] else 0.0,
+            }
+        )
+    return stations
+
+
 def main() -> int:
     args = parse_args()
     groups = [group.strip() for group in args.groups.split(",") if group.strip()]
+    stations = parse_stations(args.stations)
 
     catalogue: dict[str, tuple[str, str]] = {}
     for group in groups:
@@ -152,13 +192,15 @@ def main() -> int:
             "station_lon": args.station_lon,
             "station_elevation_m": args.station_elevation_m,
         },
+        "stations": stations,
         "satellites": satellites,
     }
 
     output = Path(args.output).expanduser().resolve()
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
-    print(f"[seed] wrote {output} with {len(satellites)} satellites")
+    print(f"[seed] wrote {output} with {len(satellites)} satellites "
+          f"and {len(stations)} ground stations")
     return 0
 
 

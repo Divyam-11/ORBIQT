@@ -67,6 +67,18 @@ def status(request: Request) -> dict[str, Any]:
             "battery_max_wh": settings.cpss_battery_max_wh,
             "energy_penalty_lambda": settings.cpss_lambda,
             "device": settings.cpss_device,
+            # The corrected environment the served checkpoint expects. Reported
+            # because these are contract values: a page that showed gate
+            # probabilities without saying which channel model produced them
+            # is how the frozen-gate defect went unnoticed.
+            "channel_model": "link_budget",
+            "link_bandwidth_hz": settings.cpss_link_bandwidth_hz,
+            "decode_required_snr_db": settings.cpss_decode_required_snr_db,
+            "gs_sync_delay_steps": settings.cpss_gs_sync_delay_steps,
+            "novelty_history_steps": settings.cpss_novelty_history_steps,
+            "demand_requests": settings.cpss_demand_requests,
+            "demand_footprint_deg": settings.cpss_demand_footprint_deg,
+            "seed": settings.cpss_seed,
         },
         "server_timestamp": datetime.now(timezone.utc).isoformat(),
     }

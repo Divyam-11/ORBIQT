@@ -1,0 +1,19 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "orbiqt-backend",
+      "runtimeExecutable": "/Users/primivista/opt/anaconda3/envs/satnet_v3/bin/python",
+      "runtimeArgs": ["-m", "uvicorn", "app.main:app", "--port", "8017"],
+      "cwd": "backend",
+      "port": 8017
+    },
+    {
+      "name": "orbiqt-frontend",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev"],
+      "cwd": "frontend",
+      "port": 3000
+    }
+  ]
+}

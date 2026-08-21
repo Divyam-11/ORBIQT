@@ -949,3 +949,127 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ── gate activity ──────────────────────────────────────────────────────
+   Whether each gate was a decision factor over the whole run, rather than
+   what it averaged. The range bar is the point: a gate frozen at a constant
+   collapses to a sliver, which is the reading a mean cannot give.          */
+.cpss-gate-activity {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 26px 28px;
+}
+
+.cpss-gate-activity-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.cpss-gate-activity-item {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.cpss-gate-activity-item[data-live="false"] {
+  /* A frozen gate is a defect, not a neutral reading. */
+  border-color: rgba(242, 121, 27, 0.42);
+}
+
+.cpss-gate-activity-item header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+}
+
+.cpss-gate-activity-symbol {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+
+.cpss-gate-activity-label {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.cpss-gate-activity-verdict {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.cpss-gate-activity-verdict.is-live {
+  color: var(--green);
+  background: rgba(101, 214, 146, 0.14);
+}
+
+.cpss-gate-activity-verdict.is-frozen {
+  color: var(--accent);
+  background: rgba(242, 121, 27, 0.16);
+}
+
+.cpss-gate-activity-question {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.cpss-gate-activity-track {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+}
+
+.cpss-gate-activity-span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(101, 214, 146, 0.45), rgba(101, 214, 146, 0.9));
+}
+
+.cpss-gate-activity-item[data-live="false"] .cpss-gate-activity-span {
+  background: var(--accent);
+}
+
+.cpss-gate-activity-mean {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  background: var(--ink);
+}
+
+.cpss-gate-activity-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 0;
+}
+
+.cpss-gate-activity-stats dt {
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.cpss-gate-activity-stats dd {
+  margin: 2px 0 0;
+  color: var(--ink);
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 12px;
+}

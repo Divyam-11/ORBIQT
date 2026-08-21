@@ -9,6 +9,7 @@ import SpecularButton from "@/components/SpecularButton";
 import SpotlightCard from "@/components/SpotlightCard";
 import ConstellationView from "@/components/cpss/ConstellationView";
 import FleetTable from "@/components/cpss/FleetTable";
+import GateActivityPanel from "@/components/cpss/GateActivityPanel";
 import GateFactorization from "@/components/cpss/GateFactorization";
 import PublishedResults from "@/components/cpss/PublishedResults";
 import { useCpssStatus, useCpssStream } from "@/hooks/useCpssStream";
@@ -48,7 +49,12 @@ export default function CpssPageClient() {
   const frame = stream.frame;
   const satellites = useMemo(() => frame?.satellites ?? [], [frame]);
   const profile = stream.profile;
-  const station = profile?.station ?? null;
+  // The ground segment, not a single site: a satellite downlinks to whichever
+  // station is best placed for it. Older payloads carry only the primary.
+  const stations = useMemo(() => {
+    if (!profile) return [];
+    return profile.stations.length ? profile.stations : [profile.station];
+  }, [profile]);
 
   // The inspector follows the operator's pick when they have made one, and
   // otherwise falls back to whichever satellite is currently downlinking, so
@@ -128,7 +134,11 @@ export default function CpssPageClient() {
                 </h2>
                 <p className="cpss-control-intro">
                   {profile
-                    ? `${profile.name} — ${profile.satellites.length} spacecraft downlinking to ${profile.station.name}.`
+                    ? `${profile.name} — ${profile.satellites.length} spacecraft downlinking to ${
+                        (profile.stations.length || 1) > 1
+                          ? `${profile.stations.length} ground stations`
+                          : profile.station.name
+                      }.`
                     : status
                       ? `Profile ${status.configuration.profile_id} is configured and ready.`
                       : "Reading the operator profile."}
@@ -259,7 +269,7 @@ export default function CpssPageClient() {
                 <ConstellationView
                   satellites={satellites}
                   links={frame.links}
-                  station={station}
+                  stations={stations}
                   selectedNoradId={activeNoradId}
                   onSelect={setSelectedNoradId}
                   timestamp={frame.timestamp}
@@ -269,6 +279,8 @@ export default function CpssPageClient() {
                   <GateFactorization satellite={selected} />
                 </SpotlightCard>
               </div>
+
+              <GateActivityPanel totals={frame.totals} />
 
               <FleetTable
                 satellites={satellites}
@@ -294,7 +306,11 @@ export default function CpssPageClient() {
                       3600
                     ).toFixed(1)}{" "}
                     hours of real orbital geometry for {stream.report.profile.satellites.length}{" "}
-                    spacecraft against {stream.report.profile.station.name}.
+                    spacecraft against{" "}
+                    {(stream.report.stations?.length ?? 1) > 1
+                      ? `${stream.report.stations?.length} ground stations`
+                      : stream.report.profile.station.name}
+                    .
                   </p>
                 </div>
               </div>

@@ -14,6 +14,26 @@
     "station_lon": 76.3869,
     "station_elevation_m": 250.0
   },
+  "stations": [
+    {
+      "name": "Patiala Ground Station",
+      "lat": 30.3398,
+      "lon": 76.3869,
+      "elevation_m": 250.0
+    },
+    {
+      "name": "Svalbard (SvalSat)",
+      "lat": 78.2297,
+      "lon": 15.3975,
+      "elevation_m": 458.0
+    },
+    {
+      "name": "Punta Arenas",
+      "lat": -52.9351,
+      "lon": -70.8586,
+      "elevation_m": 35.0
+    }
+  ],
   "satellites": [
     {
       "name": "SENTINEL-2A",

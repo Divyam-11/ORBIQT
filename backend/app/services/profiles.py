@@ -1,8 +1,14 @@
 """Operator profiles and the satellite fleets attached to them.
 
-A profile owns a ground station and an ordered set of satellites. The CPSS
+A profile owns a ground segment and an ordered set of satellites. The CPSS
 scheduling page reports its results per named spacecraft, so the fleet is the
 unit that scheduling runs are scoped to.
+
+The ground segment is a list, not a single site. A satellite talks to whichever
+station is best placed for it, and stations reconcile their delivery ledgers
+over terrestrial backhaul, so how many there are changes what the fleet knows
+and when. Profiles seeded before the segment became a list keep working: the
+single station on the profile row is used when no station rows exist.
 
 Seeding is idempotent: the seed document is the source of truth for roster
 membership, while the TLE elements it carries are treated as a starting
@@ -20,6 +26,26 @@ from typing import Any
 from ..db import Database
 from ..ingest.tle import TLEStore
 from ..utils import utc_now
+
+
+@dataclass(frozen=True)
+class ProfileStation:
+    """One site in a profile's ground segment."""
+
+    name: str
+    latitude_deg: float
+    longitude_deg: float
+    elevation_m: float
+    slot: int = 0
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "name": self.name,
+            "lat": self.latitude_deg,
+            "lon": self.longitude_deg,
+            "elevation_m": self.elevation_m,
+            "slot": self.slot,
+        }
 
 
 @dataclass(frozen=True)
@@ -41,18 +67,40 @@ class Profile:
     station_lon: float
     station_elevation_m: float
     satellites: tuple[FleetSatellite, ...]
+    stations: tuple[ProfileStation, ...] = ()
+
+    def ground_segment(self) -> tuple[ProfileStation, ...]:
+        """Every station a scheduling run may downlink to.
+
+        Falls back to the profile's own station so a profile seeded before the
+        segment became a list still schedules against one site rather than
+        against nothing.
+        """
+        if self.stations:
+            return self.stations
+        return (
+            ProfileStation(
+                name=self.station_name or "Primary",
+                latitude_deg=self.station_lat,
+                longitude_deg=self.station_lon,
+                elevation_m=self.station_elevation_m,
+            ),
+        )
 
     def as_dict(self) -> dict[str, Any]:
+        segment = self.ground_segment()
         return {
             "id": self.id,
             "name": self.name,
             "operator": self.operator,
+            # Retained as the primary site so existing clients keep working.
             "station": {
                 "name": self.station_name,
                 "lat": self.station_lat,
                 "lon": self.station_lon,
                 "elevation_m": self.station_elevation_m,
             },
+            "stations": [station.as_dict() for station in segment],
             "satellites": [
                 {
                     "norad_id": satellite.norad_id,
@@ -116,6 +164,8 @@ class ProfileStore:
             ),
         )
 
+        self._seed_stations(profile_id, document.get("stations"), profile)
+
         seeded = 0
         for slot, entry in enumerate(satellites):
             if not isinstance(entry, dict):
@@ -148,6 +198,58 @@ class ProfileStore:
             seeded += 1
 
         return profile_id if seeded else None
+
+    def _seed_stations(
+        self, profile_id: str, stations: Any, profile: dict[str, Any]
+    ) -> None:
+        """Replace the profile's ground segment with the seeded one.
+
+        Rewritten rather than merged: the seed document is the source of truth
+        for which sites exist, so a station removed from the document must
+        disappear instead of lingering as a site the fleet still downlinks to.
+        A document that carries no station list falls back to the single site
+        on the profile itself, which keeps older seeds valid.
+        """
+        rows: list[tuple[str, float, float, float]] = []
+        if isinstance(stations, list):
+            for entry in stations:
+                if not isinstance(entry, dict):
+                    continue
+                name = str(entry.get("name") or "").strip()
+                if not name:
+                    continue
+                try:
+                    rows.append(
+                        (
+                            name,
+                            float(entry.get("lat", entry.get("latitude", 0.0))),
+                            float(entry.get("lon", entry.get("longitude", 0.0))),
+                            float(entry.get("elevation_m", 0.0)),
+                        )
+                    )
+                except (TypeError, ValueError):
+                    continue
+
+        if not rows:
+            name = str(profile.get("station_name") or "").strip()
+            if not name:
+                return
+            rows = [
+                (
+                    name,
+                    float(profile.get("station_lat", 0.0)),
+                    float(profile.get("station_lon", 0.0)),
+                    float(profile.get("station_elevation_m", 0.0)),
+                )
+            ]
+
+        self.db.execute("DELETE FROM profile_stations WHERE profile_id=?", (profile_id,))
+        for slot, (name, lat, lon, elevation) in enumerate(rows):
+            self.db.execute(
+                "INSERT INTO profile_stations(profile_id,slot,name,lat,lon,elevation_m) "
+                "VALUES(?,?,?,?,?,?)",
+                (profile_id, slot, name, lat, lon, elevation),
+            )
 
     def _register_elements(self, name: str, norad_id: int, line1: str, line2: str) -> bool:
         """Make a satellite known to the catalogue and the TLE store."""
@@ -195,6 +297,21 @@ class ProfileStore:
             )
             for entry in satellite_rows
         )
+        station_rows = self.db.query_all(
+            "SELECT slot,name,lat,lon,elevation_m FROM profile_stations "
+            "WHERE profile_id=? ORDER BY slot ASC",
+            (profile_id,),
+        )
+        stations = tuple(
+            ProfileStation(
+                name=str(entry["name"]),
+                latitude_deg=float(entry["lat"]),
+                longitude_deg=float(entry["lon"]),
+                elevation_m=float(entry["elevation_m"]),
+                slot=int(entry["slot"]),
+            )
+            for entry in station_rows
+        )
         return Profile(
             id=str(row["id"]),
             name=str(row["name"]),
@@ -204,6 +321,7 @@ class ProfileStore:
             station_lon=float(row["station_lon"]),
             station_elevation_m=float(row["station_elevation_m"]),
             satellites=satellites,
+            stations=stations,
         )
 
     def list_ids(self) -> list[str]:
