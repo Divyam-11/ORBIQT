@@ -1,0 +1,78 @@
+@startuml
+title OrbiQT Sat-XAI component architecture
+
+left to right direction
+skinparam shadowing false
+skinparam componentStyle rectangle
+
+package "Frontend :3000" {
+  [Next.js pages] as nextPages
+  [API client and Zod schemas] as apiClient
+  [Live orbit hook] as liveHook
+  [CPSS stream hook] as cpssHook
+  [Inference history] as inferenceHistory
+}
+
+package "FastAPI :8000" {
+  [Application assembly] as fastApi
+  [Legacy router] as legacyRouter
+  [Stream router] as streamRouter
+  [Inference router] as inferenceRouter
+  [CPSS router] as cpssRouter
+}
+
+package "Core services" {
+  [Legacy pass service] as legacyService
+  [Canonical physics] as physics
+  [Link budget service] as linkBudget
+  [PairwiseRanker] as ranker
+  [WeatherService] as weather
+  [TLEStore] as tleStore
+  [ProfileStore] as profileStore
+  [CpssRuntime] as cpssRuntime
+  [SchedulingRun] as schedulingRun
+  [FleetSchedulingEnvironment] as environment
+}
+
+database "SQLite database" as sqlite
+artifact "Ranker artifact and metadata" as rankerArtifact
+artifact "CPSS checkpoint and VOI bins" as cpssArtifact
+cloud "Celestrak / TLE feed" as celestrak
+cloud "Open-Meteo / NOAA feeds" as weatherFeeds
+
+nextPages --> apiClient
+nextPages --> liveHook
+nextPages --> cpssHook
+apiClient --> fastApi : HTTPS JSON
+liveHook --> streamRouter : SSE /live-orbit/stream
+cpssHook --> cpssRouter : SSE /api/cpss/stream
+apiClient --> inferenceHistory
+
+fastApi --> legacyRouter
+fastApi --> streamRouter
+fastApi --> inferenceRouter
+fastApi --> cpssRouter
+
+legacyRouter --> legacyService
+streamRouter --> legacyService
+inferenceRouter --> sqlite
+cpssRouter --> cpssRuntime
+cpssRouter --> schedulingRun
+
+legacyService --> tleStore
+legacyService --> linkBudget
+legacyService --> ranker
+linkBudget --> physics
+ranker --> rankerArtifact
+weather --> sqlite
+weather ..> weatherFeeds
+tleStore --> sqlite
+tleStore ..> celestrak
+profileStore --> sqlite
+profileStore --> tleStore
+cpssRuntime --> cpssArtifact
+cpssRuntime --> environment
+schedulingRun --> cpssRuntime
+schedulingRun --> environment
+
+@enduml

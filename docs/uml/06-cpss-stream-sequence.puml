@@ -1,0 +1,44 @@
+@startuml
+title CPSS fleet scheduling stream
+
+actor Operator
+participant "useCpssStream hook" as Hook
+participant "FastAPI CPSS router" as Router
+participant ProfileStore
+participant CpssRuntime
+participant SchedulingRun
+participant FleetSchedulingEnvironment as Environment
+participant "CPSS actor checkpoint" as Checkpoint
+
+Operator -> Hook : start stream
+Hook -> Router : GET /api/cpss/stream
+Router -> ProfileStore : resolve profile and fleet
+ProfileStore --> Router : profile with satellites and stations
+Router --> Hook : phase loading
+Router -> CpssRuntime : ensure_loaded()
+CpssRuntime -> Checkpoint : load schema, grid, and policy weights
+Checkpoint --> CpssRuntime : validated actor
+CpssRuntime --> Router : runtime ready
+Router --> Hook : phase propagating
+Router -> SchedulingRun : construct profile run
+SchedulingRun -> CpssRuntime : build_environment()
+CpssRuntime -> Environment : create fleet environment
+Environment --> SchedulingRun : initialized state
+Router --> Hook : event started with profile and steps
+
+loop until max steps
+  Router -> SchedulingRun : step()
+  SchedulingRun -> CpssRuntime : decide(environment)
+  CpssRuntime --> SchedulingRun : semantic, channel, coordination gates
+  SchedulingRun -> Environment : step(sense, transmit)
+  Environment --> SchedulingRun : outcomes and updated state
+  SchedulingRun --> Router : frame with links, demand, totals
+  Router --> Hook : event frame
+end
+
+Router -> SchedulingRun : report()
+SchedulingRun --> Router : fleet totals and satellite tallies
+Router --> Hook : event report
+Hook --> Operator : render complete CPSS run
+
+@enduml

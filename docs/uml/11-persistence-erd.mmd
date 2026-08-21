@@ -1,0 +1,58 @@
+erDiagram
+    SATELLITES ||--o{ TLE_SNAPSHOTS : has
+    PROFILES ||--o{ PROFILE_SATELLITES : attaches
+    SATELLITES ||--o{ PROFILE_SATELLITES : assigned
+    PROFILES ||--o{ PROFILE_STATIONS : contains
+    INFERENCE_HISTORY ||..o{ INFERENCE_EVENTS : groups
+
+    SATELLITES {
+        int norad_id PK
+        string name UK
+        string rf_config_json
+    }
+    TLE_SNAPSHOTS {
+        int id PK
+        int norad_id FK
+        string line1
+        string line2
+        datetime epoch
+        datetime fetched_at
+    }
+    PROFILES {
+        string id PK
+        string name
+        string operator
+        string station_name
+        float station_lat
+        float station_lon
+        float station_elevation_m
+        datetime created_at
+    }
+    PROFILE_SATELLITES {
+        string profile_id PK, FK
+        int norad_id PK, FK
+        int slot
+        string role
+        string instrument
+    }
+    PROFILE_STATIONS {
+        string profile_id PK, FK
+        int slot PK
+        string name
+        float lat
+        float lon
+        float elevation_m
+    }
+    INFERENCE_HISTORY {
+        string id PK
+        datetime run_at
+        string satellite
+        json payload_json
+    }
+    INFERENCE_EVENTS {
+        string id PK
+        string run_id
+        string record_id
+        datetime at
+        json payload_json
+    }

@@ -1,0 +1,34 @@
+sequenceDiagram
+    title CPSS scheduling stream
+    participant Operator
+    participant NextApp
+    participant FastAPI
+    participant ProfileStore
+    participant CpssRuntime
+    participant SchedulingRun
+    participant Environment
+
+    Operator->>NextApp: Start CPSS stream
+    NextApp->>FastAPI: GET /api/cpss/stream
+    FastAPI->>ProfileStore: Resolve profile and fleet
+    ProfileStore-->>FastAPI: Profile and stations
+    FastAPI-->>NextApp: phase loading
+    FastAPI->>CpssRuntime: ensure_loaded
+    CpssRuntime-->>FastAPI: Policy ready
+    FastAPI-->>NextApp: phase propagating
+    FastAPI->>SchedulingRun: Construct run
+    SchedulingRun->>CpssRuntime: build_environment
+    CpssRuntime->>Environment: Initialize fleet state
+    Environment-->>SchedulingRun: Environment ready
+    FastAPI-->>NextApp: started event
+    loop Each step
+        FastAPI->>SchedulingRun: step
+        SchedulingRun->>CpssRuntime: decide
+        CpssRuntime-->>SchedulingRun: Gate decisions
+        SchedulingRun->>Environment: step
+        Environment-->>SchedulingRun: Outcomes
+        SchedulingRun-->>FastAPI: Frame and totals
+        FastAPI-->>NextApp: frame event
+    end
+    FastAPI-->>NextApp: report event
+    NextApp-->>Operator: Render report

@@ -1,0 +1,45 @@
+@startuml
+title Live orbit SSE and reconnect sequence
+
+actor Browser
+participant "useLiveOrbit hook" as Hook
+participant "EventSource" as EventSource
+participant "fetchLiveOrbit fallback" as ClientFallback
+participant "FastAPI stream router" as Router
+participant "legacy.live_orbit" as Service
+participant TLEStore
+participant "LinkBudget service" as Budget
+
+Browser -> Hook : enable live tracker
+Hook -> EventSource : open /live-orbit/stream
+EventSource -> Router : GET SSE with config
+Router --> EventSource : retry policy
+
+loop every five seconds
+  Router -> Service : live_orbit(services, config)
+  Service -> TLEStore : propagate current and trajectory
+  TLEStore --> Service : position and range
+  Service -> Budget : compute SNR and rain attenuation
+  Budget --> Service : link budget
+  Service --> Router : orbit payload
+  Router --> EventSource : event orbit with sequence
+  EventSource --> Hook : parse and validate envelope
+  Hook --> Browser : update position and status
+end
+
+alt orbit calculation fails
+  Router --> EventSource : event orbit-error
+  EventSource --> Hook : report stale or offline state
+else connection fails
+  EventSource --> Hook : onerror
+  Hook -> EventSource : close and exponential reconnect
+  Hook -> ClientFallback : after three attempts
+  ClientFallback -> Router : POST /live-orbit
+  Router --> ClientFallback : one-shot orbit JSON
+  ClientFallback --> Hook : update while reconnecting
+end
+
+Browser -> Hook : leave tracker page
+Hook -> EventSource : close and cancel timers
+
+@enduml

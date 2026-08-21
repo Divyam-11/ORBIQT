@@ -1,0 +1,30 @@
+@startuml
+title Historical dataset and pairwise ranker training activity
+
+start
+:Load backend/config/dataset.yaml;
+:Validate station, satellite, RF, date, and seed settings;
+:Fetch or load cached TLE snapshots;
+:Fetch or load weather and space-weather series;
+:Propagate visible satellite passes;
+:Compute canonical FSPL, atmospheric loss, SNR, and capacity;
+:Attach provenance and controlled noise;
+:Build pass-local relevance labels;
+:Write dataset CSV and manifest;
+
+if (Rows and groups valid?) then (yes)
+  :Sort by pass and timestamp;
+  :Split complete pass groups chronologically;
+  :Build seven-feature matrices;
+  :Fit XGBRanker with pairwise objective;
+  :Predict held-out passes;
+  :Compute NDCG and target-stratified metrics;
+  :Save model artifact and metadata;
+  :Write evaluation report;
+else (no)
+  :Report missing, invalid, or undersized data;
+  stop
+endif
+
+stop
+@enduml

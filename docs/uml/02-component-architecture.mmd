@@ -1,0 +1,40 @@
+flowchart LR
+    subgraph client ["Client"]
+        web["Next.js pages and hooks"]
+    end
+    subgraph gateway ["API"]
+        fastApi["FastAPI application"]
+    end
+    subgraph service ["Services"]
+        passEngine["Pass simulation and link budget"]
+        ranker["Pairwise ranker"]
+        tleStore["TLE store"]
+        weather["Weather service"]
+        inferenceService["Inference history"]
+        cpssService["CPSS API service"]
+        cpssRuntime["CPSS runtime"]
+    end
+    subgraph datastore ["Persistence"]
+        sqlite[("SQLite")]
+        rankerArtifact["Ranker artifact"]
+        cpssArtifact["CPSS checkpoint and bins"]
+    end
+    subgraph external ["Providers"]
+        tleFeed["Celestrak TLE"]
+        weatherFeed["Open-Meteo and NOAA"]
+    end
+    web -->|"HTTPS and SSE"| fastApi
+    fastApi -->|"Legacy and stream routes"| passEngine
+    fastApi -->|"Inference routes"| inferenceService
+    fastApi -->|"CPSS routes"| cpssService
+    passEngine -->|"Ranks candidates"| ranker
+    passEngine -->|"Reads orbit data"| tleStore
+    passEngine -->|"Optional snapshots"| weather
+    ranker -->|"Loads"| rankerArtifact
+    tleStore -->|"Reads and writes"| sqlite
+    inferenceService -->|"Reads and writes"| sqlite
+    weather -->|"Reads and writes"| sqlite
+    cpssService -->|"Runs policy"| cpssRuntime
+    cpssRuntime -->|"Loads"| cpssArtifact
+    tleStore -.->|"TLE data"| tleFeed
+    weather -.->|"Weather data"| weatherFeed

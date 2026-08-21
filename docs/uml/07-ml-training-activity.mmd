@@ -1,0 +1,20 @@
+flowchart LR
+    config[/dataset.yaml/]
+    sources["TLE, weather, and space weather"]
+    generate["Generate visible pass rows"]
+    physics["Compute canonical physics"]
+    labels["Attach provenance, noise, and pass labels"]
+    dataset[(Dataset CSV and manifest)]
+    split["Chronological pass split"]
+    train["Fit XGBRanker pairwise"]
+    evaluate["Evaluate NDCG and baselines"]
+    artifact[/Model and metadata/]
+    config -->|"Configures"| sources
+    sources -->|"Feeds"| generate
+    generate -->|"Samples"| physics
+    physics -->|"Produces"| labels
+    labels -->|"Writes"| dataset
+    dataset -->|"Reads"| split
+    split -->|"Builds groups"| train
+    train -->|"Predicts"| evaluate
+    evaluate -->|"Publishes"| artifact

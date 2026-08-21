@@ -1,0 +1,40 @@
+@startuml
+title POST /simulate-pass sequence
+
+actor Browser
+participant "Next.js usePassAnalysis" as UI
+participant "API client" as Client
+participant "FastAPI legacy router" as Router
+participant "legacy.simulate_pass" as Service
+participant TLEStore
+participant "LinkBudget service" as Budget
+participant PairwiseRanker
+participant "Model artifact" as Artifact
+
+Browser -> UI : Run pass analysis
+UI -> Client : simulatePass(config)
+Client -> Router : POST /simulate-pass
+Router -> Service : simulate_pass(services, config)
+Service -> TLEStore : resolve satellite and next pass
+TLEStore --> Service : orbital elements and pass window
+Service -> Service : sample pass timestamps
+Service -> Budget : calculate physics link budget
+Budget --> Service : SNR, CN0, capacity, MODCOD
+
+alt ranker artifact loaded and valid
+  Service -> PairwiseRanker : predict(seven features)
+  PairwiseRanker -> Artifact : score feature matrix
+  Artifact --> PairwiseRanker : rank scores
+  PairwiseRanker --> Service : pairwise scores
+else artifact unavailable or invalid
+  Service --> Service : use physics capacity fallback
+end
+
+Service -> Budget : select payload windows
+Budget --> Service : best windows and capacity estimate
+Service --> Router : response with receipts and provenance
+Router --> Client : 200 JSON
+Client --> UI : validate with Zod schema
+UI --> Browser : render ranked pass and explanation
+
+@enduml

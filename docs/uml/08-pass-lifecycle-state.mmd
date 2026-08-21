@@ -1,0 +1,14 @@
+stateDiagram-v2
+    direction LR
+    [*] --> Idle
+    Idle --> Resolving: request accepted
+    Resolving --> FindingPass: satellite found
+    Resolving --> Failed: unknown satellite
+    FindingPass --> Sampling: pass found
+    FindingPass --> Failed: no pass
+    Sampling --> Physics: rows created
+    Physics --> Ranking: physics complete
+    Ranking --> Windows: ranker or fallback
+    Windows --> Ready: response built
+    Ready --> [*]
+    Failed --> [*]

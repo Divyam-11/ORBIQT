@@ -1,0 +1,88 @@
+@startuml
+title OrbiQT SQLite persistence model
+
+hide methods
+hide stereotypes
+skinparam linetype ortho
+
+entity satellites {
+  * norad_id : INTEGER <<PK>>
+  --
+  name : TEXT <<UK>>
+  rf_config_json : TEXT
+}
+
+entity tle_snapshots {
+  * id : INTEGER <<PK>>
+  --
+  norad_id : INTEGER
+  line1 : TEXT
+  line2 : TEXT
+  epoch : TEXT
+  fetched_at : TEXT
+}
+
+entity inference_history {
+  * id : TEXT <<PK>>
+  --
+  run_at : TEXT
+  satellite : TEXT
+  payload_json : TEXT
+}
+
+entity inference_events {
+  * id : TEXT <<PK>>
+  --
+  run_id : TEXT
+  record_id : TEXT
+  at : TEXT
+  payload_json : TEXT
+}
+
+entity weather_snapshots {
+  * id : INTEGER <<PK>>
+  --
+  station_id : TEXT
+  issue_time : TEXT
+  valid_time : TEXT <<UK with station>>
+  features_json : TEXT
+}
+
+entity profiles {
+  * id : TEXT <<PK>>
+  --
+  name : TEXT
+  operator : TEXT
+  station_name : TEXT
+  station_lat : REAL
+  station_lon : REAL
+  station_elevation_m : REAL
+  created_at : TEXT
+}
+
+entity profile_satellites {
+  * profile_id : TEXT <<PK, FK>>
+  * norad_id : INTEGER <<PK, FK>>
+  --
+  slot : INTEGER
+  role : TEXT
+  instrument : TEXT
+}
+
+entity profile_stations {
+  * profile_id : TEXT <<PK, FK>>
+  * slot : INTEGER <<PK>>
+  --
+  name : TEXT
+  lat : REAL
+  lon : REAL
+  elevation_m : REAL
+}
+
+satellites ||--o{ tle_snapshots : has snapshots
+profiles ||--o{ profile_satellites : attaches
+satellites ||--o{ profile_satellites : assigned to
+profiles ||--o{ profile_stations : contains
+inference_history ||..o{ inference_events : logical run_id
+
+@enduml

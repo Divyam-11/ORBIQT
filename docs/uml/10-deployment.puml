@@ -1,0 +1,44 @@
+@startuml
+title OrbiQT Sat-XAI deployment view
+
+skinparam shadowing false
+skinparam componentStyle rectangle
+
+node "Operator workstation" as workstation {
+  node "Browser" as browser {
+    artifact "Next.js bundle" as nextBundle
+    component "Tracker, simulator, analytics, CPSS pages" as pages
+  }
+}
+
+node "Frontend process :3000" as frontendHost {
+  component "Next.js server" as nextServer
+}
+
+node "Backend process :8000" as backendHost {
+  component "Uvicorn / FastAPI" as uvicorn
+  artifact "sat_xai_ranker.json" as rankerModel
+  artifact "sat_xai_ranker.metadata.json" as rankerMeta
+  artifact "CPSS checkpoint .pt" as cpssCheckpoint
+  artifact "EuroSAT VOI bins" as voiBins
+}
+
+database "SQLite runtime database" as sqlite
+cloud "Celestrak" as tleProvider
+cloud "Open-Meteo" as weatherProvider
+cloud "NOAA space weather" as spaceProvider
+
+browser --> frontendHost : HTTP :3000
+nextBundle --> pages
+pages --> nextServer
+nextServer --> uvicorn : JSON and SSE :8000
+uvicorn --> sqlite
+uvicorn --> rankerModel
+uvicorn --> rankerMeta
+uvicorn --> cpssCheckpoint
+uvicorn --> voiBins
+uvicorn ..> tleProvider : TLE refresh
+uvicorn ..> weatherProvider : weather snapshots
+uvicorn ..> spaceProvider : historical RF context
+
+@enduml

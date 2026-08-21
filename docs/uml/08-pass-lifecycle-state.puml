@@ -1,0 +1,18 @@
+@startuml
+title Pass simulation lifecycle
+
+[*] --> Idle
+Idle --> ResolvingSatellite : request accepted
+ResolvingSatellite --> FindingPass : satellite exists
+ResolvingSatellite --> Failed : unknown satellite
+FindingPass --> SamplingPass : pass found
+FindingPass --> Failed : no pass in horizon
+SamplingPass --> ComputingPhysics : samples created
+ComputingPhysics --> Ranking : physics rows complete
+Ranking --> BuildingWindows : rank scores available
+Ranking --> BuildingWindows : physics fallback
+BuildingWindows --> Ready : response assembled
+Ready --> [*]
+Failed --> [*]
+
+@enduml

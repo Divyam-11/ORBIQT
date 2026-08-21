@@ -1,0 +1,27 @@
+sequenceDiagram
+    title Pass simulation and ranking
+    participant Browser
+    participant NextApp
+    participant FastAPI
+    participant PassService
+    participant TLEStore
+    participant LinkBudget
+    participant PairwiseRanker
+    participant ModelArtifact
+
+    Browser->>NextApp: Run pass analysis
+    NextApp->>FastAPI: POST /simulate-pass
+    FastAPI->>PassService: simulate_pass
+    PassService->>TLEStore: Resolve satellite and next pass
+    TLEStore-->>PassService: Elements and pass window
+    PassService->>LinkBudget: Compute physics rows
+    LinkBudget-->>PassService: SNR, capacity, MODCOD
+    PassService->>PairwiseRanker: Predict seven features
+    PairwiseRanker->>ModelArtifact: Score feature matrix
+    ModelArtifact-->>PairwiseRanker: Rank scores
+    PairwiseRanker-->>PassService: Candidate ordering
+    PassService->>LinkBudget: Build payload windows
+    LinkBudget-->>PassService: Capacity estimate
+    PassService-->>FastAPI: JSON with receipts
+    FastAPI-->>NextApp: 200 response
+    NextApp-->>Browser: Render ranking and explanation

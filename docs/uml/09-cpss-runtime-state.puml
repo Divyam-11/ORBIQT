@@ -1,0 +1,18 @@
+@startuml
+title CPSS runtime and stream state
+
+[*] --> Idle
+Idle --> Loading : status warmup rollout stream
+Loading --> Ready : checkpoint and grid loaded
+Loading --> Error : load failure
+Error --> Loading : retry request
+Ready --> Ready : status or profile query
+Ready --> Streaming : rollout or SSE stream
+Streaming --> Streaming : emit frame
+Streaming --> Complete : max steps reached
+Streaming --> Error : step failure
+Streaming --> Complete : client disconnect
+Complete --> Ready : next request
+Complete --> [*] : process shutdown
+
+@enduml

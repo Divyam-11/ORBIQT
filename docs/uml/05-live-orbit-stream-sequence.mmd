@@ -1,0 +1,22 @@
+sequenceDiagram
+    title Live orbit SSE
+    participant Browser
+    participant NextApp
+    participant FastAPI
+    participant LegacyService
+    participant TLEStore
+    participant LinkBudget
+
+    Browser->>NextApp: Enable live tracker
+    NextApp->>FastAPI: GET /live-orbit/stream
+    FastAPI-->>NextApp: Retry policy
+    FastAPI->>LegacyService: live_orbit
+    LegacyService->>TLEStore: Propagate current position
+    TLEStore-->>LegacyService: Position and range
+    LegacyService->>LinkBudget: Compute SNR and attenuation
+    LinkBudget-->>LegacyService: Link budget
+    LegacyService-->>FastAPI: Orbit payload
+    FastAPI-->>NextApp: orbit event with sequence
+    NextApp-->>Browser: Update position
+    NextApp->>FastAPI: POST /live-orbit after reconnect limit
+    FastAPI-->>NextApp: Fallback orbit JSON

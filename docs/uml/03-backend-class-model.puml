@@ -1,0 +1,137 @@
+@startuml
+title OrbiQT backend and CPSS class model
+
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+
+package "Configuration and composition" {
+  class Settings
+  class LinkBudgetConfig
+  class AppServices {
+    settings
+    db
+    tle_store
+    weather
+    ranker
+    profiles
+  }
+}
+
+package "Persistence and ingestion" {
+  class Database
+  class TLEStore {
+    +load_builtin()
+    +get(name)
+    +snapshot(name)
+    +metadata(name)
+    +refresh_from_celestrak()
+  }
+  class TLESnapshot {
+    name
+    norad_id
+    epoch
+    fetched_at
+    age_hours()
+  }
+  class WeatherService {
+    +snapshot_for(station, valid_time)
+    +refresh(station, start, hours)
+  }
+}
+
+package "Profiles and link budget" {
+  class ProfileStore
+  class Profile {
+    id
+    name
+    ground_segment()
+    as_dict()
+  }
+  class ProfileStation
+  class FleetSatellite
+  class PairwiseRanker {
+    +load(model_path)
+    +predict(frame)
+    +contributions(frame)
+    +info()
+  }
+  class PhysicsParameters
+  class LinkBudgetResult {
+    fspl_db
+    atmospheric_loss_db
+    snr_db
+    cn0_dbhz
+    bitrate_bps
+    modcod
+  }
+}
+
+package "CPSS scheduling" {
+  class CpssRuntime {
+    +ensure_loaded()
+    +build_environment()
+    +decide(environment)
+    +describe()
+  }
+  class RuntimeStatus
+  class SchedulingRun {
+    +step()
+    +frames()
+    +totals()
+    +report()
+  }
+  class FleetSchedulingEnvironment {
+    +reset()
+    +step(sense, transmit)
+    +observations()
+    +links()
+    +describe()
+  }
+  class GroundStation
+  class SatelliteState
+  class PowerModel
+  class SatelliteTally
+  class GateTrace
+}
+
+Settings --> LinkBudgetConfig : defaults
+Settings --> AppServices : builds
+AppServices *-- Database
+AppServices *-- TLEStore
+AppServices *-- WeatherService
+AppServices o-- PairwiseRanker
+AppServices *-- ProfileStore
+
+TLEStore *-- TLESnapshot
+ProfileStore --> Database
+ProfileStore --> TLEStore
+ProfileStore *-- Profile
+Profile *-- ProfileStation
+Profile *-- FleetSatellite
+FleetSatellite --> TLESnapshot : resolves elements
+WeatherService --> Database
+
+PairwiseRanker --> LinkBudgetConfig : feature contract context
+LinkBudgetResult --> PhysicsParameters
+LinkBudgetResult --> LinkBudgetConfig
+
+CpssRuntime *-- RuntimeStatus
+CpssRuntime --> FleetSchedulingEnvironment : builds
+SchedulingRun --> CpssRuntime
+SchedulingRun --> Profile
+SchedulingRun --> TLEStore
+SchedulingRun *-- FleetSchedulingEnvironment
+FleetSchedulingEnvironment *-- GroundStation
+FleetSchedulingEnvironment *-- SatelliteState
+FleetSchedulingEnvironment *-- PowerModel
+SchedulingRun *-- SatelliteTally
+SchedulingRun *-- GateTrace
+
+note right of PairwiseRanker
+The model ranks candidate timestamps
+within a pass. Physics remains the
+capacity and fallback authority.
+end note
+
+@enduml

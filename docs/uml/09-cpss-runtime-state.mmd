@@ -1,0 +1,15 @@
+stateDiagram-v2
+    direction LR
+    [*] --> Idle
+    Idle --> Loading: status warmup stream
+    Loading --> Ready: policy loaded
+    Loading --> Error: load failure
+    Error --> Loading: retry
+    Ready --> Ready: status or profile
+    Ready --> Streaming: rollout or stream
+    Streaming --> Streaming: emit frame
+    Streaming --> Complete: steps exhausted
+    Streaming --> Error: step failure
+    Streaming --> Complete: disconnect
+    Complete --> Ready: next request
+    Complete --> [*]: shutdown

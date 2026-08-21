@@ -1,0 +1,50 @@
+@startuml
+title OrbiQT package dependencies
+
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+
+package "frontend/src/app" as frontendPages
+package "frontend/src/components" as frontendComponents
+package "frontend/src/hooks" as frontendHooks
+package "frontend/src/lib/api" as frontendApi
+package "frontend/src/lib/inference" as frontendInference
+
+package "backend/app/api" as api
+package "backend/app/services" as services
+package "backend/app/services/cpss" as cpss
+package "backend/app/ingest" as ingest
+package "backend/app/domain" as domain
+package "backend/app" as backendCore
+package "backend/data_pipeline.py" as pipeline
+package "backend/train_xgboost.py" as trainer
+artifact "Ranker model and metadata" as modelArtifact
+artifact "CPSS checkpoint and bins" as cpssArtifact
+database "SQLite" as database
+
+frontendPages --> frontendComponents
+frontendPages --> frontendHooks
+frontendComponents --> frontendHooks
+frontendHooks --> frontendApi
+frontendHooks --> frontendInference
+frontendApi --> api : HTTP and SSE
+frontendInference --> frontendApi
+
+api --> services
+api --> domain
+services --> backendCore
+services --> ingest
+services --> cpss
+services --> database
+ingest --> database
+cpss --> ingest
+cpss --> cpssArtifact
+services --> modelArtifact
+pipeline --> backendCore : canonical physics
+pipeline --> ingest : TLE data
+trainer --> pipeline : dataset contract
+trainer --> modelArtifact : writes artifact
+trainer --> services : FEATURES contract
+
+@enduml
