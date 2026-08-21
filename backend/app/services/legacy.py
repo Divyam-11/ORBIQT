@@ -198,7 +198,26 @@ def simulate_pass(services: AppServices, config: LinkBudgetConfig) -> dict[str, 
             base, contributions = _fallback_contributions(top)
     else:
         base, contributions = _fallback_contributions(top)
+
     pass_id = f"LIVE_{config.satellite_name}_{dataframe.iloc[0]['timestamp']}"
+    ranked = dataframe.sort_values(["rank_score", "minute_offset"], ascending=[False, True])
+    runner_up = None
+    if len(ranked) > 1:
+        next_best = ranked.iloc[1]
+        runner_up = {
+            "minute_offset": int(next_best["minute_offset"]),
+            "rank_score": float(next_best["rank_score"]),
+        }
+    narrative = services.gemini.explain_rank_decision(
+        satellite_name=config.satellite_name,
+        pass_id=pass_id,
+        minute_offset=int(top["minute_offset"]),
+        timestamp=str(top["timestamp"]),
+        rank_score=float(top["rank_score"]),
+        base_value=float(base),
+        contributions=contributions,
+        runner_up=runner_up,
+    )
     return {
         "pass_id": pass_id,
         "latency_ms": round((time.perf_counter() - started) * 1000.0, 2),
@@ -212,6 +231,7 @@ def simulate_pass(services: AppServices, config: LinkBudgetConfig) -> dict[str, 
         "shap_receipt": {
             "base_value": round(float(base), 6),
             "additive_contributions": contributions,
+            **narrative.as_receipt_fields(),
         },
         "capacity_estimate": {
             "p10_mb": round(total_capacity * 0.78 / 1e6, 3),

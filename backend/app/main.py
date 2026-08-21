@@ -2,11 +2,23 @@
 
 from __future__ import annotations
 
+import os
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+
+# On Windows, importing NumPy/XGBoost before Torch can load a conflicting
+# OpenMP runtime and make Torch's c10.dll fail during CPSS warm-up. Preload
+# Torch while this module is still being assembled so the scientific stack
+# cannot take that slot first. Keep the rest of the API available when the
+# optional CPSS packages are absent or cannot be loaded.
+if os.name == "nt":
+    try:
+        import torch as _torch_preloaded  # noqa: F401
+    except (ImportError, OSError):
+        pass
 
 from .api import cpss, inference, legacy, stream
 from .config import Settings

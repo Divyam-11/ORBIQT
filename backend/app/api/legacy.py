@@ -120,10 +120,29 @@ def explain(payload: ExplainRequest, request: Request) -> dict[str, Any]:
 
 @router.post("/api/explain-narrative")
 def explain_narrative(payload: ExplainRequest, request: Request) -> dict[str, Any]:
-    del request
+    services = services_from(request)
     facts = payload.facts
     rendered = _render_facts(facts)
-    return {"text": rendered, "source": "deterministic_template", "facts": facts}
+    if not payload.additive_contributions:
+        return {"text": rendered, "source": "deterministic_template", "status": "skipped", "facts": facts}
+
+    narrative = services.gemini.explain_rank_decision(
+        satellite_name=payload.satellite_name,
+        pass_id=payload.pass_id,
+        minute_offset=payload.minute_offset,
+        timestamp=payload.timestamp,
+        rank_score=payload.rank_score,
+        base_value=payload.base_value or 0.0,
+        contributions=payload.additive_contributions,
+        runner_up=payload.runner_up,
+    )
+    return {
+        "text": narrative.text or rendered,
+        "source": narrative.provider or "deterministic_template",
+        "status": narrative.status,
+        "error": narrative.error,
+        "facts": facts,
+    }
 
 
 @router.get("/model-info")

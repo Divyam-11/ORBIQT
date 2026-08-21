@@ -91,6 +91,9 @@ export type ShapReceipt = {
   base_value: number;
   additive_contributions: ShapContribution[];
   llm_explanation?: string;
+  llm_status?: "received" | "failed" | "skipped";
+  llm_provider?: string;
+  llm_error?: string;
 };
 
 export type SimulatePassResponse = {

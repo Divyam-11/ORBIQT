@@ -136,6 +136,7 @@ function appendEvents(events: InferenceEvent[]) {
 }
 
 function explanationStatus(receipt: ShapReceipt): LlmExplanationStatus {
+  if (receipt.llm_status) return receipt.llm_status;
   if (!receipt.llm_explanation) return "skipped";
   return receipt.llm_explanation.startsWith("Explanation generation failed:") ? "failed" : "received";
 }

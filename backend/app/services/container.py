@@ -10,6 +10,7 @@ from ..ingest.tle import TLEStore
 from .weather import WeatherService
 from .ranker import PairwiseRanker
 from .profiles import ProfileStore
+from .gemini import GeminiNarrativeService
 
 
 @dataclass
@@ -20,6 +21,7 @@ class AppServices:
     weather: WeatherService
     ranker: PairwiseRanker | None
     profiles: ProfileStore
+    gemini: GeminiNarrativeService
     ranker_error: str | None = None
     fleet_seed_error: str | None = None
 
@@ -36,6 +38,7 @@ def build_services(settings: Settings) -> AppServices:
         ranker_error = str(error)
 
     profiles = ProfileStore(db, tle_store)
+    gemini = GeminiNarrativeService(settings)
     fleet_seed_error: str | None = None
     try:
         if profiles.seed_from_file(settings.cpss_fleet_seed_path) is None:
@@ -50,6 +53,7 @@ def build_services(settings: Settings) -> AppServices:
         weather=weather,
         ranker=ranker,
         profiles=profiles,
+        gemini=gemini,
         ranker_error=ranker_error,
         fleet_seed_error=fleet_seed_error,
     )

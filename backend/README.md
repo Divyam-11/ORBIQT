@@ -18,6 +18,22 @@ Set `ORBIQT_LIVE_WEATHER=true` only when the optional Open-Meteo snapshot
 service should use live forecast data; the pass ranker remains deterministic
 with nominal weather defaults unless the serving path is changed explicitly.
 
+## Optional Gemini narrative
+
+The Analytics page can add a short Gemini explanation beside the numeric SHAP
+receipt. Configure the server-side key in `backend/.env` or the process
+environment, then restart the backend:
+
+```text
+GEMINI_API_KEY=your-key-here
+GEMINI_MODEL=gemini-2.5-flash
+GEMINI_TIMEOUT_S=30
+```
+
+The API keeps the SHAP receipt as the source of truth. If the key is missing
+or the provider is unavailable, the response reports the LLM status and the
+Analytics page keeps the deterministic explanation and feature contributions.
+
 ## Model and dataset
 
 The training dataset is

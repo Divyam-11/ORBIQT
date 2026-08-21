@@ -104,6 +104,9 @@ export const ShapReceiptSchema = z.object({
   base_value: finiteNumber,
   additive_contributions: z.array(ShapContributionSchema),
   llm_explanation: z.string().optional(),
+  llm_status: z.enum(["received", "failed", "skipped"]).optional(),
+  llm_provider: z.string().optional(),
+  llm_error: z.string().optional(),
 }).passthrough();
 
 export const SimulatePassResponseSchema = z.object({

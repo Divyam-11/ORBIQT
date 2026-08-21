@@ -9,6 +9,14 @@ from pydantic import BaseModel, Field, field_validator
 
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
+
+try:
+    from dotenv import load_dotenv
+
+    load_dotenv(BACKEND_DIR / ".env", override=False)
+except ImportError:  # pragma: no cover - dependency is declared in requirements.txt
+    pass
+
 DEFAULT_DATABASE_PATH = BACKEND_DIR / "data" / "orbiqt.db"
 DEFAULT_DATASET_PATH = BACKEND_DIR / "data" / "datasets" / "historical_multi_target_v1" / "historical_training_data.csv"
 DEFAULT_RANKER_PATH = BACKEND_DIR / "sat_xai_ranker.json"
@@ -56,6 +64,11 @@ class Settings(BaseModel):
     nominal_k_index: float = Field(default=2.0, ge=0.0, le=9.0)
     live_weather_enabled: bool = False
     cors_origins: list[str] = Field(default_factory=lambda: ["*"])
+    # Optional server-side Gemini narrative for the SHAP decision receipt.
+    # Never expose this value through a frontend/public environment variable.
+    gemini_api_key: str | None = Field(default=None, repr=False)
+    gemini_model: str = Field(default="gemini-2.5-flash", min_length=1, max_length=128)
+    gemini_timeout_s: float = Field(default=30.0, ge=5.0, le=120.0)
 
     # ── CPSS scheduling policy runtime ────────────────────────────────────
     # Defaults reproduce the corrected operating point (schema 2, lambda=13):
@@ -143,6 +156,9 @@ class Settings(BaseModel):
             "ORBIQT_CPSS_FLEET_SEED_PATH": "cpss_fleet_seed_path",
             "ORBIQT_CPSS_PROFILE_ID": "cpss_profile_id",
             "ORBIQT_CPSS_DEVICE": "cpss_device",
+            "GEMINI_API_KEY": "gemini_api_key",
+            "GEMINI_MODEL": "gemini_model",
+            "ORBIQT_GEMINI_MODEL": "gemini_model",
         }
         numeric_env_map = {
             "ORBIQT_CPSS_STEP_SECONDS": ("cpss_step_seconds", float),
@@ -164,6 +180,7 @@ class Settings(BaseModel):
             "ORBIQT_CPSS_DEMAND_DEADLINE_MIN_STEPS": ("cpss_demand_deadline_min_steps", int),
             "ORBIQT_CPSS_DEMAND_DEADLINE_MAX_STEPS": ("cpss_demand_deadline_max_steps", int),
             "ORBIQT_CPSS_SEED": ("cpss_seed", int),
+            "GEMINI_TIMEOUT_S": ("gemini_timeout_s", float),
         }
         for env_name, field_name in env_map.items():
             raw = os.getenv(env_name)
