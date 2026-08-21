@@ -1,0 +1,863 @@
+\documentclass[11pt]{article}
+
+\usepackage[a4paper,margin=1in,headheight=15pt]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{float}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{listings}
+
+\definecolor{navy}{HTML}{15324B}
+\definecolor{blue}{HTML}{1C6E8C}
+\definecolor{lightblue}{HTML}{EAF3F7}
+\definecolor{lightgray}{HTML}{F4F6F7}
+\definecolor{darkgray}{HTML}{4C5963}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=navy,
+  urlcolor=blue,
+  citecolor=navy,
+  pdftitle={OrbiQT Physics Reference},
+  pdfauthor={OrbiQT Engineering},
+  pdfsubject={Canonical link-budget physics for satellite pass ranking}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\textcolor{darkgray}{OrbiQT Physics Reference}}
+\rhead{\textcolor{darkgray}{Engineering contract}}
+\cfoot{\thepage}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlist{itemsep=2pt,topsep=3pt}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{lightgray},
+  frame=single,
+  rulecolor=\color{lightblue},
+  columns=fullflexible,
+  keepspaces=true,
+  breaklines=true,
+  showstringspaces=false
+}
+
+\newcommand{\dB}{\ensuremath{\mathrm{dB}}}
+\newcommand{\dBW}{\ensuremath{\mathrm{dBW}}}
+\newcommand{\dBK}{\ensuremath{\mathrm{dB/K}}}
+\newcommand{\dBHz}{\ensuremath{\mathrm{dBHz}}}
+\newcommand{\GHz}{\ensuremath{\mathrm{GHz}}}
+\newcommand{\MHz}{\ensuremath{\mathrm{MHz}}}
+\newcommand{\km}{\ensuremath{\mathrm{km}}}
+\newcommand{\mmh}{\ensuremath{\mathrm{mm/h}}}
+\newcommand{\snr}{\mathrm{SNR}}
+\newcommand{\fspl}{\mathrm{FSPL}}
+\newcommand{\cnzero}{C/N_0}
+
+\title{\color{navy}\Huge OrbiQT Physics Reference\\[4pt]
+\Large Canonical link-budget, propagation, capacity, and dataset equations}
+\author{OrbiQT Engineering}
+\date{21 August 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{center}
+\colorbox{lightblue}{\parbox{0.92\textwidth}{
+\textbf{Purpose.} This document is the final physics contract for the OrbiQT
+Sat-XAI engine. It states the equations, units, ordering, numerical guards,
+dataset label construction, serving defaults, and known limitations. The
+implementation of the shared deterministic equations lives in
+\texttt{backend/app/physics.py}; dataset generation and serving delegate to
+that implementation.
+}}
+\end{center}
+
+\tableofcontents
+\newpage
+
+\section{Scope and canonical implementation}
+
+OrbiQT scores the minutes of a satellite pass over a ground station. The
+physics path produces a deterministic link-budget estimate and a throughput
+estimate. The offline dataset adds controlled noise to that deterministic
+estimate to create an observed training label. The pairwise ranker then orders
+minutes within one pass.
+
+The canonical dependency direction is:
+
+\begin{lstlisting}
+backend/app/physics.py
+        ^
+        | delegates
+backend/data_pipeline.py     backend/app/services/linkbudget.py
+        ^                                  ^
+        |                                  |
+offline dataset generation        live pass serving
+\end{lstlisting}
+
+The most important invariant is that an equation must not be copied into a
+second caller. If a formula changes, update the canonical implementation,
+extend the identity tests, regenerate the dataset if appropriate, and retrain
+the artifact.
+
+\subsection{What this document covers}
+
+\begin{itemize}
+\item satellite and ground-station geometry used by the pass simulator;
+\item free-space path loss, rain attenuation, gaseous attenuation, total loss,
+      carrier-to-noise ratio, carrier-to-noise density, and capacity;
+\item MODCOD selection and payload-window scoring;
+\item the offline label and its noise terms;
+\item the seven-feature ranker boundary and why physics audit columns are not
+      model inputs;
+\item live weather, space-weather, TLE, fallback, and provenance behavior;
+\item numerical guards, worked examples, validation invariants, and defects.
+\end{itemize}
+
+\subsection{Important status distinction}
+
+The offline generator uses per-timestamp Open-Meteo weather and NOAA
+space-weather values when those feeds are available. The current legacy live
+pass path still resolves weather through nominal settings unless live weather
+is explicitly wired and enabled. Therefore a live response can report a
+computed attenuation while still using a nominal rain rate of zero.
+
+\section{Notation, units, and input contract}
+
+\begin{longtable}{p{0.20\textwidth}p{0.28\textwidth}p{0.42\textwidth}}
+\toprule
+\textbf{Symbol} & \textbf{Unit} & \textbf{Meaning} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+$d$ & \km{} & slant range from station to spacecraft \\
+$\theta$ & degrees & elevation angle above the local horizon \\
+$\phi$ & degrees & station latitude \\
+$f$ & \GHz{} & downlink centre frequency \\
+$B$ & Hz & receiver noise bandwidth \\
+$R$ & \mmh{} & instantaneous rain rate \\
+$H$ & percent & relative humidity \\
+$EIRP$ & \dBW{} & equivalent isotropically radiated power \\
+$G/T$ & \dBK{} & receive antenna figure of merit \\
+$h_R$ & \km{} & effective rain-layer height \\
+$A_R$ & \dB{} & slant-path rain attenuation \\
+$A_g$ & \dB{} & gaseous attenuation approximation \\
+$A_{\mathrm{atm}}$ & \dB{} & total atmospheric attenuation \\
+$C/N$ & \dB{} & carrier-to-noise ratio in bandwidth $B$ \\
+$\cnzero$ & \dBHz{} & carrier-to-noise density \\
+$R_s$ & symbols/s & symbol rate \\
+\bottomrule
+\end{longtable}
+
+The serving request accepts station latitude, longitude, station elevation,
+frequency, EIRP, $G/T$, and a satellite name. The present serving settings
+also carry bandwidth, symbol rate, protocol overhead, acquisition delay, and
+retransmission allowance. The dataset configuration stores these RF values
+per satellite.
+
+\begin{table}[H]
+\centering
+\caption{Current configured targets and RF profiles}
+\begin{tabular}{lrrrrr}
+\toprule
+\textbf{Target} & \textbf{NORAD} & $f$ (\GHz) & $EIRP$ (\dBW) & $G/T$ (\dBK) & $B$ (Hz) \\
+\midrule
+ISS (ZARYA) & 25544 & 0.1458 & 10 & -5 & 25,000 \\
+SENTINEL-1A & 39634 & 12.0 & 50 & 15 & 36,000,000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Serving caveat.} The current \texttt{Settings.bandwidth\_hz} is a
+global 36 MHz value, while dataset generation uses the per-satellite
+bandwidths above. The frontend also changes \texttt{satellite\_name} without
+automatically changing every RF field. An ISS live request therefore needs an
+explicit ISS RF profile until the serving profile store is made authoritative.
+
+\section{Pass geometry and orbital propagation}
+
+The service uses Skyfield and an EarthSatellite constructed from a TLE. For a
+ground station at geodetic latitude $\phi$, longitude $\lambda$, and height
+$h_S$, Skyfield returns the topocentric altitude, azimuth, and distance for
+each requested UTC timestamp:
+
+\begin{equation}
+  ( \theta, \alpha, d ) =
+  \operatorname{altaz}\left(
+    \operatorname{EarthSatellite} - \operatorname{Topos}(\phi,\lambda,h_S)
+  \right).
+\end{equation}
+
+The tracker also computes a sub-satellite point for the projected trajectory.
+The live pass finder searches the next 48 hours for rise, culmination, and set
+events using the configured minimum elevation mask. A pass is sampled at
+one-minute cadence in the serving path. The offline generator uses the cadence
+specified in \texttt{config/dataset.yaml}, currently 60 seconds.
+
+Rows below the operational elevation mask are not part of a generated pass.
+For invalid geometry, the serving link budget returns an outage result rather
+than evaluating logarithms or a path-loss expression.
+
+\section{Free-space path loss}
+
+The implementation uses kilometres and GHz. In those units, the free-space
+path loss is:
+
+\begin{equation}
+\boxed{
+\fspl(d,f) =
+20\log_{10}(d_{\mathrm{km}})
++20\log_{10}(f_{\GHz})
++92.45
+}
+\label{eq:fspl}
+\end{equation}
+
+The constant $92.45$ is the unit-converted form of
+$20\log_{10}(4\pi/c)$ when distance is in kilometres and frequency is in
+GHz. Increasing range or frequency increases path loss. For a fixed pass,
+frequency contributes a large per-pass offset, while range changes from
+minute to minute.
+
+\section{Atmospheric attenuation}
+
+The current atmospheric model is a compact, frequency-aware approximation.
+It separates rain and gaseous terms:
+
+\begin{equation}
+A_{\mathrm{atm}} = A_R + A_g.
+\label{eq:atmosphere}
+\end{equation}
+
+\subsection{Numerical operating angle}
+
+Before evaluating the slant path, the implementation applies:
+
+\begin{equation}
+\theta_{\mathrm{safe}} = \max(\theta,0.1^\circ),
+\qquad
+s_\theta = \max\left(\sin(\theta_{\mathrm{safe}}),10^{-6}\right).
+\label{eq:angle-guard}
+\end{equation}
+
+The floor prevents a near-horizon division by zero. The operational pass mask
+is normally 10 degrees, so regular serving rows are well above the numerical
+floor.
+
+\subsection{Rain-layer height}
+
+The effective rain height decreases mildly with absolute station latitude:
+
+\begin{equation}
+\boxed{
+h_R(\phi) =
+\max\left(1,\;
+h_{R,0} - \beta_\phi|\phi|
+\right)
+}
+\label{eq:rain-height}
+\end{equation}
+
+The current defaults are:
+
+\begin{equation}
+h_{R,0}=5.0\ \km,
+\qquad
+\beta_\phi=0.015\ \km/\mathrm{degree}.
+\end{equation}
+
+\subsection{Frequency scaling}
+
+The implementation uses 12 GHz as its reference:
+
+\begin{equation}
+f_r = \frac{f}{f_{\mathrm{ref}}},
+\qquad
+f_{\mathrm{ref}}=12\ \GHz.
+\end{equation}
+
+The present approximation scales rain loss with $f_r^2$. This makes VHF rain
+loss very small relative to Ku-band rain loss:
+
+\begin{equation}
+\left(\frac{0.1458}{12}\right)^2 \ll 1.
+\end{equation}
+
+This is a deliberate compact approximation, not a full ITU-R frequency table.
+
+\subsection{Rain attenuation}
+
+The specific rain attenuation is:
+
+\begin{equation}
+\gamma_R =
+k_R\,
+\max(R,0)^{\alpha_R}\,
+f_r^2
+\qquad [\dB/\km].
+\label{eq:specific-rain}
+\end{equation}
+
+The slant path through the effective rain layer is:
+
+\begin{equation}
+L_R = \frac{h_R}{s_\theta}
+\qquad [\km].
+\label{eq:rain-path}
+\end{equation}
+
+Therefore:
+
+\begin{equation}
+\boxed{
+A_R =
+k_R\,
+\max(R,0)^{\alpha_R}\,
+\left(\frac{f}{f_{\mathrm{ref}}}\right)^2
+\frac{h_R(\phi)}{s_\theta}
+}
+\label{eq:rain-loss}
+\end{equation}
+
+The current coefficients are:
+
+\begin{equation}
+k_R=0.0188,
+\qquad
+\alpha_R=1.15.
+\end{equation}
+
+Rain rate is clamped at zero, so malformed negative rain cannot create
+received-power gain. If the live input is $R=0$, then $A_R=0$ exactly.
+
+\subsection{Gaseous attenuation}
+
+The current gas approximation is:
+
+\begin{equation}
+\boxed{
+A_g =
+c_g\,
+\max(f_r,10^{-9})^{e_g}\,
+\frac{\max(H,0)}{100}\,
+\frac{1}{s_\theta}
+}
+\label{eq:gas-loss}
+\end{equation}
+
+with:
+
+\begin{equation}
+c_g=0.5,
+\qquad
+e_g=0.5.
+\end{equation}
+
+Cloud liquid-water attenuation is not currently included in $A_{\mathrm{atm}}$.
+Cloud cover is carried as a model feature and audit field, but it does not
+change the deterministic link-budget result.
+
+\subsection{Total atmospheric loss}
+
+Combining the two terms:
+
+\begin{equation}
+\boxed{
+A_{\mathrm{atm}} =
+A_R + A_g
+}
+\label{eq:total-atm}
+\end{equation}
+
+The service returns both the total atmospheric loss and rain attenuation in its
+internal link-budget result object. The live orbit response exposes
+\texttt{rain\_atten}; pass rows expose the SNR and audit columns, while the
+current frontend schema does not expose every physics audit field.
+
+\section{Carrier-to-noise ratio}
+
+The canonical link-budget equation is:
+
+\begin{equation}
+\boxed{
+\snr_{\dB} =
+EIRP
+-\fspl
+-A_{\mathrm{atm}}
++G/T
++228.6
+-10\log_{10}(B)
+}
+\label{eq:snr}
+\end{equation}
+
+The $228.6$ term is $-10\log_{10}(k_B)$ for the Boltzmann constant in SI
+units, expressed in the standard dB link-budget form. Bandwidth is a noise
+bandwidth in Hz. A larger bandwidth lowers $C/N$ even though it does not lower
+$C/N_0$.
+
+\subsection{Carrier-to-noise density}
+
+The implementation recovers carrier-to-noise density as:
+
+\begin{equation}
+\boxed{
+\cnzero =
+\snr + 10\log_{10}(B)
+}
+\label{eq:cn0}
+\end{equation}
+
+Substituting Equation~\ref{eq:snr} gives:
+
+\begin{equation}
+\cnzero =
+EIRP-\fspl-A_{\mathrm{atm}}+G/T+228.6.
+\end{equation}
+
+This makes the bandwidth independence of $C/N_0$ explicit.
+
+\subsection{Invalid-geometry result}
+
+If $d\leq0$ or $\theta\leq0$, the serving code returns:
+
+\begin{itemize}
+\item zero path loss and atmospheric loss;
+\item \texttt{snr\_db=None} internally, coerced to zero at response assembly;
+\item MODCOD \texttt{outage};
+\item zero bitrate.
+\end{itemize}
+
+Consumers should distinguish geometric outage from a literal measured 0 dB.
+
+\section{MODCOD, bitrate, and delivered capacity}
+
+\subsection{MODCOD ladder}
+
+The service selects the highest row whose SNR threshold is satisfied:
+
+\begin{table}[H]
+\centering
+\caption{Current serving MODCOD table}
+\begin{tabular}{lrr}
+\toprule
+\textbf{MODCOD} & \textbf{Threshold (dB)} & \textbf{Bits/symbol} \\
+\midrule
+outage & -999 & 0.0 \\
+BPSK-1/2 & 3 & 0.5 \\
+QPSK-1/2 & 6 & 1.0 \\
+QPSK-3/4 & 9 & 1.5 \\
+8PSK-2/3 & 12 & 2.0 \\
+16APSK-3/4 & 16 & 3.0 \\
+32APSK-4/5 & 21 & 4.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Bitrate}
+
+For symbol rate $R_s$ and selected spectral efficiency $\eta$:
+
+\begin{equation}
+\boxed{
+\mathrm{bitrate}_{\mathrm{bps}} = R_s\eta
+}
+\label{eq:bitrate}
+\end{equation}
+
+The current global symbol rate is $2\ \mathrm{Msymbol/s}$. A pass row computes
+usable capacity over the 60-second sample interval:
+
+\begin{equation}
+\mathrm{capacity}_{\mathrm{bytes}}
+=
+\frac{\mathrm{bitrate}_{\mathrm{bps}}\cdot 60}{8}
+\left(1-\rho_{\mathrm{protocol}}\right).
+\label{eq:row-capacity}
+\end{equation}
+
+The total pass estimate sums row capacities, subtracts acquisition bits, then
+applies protocol and retransmission allowances:
+
+\begin{align}
+B_{\mathrm{raw}} &=
+\sum_i \mathrm{bitrate}_i\Delta t_i,\\
+B_{\mathrm{usable}} &=
+\max\left(0,B_{\mathrm{raw}}-R_s t_{\mathrm{acquisition}}\right)
+\left(1-\rho_{\mathrm{protocol}}\right)
+\left(1-\rho_{\mathrm{retransmission}}\right),\\
+\mathrm{capacity}_{\mathrm{bytes}} &=
+\frac{B_{\mathrm{usable}}}{8}.
+\end{align}
+
+\subsection{Payload windows}
+
+For payload sizes of 1, 3, and 5 minutes, the service evaluates rolling
+capacity sums and returns the maximum contiguous window:
+
+\begin{equation}
+W_{k}(j)=\sum_{i=j-k+1}^{j} \mathrm{capacity}_i,
+\qquad
+j^\star=\arg\max_j W_k(j).
+\end{equation}
+
+These become \texttt{telemetry\_1min}, \texttt{imagery\_3min}, and
+\texttt{sar\_5min}. The current implementation optimizes these windows
+independently; it does not yet resolve conflicts where multiple payload
+windows overlap.
+
+\subsection{MODCOD caveat}
+
+The thresholds are treated as direct SNR thresholds. If the table is intended
+as an $E_s/N_0$ or $E_b/N_0$ table, it should be compared against a
+symbol-rate-normalized quantity rather than full-bandwidth $C/N$. With the
+current $B=36$ MHz and $R_s=2$ MHz:
+
+\begin{equation}
+10\log_{10}\left(\frac{B}{R_s}\right)
+=10\log_{10}(18)
+\approx 12.55\ \dB.
+\end{equation}
+
+This is a known serving-model defect, not a hidden correction.
+
+\section{Offline dataset physics and labels}
+
+\subsection{Configured generation}
+
+The generator loops over every configured satellite and station, propagates
+each TLE over the configured date interval, identifies rise/set passes above
+the station mask, and samples accepted passes at the configured cadence.
+Current configuration:
+
+\begin{itemize}
+\item dates: 9--15 August 2026;
+\item cadence: 60 seconds;
+\item minimum accepted pass length: 5 samples;
+\item satellites: ISS and Sentinel-1A;
+\item stations: Patiala and Bengaluru.
+\end{itemize}
+
+The current generated file contains 527 rows across 74 passes and 34 columns.
+The data is deliberately recent because a current TLE is not a defensible
+historical propagator for an old calendar year.
+
+\subsection{Per-row deterministic physics}
+
+For each accepted minute the generator computes:
+
+\begin{enumerate}
+\item Skyfield distance, elevation, azimuth, and sub-satellite point;
+\item weather values matched to station and timestamp;
+\item F10.7 and K-index values matched to date;
+\item $\fspl$ using Equation~\ref{eq:fspl};
+\item $A_R$ and $A_g$ using Equations~\ref{eq:rain-loss} and
+      \ref{eq:gas-loss};
+\item $A_{\mathrm{atm}}$ using Equation~\ref{eq:total-atm};
+\item $\snr_{\mathrm{physics}}$ using Equation~\ref{eq:snr}.
+\end{enumerate}
+
+The audit columns are:
+
+\begin{lstlisting}
+fspl_db, rain_attenuation_db, gas_attenuation_db,
+l_atm_db, snr_db_physics
+\end{lstlisting}
+
+\subsection{Observed training label}
+
+The training label is intentionally separated from the deterministic formula:
+
+\begin{equation}
+\boxed{
+\snr_{\mathrm{observed}} =
+\snr_{\mathrm{physics}}
+\;+\;\epsilon_{\mathrm{scintillation}}
+\;+\;\epsilon_{\mathrm{pointing}}
+\;+\;\delta_{\mathrm{station}}
+}
+\label{eq:label}
+\end{equation}
+
+Current draws are:
+
+\begin{align}
+\epsilon_{\mathrm{scintillation}} &\sim
+\mathcal{N}(0,0.8^2),\\
+\epsilon_{\mathrm{pointing}} &\sim
+\mathcal{N}(0,0.4^2),\\
+\delta_{\mathrm{station}} &\sim
+\mathcal{N}(0,1.2^2)
+\quad\text{once per station}.
+\end{align}
+
+The seed is 1337. Station offset is constant within a station and therefore
+cancels in a within-pass ranking. The current scintillation and pointing terms
+are independent row noise; they are not temporally correlated and do not carry
+learnable structure.
+
+\subsection{Dataset provenance}
+
+Every row includes:
+
+\begin{itemize}
+\item TLE epoch and age;
+\item weather source;
+\item space-weather source;
+\item satellite RF profile;
+\item physics audit terms;
+\item the final observed label.
+\end{itemize}
+
+If a feed fails, the generator records a fallback source rather than silently
+claiming that a nominal value was observed. A usable regenerated dataset must
+be checked through its manifest before training.
+
+\section{Physics and pairwise ranking boundary}
+
+The ranker feature contract is exactly:
+
+\begin{lstlisting}
+slant_range_km, elevation_deg, rain_rate_mmh, humidity,
+cloud_cover, f107_flux, k_index
+\end{lstlisting}
+
+The deterministic physics audit columns and RF constants are intentionally
+excluded:
+
+\begin{itemize}
+\item \texttt{snr\_db\_physics} would expose the expression that generated the
+      label and create circular evaluation;
+\item \texttt{snr\_db} is the label itself;
+\item \texttt{fspl\_db}, \texttt{l\_atm\_db}, rain loss, and gas loss are
+      deterministic transforms of the available physical inputs;
+\item frequency, bandwidth, EIRP, and $G/T$ are constant within a pass group;
+\item station and satellite identifiers are grouping/provenance fields, not
+      current model features.
+\end{itemize}
+
+For pass $q$, the relevance label is the dense rank of observed SNR:
+
+\begin{equation}
+\mathrm{relevance}_{q,i}
+=
+\operatorname{rank}_{\mathrm{dense}}\left(
+\snr_{q,i}
+\right)-1.
+\end{equation}
+
+The pairwise model compares only minutes belonging to the same pass. A score
+has no absolute meaning across different passes.
+
+\textbf{Implication for bands.} The dataset physics uses the correct RF
+profiles, so VHF ISS and Ku Sentinel have different deterministic labels.
+The current seven-feature ranker is not explicitly band-conditioned. A proper
+band-aware model requires a profile-resolved serving path and a deliberately
+designed feature contract, followed by retraining and band-stratified
+evaluation.
+
+\section{Runtime environmental inputs}
+
+\subsection{Current weather service}
+
+\texttt{WeatherService} can query Open-Meteo hourly rain, relative humidity,
+cloud cover, and temperature. It caches snapshots in memory and persists them
+in SQLite. When live weather is disabled or a request fails, it returns an
+auditable nominal fallback.
+
+The current legacy pass adapter still uses its nominal-value resolver directly
+for the live pass and live orbit paths. The live integration plan is:
+
+\begin{enumerate}
+\item resolve station and timestamp weather through \texttt{WeatherService};
+\item resolve space weather through a separate cached NOAA service;
+\item align both feeds to every pass minute;
+\item pass rain and humidity into the link budget;
+\item expose sources and degraded state in response provenance.
+\end{enumerate}
+
+\subsection{What changes the physics today}
+
+\begin{itemize}
+\item rain rate changes $A_R$;
+\item humidity changes $A_g$;
+\item frequency changes $\fspl$, rain scaling, and gas scaling;
+\item elevation changes the slant path and therefore both attenuation terms;
+\item EIRP, $G/T$, and bandwidth change SNR;
+\item cloud cover, F10.7, and K-index are currently carried as ranker features
+      but are not physical loss terms.
+\end{itemize}
+
+\subsection{Fallback order}
+
+The intended live-input order is:
+
+\begin{enumerate}
+\item fresh upstream observation or forecast;
+\item cached live value within its freshness window;
+\item nominal fallback with explicit provenance.
+\end{enumerate}
+
+No consumer should label a nominal value as live.
+
+\section{Numerical guards and error semantics}
+
+\begin{longtable}{p{0.32\textwidth}p{0.55\textwidth}}
+\toprule
+\textbf{Guard} & \textbf{Effect} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+$f\leq0$ & reject frequency in FSPL and atmospheric equations \\
+$d\leq0$ & return geometric outage \\
+$\theta\leq0$ & return geometric outage in serving link budget \\
+$\theta<0.1^\circ$ & clamp for atmospheric evaluation \\
+$s_\theta<10^{-6}$ & floor the sine denominator \\
+$R<0$ & clamp rain rate to zero \\
+$H<0$ & clamp humidity to zero \\
+$h_R<1\ \km$ & floor rain height to one kilometre \\
+$B\leq0$ & reject SNR computation \\
+non-finite ranker feature & reject model input rather than pass NaN \\
+\bottomrule
+\end{longtable}
+
+FastAPI translates validation and lookup failures into structured HTTP
+responses. Missing ranker artifacts do not prevent startup: the service
+reports fallback status and uses physics capacity scoring where supported.
+
+\section{Worked calculations}
+
+\subsection{Sentinel-1A Ku-band example}
+
+Use:
+
+\begin{lstlisting}
+d = 800 km, theta = 40 degrees, f = 12 GHz
+EIRP = 50 dBW, G/T = 15 dB/K
+rain = 0 mm/h, humidity = 50 percent, B = 36 MHz
+\end{lstlisting}
+
+The path loss is:
+
+\begin{equation}
+\fspl =
+20\log_{10}(800)+20\log_{10}(12)+92.45
+\approx 172.10\ \dB.
+\end{equation}
+
+At latitude 30.34 degrees, $h_R\approx4.545\ \km$. With no rain, $A_R=0$.
+The gas term is approximately $0.389\ \dB$. Therefore:
+
+\begin{equation}
+\snr\approx
+50-172.10-0.389+15+228.6-10\log_{10}(36\times10^6)
+\approx45.55\ \dB.
+\end{equation}
+
+\subsection{ISS VHF bandwidth contrast}
+
+Use:
+
+\begin{lstlisting}
+d = 600 km, theta = 40 degrees, f = 0.1458 GHz
+EIRP = 10 dBW, G/T = -5 dB/K
+\end{lstlisting}
+
+The dataset profile uses 25 kHz, while the current serving setting uses
+36 MHz. The bandwidth-only SNR difference is:
+
+\begin{equation}
+\Delta\snr =
+10\log_{10}\left(\frac{36\times10^6}{25\times10^3}\right)
+\approx31.58\ \dB.
+\end{equation}
+
+This demonstrates why RF profile resolution must be shared by dataset and
+serving code before comparing an ISS live result with the trained data.
+
+\section{Known limitations and engineering priorities}
+
+\begin{enumerate}
+\item \textbf{Live weather is not yet fully wired into legacy pass serving.}
+      Nominal rain can make live rain attenuation exactly zero.
+\item \textbf{Serving bandwidth is global.} ISS uses 25 kHz in the dataset but
+      can be scored at 36 MHz online.
+\item \textbf{TLE snapshots are stale.} The built-in fallback TLEs are rounded
+      snapshots and the refresh helper is not automatically scheduled.
+\item \textbf{Cloud attenuation is absent.} Cloud cover is not an ITU-R P.840
+      loss term in the current physics.
+\item \textbf{Ionospheric effects are absent.} This is especially important for
+      the VHF ISS link; F10.7 and K-index are not yet physical ionospheric
+      corrections.
+\item \textbf{Scintillation is i.i.d. noise.} Real fades should be
+      elevation-dependent and temporally correlated if they are to be
+      learnable.
+\item \textbf{Pointing loss is zero-mean.} A physical loss should not produce
+      positive gain on half of the samples.
+\item \textbf{Payload windows can overlap.} The current response does not
+      solve a multi-payload resource conflict.
+\item \textbf{The ranker currently loses to elevation baseline on the saved
+      report.} Improving it requires learnable environmental structure, not
+      only more trees.
+\end{enumerate}
+
+\section{Validation checklist}
+
+Any physics change is complete only when:
+
+\begin{enumerate}
+\item unit tests pass with third-party pytest plugin autoload disabled when
+      the local environment requires it;
+\item dataset and serving physics identity tests cover the changed parameter;
+\item both dataset generation and serving still delegate to
+      \texttt{backend/app/physics.py};
+\item a regenerated manifest reports row/pass counts and source distributions;
+\item rain, humidity, frequency, bandwidth, and RF-profile changes are tested
+      with controlled inputs;
+\item API responses expose the selected satellite, model version, physics
+      provenance, and fallback state where relevant.
+\end{enumerate}
+
+\section{Reference implementation map}
+
+{\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.40\textwidth}p{0.44\textwidth}}
+\toprule
+\textbf{Path} & \textbf{Responsibility} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\path{backend/app/physics.py} & canonical equations \\
+\path{backend/app/services/linkbudget.py} & link-budget result, MODCOD, capacity \\
+\path{backend/app/services/legacy.py} & live orbit and pass assembly \\
+\path{backend/data_pipeline.py} & historical samples, labels, manifest \\
+\path{backend/config/dataset.yaml} & offline dates, targets, RF, physics, feeds \\
+\path{backend/app/services/weather.py} & Open-Meteo snapshots and fallback \\
+\path{backend/app/ingest/tle.py} & TLE store, snapshots, refresh helper \\
+\path{backend/app/services/ranker.py} & exact feature contract and artifact loading \\
+\path{backend/tests/} & physics, artifact, dataset, and serving invariants \\
+\bottomrule
+\end{longtable}
+}
+
+\section*{Closing statement}
+
+OrbiQT is physically coherent where the canonical equations are shared, but
+the distinction between deterministic physics, stochastic dataset labels,
+nominal serving inputs, and learned ranking must remain explicit. A result is
+only as trustworthy as the provenance of its weather, TLE, RF profile, and
+model artifact.
+
+\end{document}
