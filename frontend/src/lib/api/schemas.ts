@@ -51,12 +51,57 @@ export const MissionConfigResponseSchema = z.object({
 
 export const ErrorResponseSchema = z.object({
   error: z.union([z.string().min(1), z.record(z.string(), z.unknown())]),
+  code: z.string().min(1).optional(),
+  detail: z.unknown().optional(),
 }).passthrough();
 
 export const SatelliteListResponseSchema = z.object({
   satellites: z.array(z.string().min(1)),
   degraded: z.boolean().optional(),
   source: z.string().optional(),
+}).passthrough();
+
+export const SourceProvenanceSchema = z.object({
+  source: z.string().min(1),
+  retrieved_at: z.string().min(1),
+  valid_until: z.string().min(1).nullable(),
+  age_seconds: finiteNumber.nonnegative().nullable(),
+  freshness: z.enum(["fresh", "stale", "expired"]),
+  degraded: z.boolean(),
+  detail: z.string().nullable(),
+}).passthrough();
+
+export const CatalogProvenanceSchema = z.object({
+  station_id: z.string().min(1),
+  satellite: z.string().min(1),
+  satellite_norad: z.number().int().positive(),
+  rf_source: z.literal("catalog"),
+  retrieved_at: z.string().min(1),
+  source: z.object({
+    station: z.string().min(1),
+    satellite: z.string().min(1),
+  }),
+  station_source: z.string().min(1),
+  satellite_source: z.string().min(1),
+  catalog_path: z.string(),
+  pairing: z.string().min(1),
+  bandwidth_assumption: z.string().nullable(),
+}).passthrough();
+
+export const ModelProvenanceSchema = z.object({
+  version: z.string().min(1),
+  source: z.string().min(1),
+  retrieved_at: z.string().min(1),
+  ranker_status: z.string().min(1).optional(),
+}).passthrough();
+
+export const PredictionProvenanceSchema = z.object({
+  tle: SourceProvenanceSchema,
+  weather: SourceProvenanceSchema,
+  space_weather: SourceProvenanceSchema,
+  catalog: CatalogProvenanceSchema,
+  model: ModelProvenanceSchema,
+  overall_freshness: z.enum(["fresh", "stale", "expired"]),
 }).passthrough();
 
 export const LiveOrbitPositionSchema = z.object({
@@ -83,6 +128,7 @@ export const LiveOrbitResponseSchema = z.object({
   satellite: z.string().trim().min(1),
   current_position: LiveOrbitPositionSchema,
   trajectory: z.array(OrbitTrajectoryPointSchema),
+  provenance: PredictionProvenanceSchema,
 }).passthrough();
 
 export const LiveOrbitStreamEnvelopeSchema = z.object({
@@ -169,6 +215,14 @@ export const SimulatePassResponseSchema = z.object({
   bandwidth_assumption: z.string().nullable().optional(),
   data_provenance: z.record(z.string(), z.unknown()).optional(),
   physics_receipt: z.record(z.string(), z.unknown()).optional(),
+  provenance: PredictionProvenanceSchema,
+}).passthrough();
+
+export const TleRefreshResponseSchema = z.object({
+  refreshed_at: z.string().min(1),
+  outcomes: z.record(z.string(), z.unknown()),
+  degraded: z.boolean(),
+  source: z.string().min(1),
 }).passthrough();
 
 export const HistoricalPassRecordSchema = z.object({

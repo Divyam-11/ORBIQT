@@ -5,6 +5,7 @@ from __future__ import annotations
 import random
 import time
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -12,12 +13,236 @@ import pandas as pd
 from fastapi import HTTPException
 from skyfield.api import Topos
 
+from ..api.schemas import SourceProvenance
 from ..config import LinkBudgetConfig
 from ..utils import parse_datetime, utc_now
 from .catalog import link_budget_provenance, resolve_link_budget
 from .container import AppServices
 from .linkbudget import link_budget
 from .ranker import FEATURES
+
+
+_FRESHNESS_ORDER = {"fresh": 0, "stale": 1, "expired": 2}
+_SOURCE_ALIASES = {
+    "open_meteo": "open_meteo_forecast",
+    "open-meteo": "open_meteo_forecast",
+    "persisted": "cache",
+    "registered": "cache",
+    "seed": "cache",
+}
+
+
+def _canonical_source(value: Any, default: str) -> str:
+    source = str(value or default).strip()
+    return _SOURCE_ALIASES.get(source.casefold(), source or default)
+
+
+def _provenance_time(value: Any, fallback: datetime) -> datetime:
+    if value is None:
+        return fallback
+    try:
+        return parse_datetime(value if isinstance(value, (str, datetime)) else str(value))
+    except (TypeError, ValueError):
+        return fallback
+
+
+def _provenance_detail(
+    raw: dict[str, Any],
+    *,
+    source: str,
+    freshness: str,
+    degraded: bool,
+    age_seconds: float | None,
+) -> str | None:
+    explicit = raw.get("detail")
+    if explicit:
+        return str(explicit)
+    source_detail = raw.get("source_detail")
+    if source == "noaa_swpc" and source_detail and str(source_detail) != "noaa_swpc":
+        return f"Partial NOAA SWPC feed: {source_detail}."
+    if source == "nominal_fallback":
+        return "Provider unavailable; nominal values are being used."
+    if source == "cache":
+        return "Using the last cached value because a live provider response was unavailable."
+    if freshness == "expired":
+        age = f" ({age_seconds / 3600.0:.1f} hours old)" if age_seconds is not None else ""
+        return f"This input has expired{age}; refresh is required."
+    if freshness == "stale":
+        age = f" ({age_seconds / 3600.0:.1f} hours old)" if age_seconds is not None else ""
+        return f"This input is stale{age}."
+    if degraded:
+        return "The provider returned a degraded input."
+    return None
+
+
+def _normalise_source_provenance(
+    raw: dict[str, Any] | None,
+    *,
+    default_source: str,
+    freshness: str | None = None,
+    age_seconds: float | None = None,
+    valid_until: datetime | None = None,
+    degraded: bool | None = None,
+    detail: str | None = None,
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    """Convert a service provenance dict into the public contract."""
+
+    raw = raw if isinstance(raw, dict) else {}
+    current = parse_datetime(now or utc_now())
+    source = _canonical_source(raw.get("source"), default_source)
+    retrieved_at = _provenance_time(
+        raw.get("retrieved_at") or raw.get("issued_at"),
+        current,
+    )
+    if age_seconds is None:
+        raw_age = raw.get("age_seconds")
+        if raw_age is not None:
+            try:
+                age_seconds = max(0.0, float(raw_age))
+            except (TypeError, ValueError):
+                age_seconds = None
+        if age_seconds is None:
+            age_seconds = max(0.0, (current - retrieved_at).total_seconds())
+    raw_degraded = raw.get("degraded")
+    is_degraded = bool(
+        degraded
+        if degraded is not None
+        else raw_degraded if raw_degraded is not None else source == "nominal_fallback"
+    )
+    is_degraded = is_degraded or source == "nominal_fallback"
+    if freshness not in _FRESHNESS_ORDER:
+        raw_freshness = str(raw.get("freshness", "")).strip().casefold()
+        freshness = raw_freshness if raw_freshness in _FRESHNESS_ORDER else None
+    if freshness is None:
+        freshness = "stale" if is_degraded else "fresh"
+    if valid_until is None and raw.get("valid_until") is not None:
+        valid_until = _provenance_time(raw.get("valid_until"), current)
+    resolved_detail = detail or _provenance_detail(
+        raw,
+        source=source,
+        freshness=freshness,
+        degraded=is_degraded,
+        age_seconds=age_seconds,
+    )
+    return SourceProvenance(
+        source=source,
+        retrieved_at=retrieved_at,
+        valid_until=valid_until,
+        age_seconds=age_seconds,
+        freshness=freshness,
+        degraded=is_degraded,
+        detail=resolved_detail,
+    ).model_dump(mode="json")
+
+
+def _tle_source_provenance(snapshot: Any, now: datetime | None = None) -> dict[str, Any]:
+    current = parse_datetime(now or utc_now())
+    freshness = str(snapshot.freshness).strip().casefold()
+    if freshness not in _FRESHNESS_ORDER:
+        freshness = "stale"
+    age_seconds = max(0.0, float(snapshot.age_hours) * 3600.0)
+    valid_until = parse_datetime(snapshot.epoch) + timedelta(hours=float(snapshot.max_age_hours))
+    source = _canonical_source(snapshot.source, "cache")
+    return _normalise_source_provenance(
+        {
+            "source": source,
+            "retrieved_at": snapshot.fetched_at,
+        },
+        default_source="cache",
+        freshness=freshness,
+        age_seconds=age_seconds,
+        valid_until=valid_until,
+        degraded=source != "celestrak" or freshness != "fresh",
+        now=current,
+    )
+
+
+def _prediction_provenance(
+    services: AppServices,
+    station_config: Any,
+    satellite_config: Any,
+    tle_snapshot: Any,
+    weather_provenance: dict[str, Any],
+    space_weather_provenance: dict[str, Any],
+    catalog_provenance: dict[str, Any],
+    *,
+    model_version: str,
+    rank_source: str,
+    include_ranker_status: bool = True,
+) -> dict[str, Any]:
+    """Build the single provenance block returned by prediction endpoints."""
+
+    tle = _tle_source_provenance(tle_snapshot)
+    weather = _normalise_source_provenance(
+        weather_provenance,
+        default_source="nominal_fallback",
+    )
+    space_weather = _normalise_source_provenance(
+        space_weather_provenance,
+        default_source="nominal_fallback",
+    )
+    overall_freshness = max(
+        (tle, weather, space_weather),
+        key=lambda item: _FRESHNESS_ORDER[item["freshness"]],
+    )["freshness"]
+
+    now = utc_now()
+    catalog_path = str(catalog_provenance.get("catalog_path") or getattr(services.catalog, "config_path", ""))
+    model_path = str(getattr(getattr(services, "settings", None), "ranker_path", ""))
+
+    def artifact_time(path_value: str) -> str:
+        if not path_value:
+            return now.isoformat()
+        try:
+            return datetime.fromtimestamp(Path(path_value).stat().st_mtime, tz=timezone.utc).isoformat()
+        except (OSError, TypeError, ValueError):
+            return now.isoformat()
+
+    station_source = str(
+        getattr(station_config, "source", None)
+        or catalog_provenance.get("station_source")
+        or ""
+    )
+    satellite_source = str(
+        getattr(satellite_config, "source", None)
+        or catalog_provenance.get("satellite_source")
+        or ""
+    )
+    catalog = {
+        "station_id": str(station_config.id),
+        "satellite": str(satellite_config.name),
+        "satellite_norad": int(satellite_config.norad_id),
+        "rf_source": "catalog",
+        "retrieved_at": str(catalog_provenance.get("retrieved_at") or artifact_time(catalog_path)),
+        "source": {
+            "station": station_source,
+            "satellite": satellite_source,
+        },
+        "station_source": station_source,
+        "satellite_source": satellite_source,
+        "catalog_path": str(catalog_provenance.get("catalog_path", "")),
+        "pairing": str(catalog_provenance.get("pairing") or "nominal"),
+        "bandwidth_assumption": getattr(satellite_config, "bandwidth_assumption", None),
+    }
+    model: dict[str, Any] = {
+        "version": str(model_version),
+        "source": str(rank_source),
+        "retrieved_at": str(artifact_time(model_path)),
+    }
+    if include_ranker_status:
+        ranker_status = str(getattr(services, "ranker_status", "fallback"))
+        if rank_source != "pairwise_ranker" or ranker_status != "loaded":
+            model["ranker_status"] = ranker_status if ranker_status != "loaded" else "fallback"
+
+    return {
+        "tle": tle,
+        "weather": weather,
+        "space_weather": space_weather,
+        "catalog": catalog,
+        "model": model,
+        "overall_freshness": overall_freshness,
+    }
 
 
 def _tle_expired_error(snapshot: Any) -> HTTPException:
@@ -194,12 +419,25 @@ def live_orbit(
             satellite_config,
             services.catalog.config_path,
         )
+    prediction_provenance = _prediction_provenance(
+        services,
+        station_config,
+        satellite_config,
+        tle_snapshot,
+        weather_provenance,
+        space_weather_provenance,
+        provenance,
+        model_version="physics-only",
+        rank_source="physics_only",
+        include_ranker_status=False,
+    )
     return {
         "satellite": satellite_name,
         "current_position": current_position,
         "trajectory": trajectory,
         "weather": weather_provenance,
         "space_weather": space_weather_provenance,
+        "provenance": prediction_provenance,
         "data_provenance": {
             "weather": weather_provenance["source"],
             "weather_provenance": weather_provenance,
@@ -433,6 +671,17 @@ def simulate_pass(
         "pass_data": dataframe.replace({np.nan: None}).to_dict(orient="records"),
         "weather": weather_provenance,
         "space_weather": space_weather_provenance,
+        "provenance": _prediction_provenance(
+            services,
+            station_config,
+            satellite_config,
+            tle_snapshot,
+            weather_provenance,
+            space_weather_provenance,
+            provenance,
+            model_version=model_version,
+            rank_source=rank_source,
+        ),
         "capacity_estimate": {
             "p10_mb": round(total_capacity * 0.78 / 1e6, 3),
             "p50_mb": round(total_capacity / 1e6, 3),

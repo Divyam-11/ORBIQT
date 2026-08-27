@@ -30,12 +30,13 @@ import {
 import { useEffect, useState } from "react";
 
 import AsyncState from "@/components/shared/AsyncState";
+import ProvenanceBadge, { provenanceSourceName } from "@/components/shared/ProvenanceBadge";
 import MissionContextBar from "@/components/mission/MissionContextBar";
 import SpecularButton from "@/components/SpecularButton";
 import SpotlightCard from "@/components/SpotlightCard";
-import { simulatePass } from "@/lib/api/client";
+import { refreshTles, simulatePass } from "@/lib/api/client";
 import { ApiError, isWindowAvailable } from "@/lib/api/types";
-import type { LinkBudgetConfig, PassMinute, SimulatePassResponse, WindowResult } from "@/lib/api/types";
+import type { LinkBudgetConfig, PassMinute, PredictionProvenance, SimulatePassResponse, WindowResult } from "@/lib/api/types";
 import {
   FEATURE_META,
   PAYLOADS,
@@ -128,6 +129,12 @@ function PassMetadataStrip({ result, config, mounted, runAt }: { result: Simulat
   );
 }
 
+function featureProvenance(name: string, provenance: PredictionProvenance) {
+  if (name === "rain_rate_mmh" || name === "humidity" || name === "cloud_cover") return provenance.weather;
+  if (name === "f107_flux" || name === "k_index") return provenance.space_weather;
+  return provenance.tle;
+}
+
 function CapacityEstimate({ result }: { result: SimulatePassResponse }) {
   const estimate = result.capacity_estimate;
   if (!estimate) return null;
@@ -140,12 +147,14 @@ function PassProfileChart({
   selectedWindow,
   view,
   onViewChange,
+  bandwidthAssumption,
 }: {
   data: PassMinute[];
   bestMinute: number;
   selectedWindow?: WindowResult;
   view: ChartView;
   onViewChange: (view: ChartView) => void;
+  bandwidthAssumption: string | null;
 }) {
   const windowEnd = selectedWindow ? windowEndOffset(selectedWindow) : undefined;
   const chartData = data.map((minute) => ({ ...minute, minute_offset: Number(minute.minute_offset) }));
@@ -191,7 +200,7 @@ function PassProfileChart({
             </LineChart>
           </ResponsiveContainer>
         </div>
-        <p className="chart-footnote">Rank score is an unbounded ordinal model output. It is not a probability and is not comparable with live-orbit SNR.</p>
+        <p className="chart-footnote">Rank score is an unbounded ordinal model output. It is not a probability and is not comparable with live-orbit SNR.{bandwidthAssumption && <> <span className="chart-assumption-note">SNR and capacity use an assumption-based bandwidth: {bandwidthAssumption}</span></>}</p>
       </SpotlightCard>
     </section>
   );
@@ -267,10 +276,11 @@ function ShapReceipt({ result }: { result: SimulatePassResponse }) {
           <div className="shap-bars" role="list" aria-label="SHAP feature contributions">
             {contributions.map((item) => {
               const meta = FEATURE_META[item.name] ?? { label: item.name, unit: "" };
+              const inputSource = featureProvenance(item.name, result.provenance);
               const width = `${Math.max(4, (Math.abs(item.contribution) / maxAbs) * 48)}%`;
               return (
                 <div className={`shap-row ${item.contribution >= 0 ? "is-positive" : "is-negative"}`} role="listitem" key={item.name}>
-                  <div className="shap-row-label"><b>{meta.label}</b><span>{formatNumber(item.actual_value, 2)} {meta.unit}</span></div>
+                  <div className="shap-row-label"><b>{meta.label}</b><span title={inputSource.detail ?? `Retrieved ${inputSource.retrieved_at}`}>{formatNumber(item.actual_value, 2)} {meta.unit} · {provenanceSourceName(inputSource.source)}{inputSource.degraded ? " · fallback" : ""}</span></div>
                   <div className="shap-axis"><span className="shap-zero" /><span className="shap-bar" style={{ width, [item.contribution >= 0 ? "marginLeft" : "marginRight"]: "50%" }} /></div>
                   <strong>{formatSigned(item.contribution, 3)}</strong>
                 </div>
@@ -364,8 +374,9 @@ function LoadedAnalysis({ result, config, mounted, runAt, initialPayload }: { re
   return (
     <div className="analytics-results">
       <PassMetadataStrip result={result} config={config} mounted={mounted} runAt={runAt} />
+      <ProvenanceBadge provenance={result.provenance} />
       <CapacityEstimate result={result} />
-      <PassProfileChart data={result.pass_data} bestMinute={result.best_time_instance.minute_offset} selectedWindow={availableWindow} view={view} onViewChange={setView} />
+      <PassProfileChart data={result.pass_data} bestMinute={result.best_time_instance.minute_offset} selectedWindow={availableWindow} view={view} onViewChange={setView} bandwidthAssumption={result.provenance.catalog.bandwidth_assumption} />
       <PayloadWindowGrid result={result} selected={selectedPayload} onSelect={setSelectedPayload} />
       <ShapReceipt result={result} />
       <AiNarrative explanation={result.shap_receipt?.llm_explanation} status={result.shap_receipt?.llm_status} provider={result.shap_receipt?.llm_provider} />
@@ -380,6 +391,7 @@ export default function AnalyticsPageClient() {
   const [result, setResult] = useState<SimulatePassResponse | null>(null);
   const [runConfigKey, setRunConfigKey] = useState<string | null>(null);
   const [runError, setRunError] = useState("");
+  const [needsTleRefresh, setNeedsTleRefresh] = useState(false);
   const [isRunning, setIsRunning] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [runAt, setRunAt] = useState("");
@@ -407,12 +419,17 @@ export default function AnalyticsPageClient() {
     }, 0);
   }, [currentConfigKey, queryClient]);
 
-  const runAnalysis = async () => {
+  const runAnalysis = async (refreshBefore = false) => {
     const requestedConfig = { ...config };
     const requestedKey = missionConfigKey(requestedConfig);
     setIsRunning(true);
     setRunError("");
+    setNeedsTleRefresh(false);
     try {
+      if (refreshBefore) {
+        await refreshTles();
+        queryClient.removeQueries({ queryKey: ["simulate-pass", requestedKey] });
+      }
       const nextResult = await queryClient.fetchQuery({
         queryKey: ["simulate-pass", requestedKey],
         queryFn: ({ signal }) => simulatePass(requestedConfig, signal),
@@ -422,11 +439,20 @@ export default function AnalyticsPageClient() {
       setRunConfigKey(requestedKey);
       setRunAt(new Date().toISOString());
     } catch (error) {
+      const tleExpired = error instanceof ApiError && error.code === "TLE_EXPIRED";
+      setNeedsTleRefresh(tleExpired);
+      if (tleExpired) {
+        setResult(null);
+        setRunConfigKey(null);
+        setRunAt("");
+      }
       setRunError(errorMessage(error));
     } finally {
       setIsRunning(false);
     }
   };
+
+  const retryAnalysis = () => { void runAnalysis(needsTleRefresh); };
 
   return (
     <div className="orbiqt-page analytics-page">
@@ -438,16 +464,16 @@ export default function AnalyticsPageClient() {
             <h1 id="analytics-page-title" className="display">Pass analytics<span className="dot">.</span></h1>
             <p><strong>Find the strongest moment to transmit.</strong> Model the next pass, compare payload windows, and inspect the factors behind the model’s decision.</p>
           </div>
-          <div data-scroll-reveal="right"><RunPanel config={config} hydrated={hydrated} isRunning={isRunning} isStale={isStale} onRun={runAnalysis} /></div>
+          <div data-scroll-reveal="right"><RunPanel config={config} hydrated={hydrated} isRunning={isRunning} isStale={isStale} onRun={() => { void runAnalysis(); }} /></div>
         </section>
 
         <div className="site-shell analytics-content">
           {runError && (
-            <div className="analytics-inline-error" role="alert"><Info size={17} /><span>{runError}</span><button type="button" onClick={runAnalysis}><RefreshCw size={15} /> Retry</button></div>
+            <div className="analytics-inline-error" role="alert"><Info size={17} /><span>{runError}</span><button type="button" onClick={retryAnalysis}><RefreshCw size={15} /> {needsTleRefresh ? "Refresh TLE and retry" : "Retry"}</button></div>
           )}
           {isRunning && <AsyncState tone="loading" icon={<RefreshCw className="spin" size={20} />} title="Solving the next pass" body="Fetching the physical context, ranking every minute, and preparing the explainability receipt." />}
-          {!isRunning && !result && !runError && <AsyncState icon={<TimerReset size={21} />} title="No analysis run yet" body="Apply a mission configuration, then run an analysis to see the next pass and its best transmission windows." action={<button className="secondary-action" type="button" onClick={runAnalysis}><Play size={15} /> Run the first analysis</button>} />}
-          {!isRunning && !result && runError && <AsyncState tone="error" icon={<Info size={21} />} title="Analysis unavailable" body={runError} action={<button className="secondary-action" type="button" onClick={runAnalysis}><RefreshCw size={15} /> Try again</button>} />}
+          {!isRunning && !result && !runError && <AsyncState icon={<TimerReset size={21} />} title="No analysis run yet" body="Apply a mission configuration, then run an analysis to see the next pass and its best transmission windows." action={<button className="secondary-action" type="button" onClick={() => { void runAnalysis(); }}><Play size={15} /> Run the first analysis</button>} />}
+          {!isRunning && !result && runError && <AsyncState tone="error" icon={<Info size={21} />} title="Analysis unavailable" body={runError} action={<button className="secondary-action" type="button" onClick={retryAnalysis}><RefreshCw size={15} /> {needsTleRefresh ? "Refresh TLE and retry" : "Try again"}</button>} />}
           {!isRunning && result && <LoadedAnalysis key={runConfigKey ?? result.pass_id} result={result} config={config} mounted={mounted} runAt={runAt} initialPayload={requestedPayload} />}
         </div>
         <footer className="analytics-footer site-shell"><span className="analytics-footer-logo">ORBIQT</span><span>Predicting connections. Powering missions.</span><Link href="/#cta">Book a Demo <span aria-hidden="true">→</span></Link></footer>

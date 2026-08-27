@@ -7,6 +7,7 @@ import {
   SatelliteListResponseSchema,
   SimulatePassResponseSchema,
   SimulateTestPassResponseSchema,
+  TleRefreshResponseSchema,
 } from "@/lib/api/schemas";
 import type {
   LinkBudgetConfig,
@@ -16,6 +17,7 @@ import type {
   SatelliteListResponse,
   SimulatePassResponse,
   SimulateTestPassResponse,
+  TleRefreshResponse,
 } from "@/lib/api/types";
 import { ApiError } from "@/lib/api/types";
 import { beginInferenceRun, completeInferenceRun, failInferenceRun } from "@/lib/inference/history";
@@ -30,12 +32,36 @@ async function readJson(response: Response): Promise<unknown> {
   }
 }
 
-function backendErrorMessage(payload: unknown): string | null {
+type BackendErrorInfo = {
+  message: string;
+  code?: string;
+  detail?: unknown;
+};
+
+function backendErrorInfo(payload: unknown): BackendErrorInfo | null {
   const parsed = ErrorResponseSchema.safeParse(payload);
   if (!parsed.success) return null;
-  return typeof parsed.data.error === "string"
+  const message = typeof parsed.data.error === "string"
     ? parsed.data.error
     : String(parsed.data.error.message ?? parsed.data.error.detail ?? "Backend request failed.");
+  return { message, code: parsed.data.code, detail: parsed.data.detail };
+}
+
+function formatElementAge(ageHours: unknown) {
+  const hours = Number(ageHours);
+  if (!Number.isFinite(hours) || hours < 0) return "too old";
+  if (hours >= 48) return `${Math.max(1, Math.round(hours / 24))} days`;
+  if (hours >= 1) return `${Math.max(1, Math.round(hours))} hours`;
+  return `${Math.max(1, Math.round(hours * 60))} minutes`;
+}
+
+function actionableBackendMessage(error: BackendErrorInfo) {
+  if (error.code !== "TLE_EXPIRED") return error.message;
+  const detail = error.detail && typeof error.detail === "object"
+    ? error.detail as Record<string, unknown>
+    : {};
+  const satellite = String(detail.satellite_name ?? "the selected satellite");
+  return `Element set for ${satellite} is ${formatElementAge(detail.age_hours)} old; refresh required.`;
 }
 
 async function request<T>(path: string, init: RequestInit, parse: (payload: unknown) => T): Promise<T> {
@@ -52,8 +78,16 @@ async function request<T>(path: string, init: RequestInit, parse: (payload: unkn
   }
 
   const payload = await readJson(response);
-  const backendMessage = backendErrorMessage(payload);
-  if (backendMessage) throw new ApiError(backendMessage, "backend", response.status);
+  const backendError = backendErrorInfo(payload);
+  if (backendError) {
+    throw new ApiError(
+      actionableBackendMessage(backendError),
+      "backend",
+      response.status,
+      backendError.code,
+      backendError.detail,
+    );
+  }
   if (!response.ok) throw new ApiError(`Backend request failed (${response.status}).`, "http", response.status);
 
   try {
@@ -84,6 +118,14 @@ export async function fetchMissionConfig(signal?: AbortSignal): Promise<MissionC
     "/api/mission-config",
     { method: "GET", signal },
     (payload) => MissionConfigResponseSchema.parse(payload),
+  );
+}
+
+export async function refreshTles(signal?: AbortSignal): Promise<TleRefreshResponse> {
+  return request(
+    "/api/tle/refresh",
+    { method: "POST", signal },
+    (payload) => TleRefreshResponseSchema.parse(payload),
   );
 }
 

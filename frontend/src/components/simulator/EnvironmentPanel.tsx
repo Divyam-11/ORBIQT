@@ -23,7 +23,7 @@ export default function EnvironmentPanel({ minute, config }: { minute?: PassMinu
             <Field icon={Sun} label="F10.7 solar flux" value={`${formatNumber(minute.f107_flux, 0)} sfu`} detail="Constant model input" />
           </div>
         ) : <div className="simulator-context-empty">Atmospheric values appear with the selected minute.</div>}
-        <p className="simulator-provenance"><ThermometerSun size={14} /> Weather is forecast context used by the pass model. F10.7 is constant in the current backend response.</p>
+        <p className="simulator-provenance"><ThermometerSun size={14} /> Weather is forecast context used by the pass model. F10.7 is held from the latest NOAA observation across this pass.</p>
       </SpotlightCard>
       <SpotlightCard className="simulator-position-card" spotlightColor="rgba(101, 214, 146, 0.1)">
         <div className="simulator-card-kicker"><MapPinned size={16} /> ORBITAL POSITION</div>

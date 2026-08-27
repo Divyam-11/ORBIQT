@@ -1,4 +1,4 @@
-import { isWindowAvailable, type BestTimeInstance, type LinkBudgetConfig, type PayloadWindow, type ShapReceipt, type SimulatePassResponse } from "@/lib/api/types";
+import { isWindowAvailable, type BestTimeInstance, type LinkBudgetConfig, type PayloadWindow, type PredictionProvenance, type ShapReceipt, type SimulatePassResponse } from "@/lib/api/types";
 
 const HISTORY_STORAGE_KEY = "orbiqt:inference-history:v1";
 const EVENTS_STORAGE_KEY = "orbiqt:inference-events:v1";
@@ -26,6 +26,7 @@ export type InferenceRecord = {
     sar_5min: PayloadWindow;
   };
   shap_receipt?: ShapReceipt;
+  provenance?: PredictionProvenance;
   minutes_scored: number;
   llm_status: LlmExplanationStatus;
 };
@@ -180,6 +181,7 @@ export function completeInferenceRun(run: InferenceRunToken, config: LinkBudgetC
       ...shapReceipt,
       additive_contributions: shapReceipt.additive_contributions.map((contribution) => ({ ...contribution })),
     } : undefined,
+    provenance: result.provenance,
     minutes_scored: result.pass_data.length,
     llm_status: llmStatus,
   };

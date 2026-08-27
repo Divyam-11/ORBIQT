@@ -51,6 +51,58 @@ export type SatelliteListResponse = {
   source?: string;
 };
 
+export type TleRefreshResponse = {
+  refreshed_at: string;
+  outcomes: Record<string, unknown>;
+  degraded: boolean;
+  source: string;
+};
+
+export type Freshness = "fresh" | "stale" | "expired";
+
+export type SourceProvenance = {
+  source: string;
+  retrieved_at: string;
+  valid_until: string | null;
+  age_seconds: number | null;
+  freshness: Freshness;
+  degraded: boolean;
+  detail: string | null;
+};
+
+export type CatalogProvenance = {
+  station_id: string;
+  satellite: string;
+  satellite_norad: number;
+  rf_source: "catalog";
+  retrieved_at: string;
+  source: {
+    station: string;
+    satellite: string;
+  };
+  station_source: string;
+  satellite_source: string;
+  catalog_path: string;
+  pairing: string;
+  bandwidth_assumption: string | null;
+};
+
+export type ModelProvenance = {
+  version: string;
+  source: string;
+  retrieved_at: string;
+  ranker_status?: string;
+};
+
+export type PredictionProvenance = {
+  tle: SourceProvenance;
+  weather: SourceProvenance;
+  space_weather: SourceProvenance;
+  catalog: CatalogProvenance;
+  model: ModelProvenance;
+  overall_freshness: Freshness;
+};
+
 export type LiveOrbitPosition = {
   lat: number;
   lng: number;
@@ -75,6 +127,7 @@ export type LiveOrbitResponse = {
   satellite: string;
   current_position: LiveOrbitPosition;
   trajectory: OrbitTrajectoryPoint[];
+  provenance: PredictionProvenance;
 };
 
 export type LiveOrbitStreamEnvelope = {
@@ -103,6 +156,8 @@ export type PassMinute = {
   cloud_cover: number;
   f107_flux: number;
   k_index: number;
+  weather_source?: string;
+  space_weather_source?: string;
   snr_db: number;
   sat_lat: number;
   sat_lon: number;
@@ -151,6 +206,7 @@ export type SimulatePassResponse = {
   bandwidth_assumption?: string | null;
   data_provenance?: Record<string, unknown>;
   physics_receipt?: Record<string, unknown>;
+  provenance: PredictionProvenance;
 };
 
 export type HistoricalPassRecord = {
@@ -208,12 +264,16 @@ export type ApiErrorKind = "network" | "backend" | "http" | "invalid";
 export class ApiError extends Error {
   readonly kind: ApiErrorKind;
   readonly status?: number;
+  readonly code?: string;
+  readonly detail?: unknown;
 
-  constructor(message: string, kind: ApiErrorKind, status?: number) {
+  constructor(message: string, kind: ApiErrorKind, status?: number, code?: string, detail?: unknown) {
     super(message);
     this.name = "ApiError";
     this.kind = kind;
     this.status = status;
+    this.code = code;
+    this.detail = detail;
   }
 }
 

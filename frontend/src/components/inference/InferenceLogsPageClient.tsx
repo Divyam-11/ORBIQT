@@ -32,6 +32,7 @@ import {
 } from "recharts";
 
 import MissionContextBar from "@/components/mission/MissionContextBar";
+import ProvenanceBadge, { provenanceSourceName } from "@/components/shared/ProvenanceBadge";
 import SpotlightCard from "@/components/SpotlightCard";
 import { isWindowAvailable } from "@/lib/api/types";
 import { FEATURE_META } from "@/lib/analytics/derivations";
@@ -86,6 +87,13 @@ function llmLabel(record: InferenceRecord) {
 
 function availableWindowCount(record: InferenceRecord) {
   return Object.values(record.payload_windows).filter(isWindowAvailable).length;
+}
+
+function featureSource(name: string, record: InferenceRecord) {
+  if (!record.provenance) return null;
+  if (name === "rain_rate_mmh" || name === "humidity" || name === "cloud_cover") return record.provenance.weather;
+  if (name === "f107_flux" || name === "k_index") return record.provenance.space_weather;
+  return record.provenance.tle;
 }
 
 function HistoryList({ records, selectedId, onSelect }: { records: InferenceRecord[]; selectedId: string | null; onSelect: (id: string) => void }) {
@@ -145,7 +153,7 @@ function ConfigurationDetail({ record }: { record: InferenceRecord }) {
 
 function ShapDetail({ record }: { record: InferenceRecord }) {
   if (!record.shap_receipt) {
-    return <section className="ai-shap-section" aria-label="SHAP receipt unavailable"><SpotlightCard className="ai-narrative-empty" spotlightColor="rgba(242, 121, 27, 0.09)"><Info size={17} /><div><strong>SHAP receipt unavailable</strong><p>The learned ranker was paused while the roster was retrained, so this run has no fabricated explanation.</p></div></SpotlightCard></section>;
+    return <section className="ai-shap-section" aria-label="SHAP receipt unavailable">{record.provenance && <ProvenanceBadge provenance={record.provenance} />}<SpotlightCard className="ai-narrative-empty" spotlightColor="rgba(242, 121, 27, 0.09)"><Info size={17} /><div><strong>SHAP receipt unavailable</strong><p>The learned ranker was paused while the roster was retrained, so this run has no fabricated explanation.</p></div></SpotlightCard></section>;
   }
   const receiptData = record.shap_receipt;
   const contributions = [...receiptData.additive_contributions].sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution));
@@ -155,6 +163,7 @@ function ShapDetail({ record }: { record: InferenceRecord }) {
   const showNarrative = record.llm_status === "received" && explanation;
   return (
     <section className="ai-shap-section" aria-labelledby="ai-shap-title" data-scroll-reveal="up">
+      {record.provenance && <ProvenanceBadge provenance={record.provenance} />}
       <div className="ai-section-heading"><div><div className="eyebrow">EXPLAINABILITY RECEIPT</div><h2 id="ai-shap-title">Why this minute won<span className="dot">.</span></h2></div><span><ShieldCheck size={15} /> Full stored SHAP receipt</span></div>
       <div className="ai-shap-grid">
         <SpotlightCard className="ai-shap-card" spotlightColor="rgba(242, 121, 27, 0.11)">
@@ -162,8 +171,9 @@ function ShapDetail({ record }: { record: InferenceRecord }) {
           <div className="ai-shap-bars">
             {contributions.map((item) => {
               const meta = FEATURE_META[item.name] ?? { label: item.name, unit: "" };
+              const inputSource = featureSource(item.name, record);
               const width = `${Math.max(3, Math.abs(item.contribution) / maxAbs * 48)}%`;
-              return <div className={`ai-shap-row ${item.contribution >= 0 ? "is-positive" : "is-negative"}`} key={item.name}><div><b>{meta.label}</b><small>{formatNumber(item.actual_value, 2)} {meta.unit}</small></div><div className="ai-shap-axis"><i /><span style={{ width, [item.contribution >= 0 ? "left" : "right"]: "50%" }} /></div><strong>{formatSigned(item.contribution, 4)}</strong></div>;
+              return <div className={`ai-shap-row ${item.contribution >= 0 ? "is-positive" : "is-negative"}`} key={item.name}><div><b>{meta.label}</b><small>{formatNumber(item.actual_value, 2)} {meta.unit}{inputSource ? ` · ${provenanceSourceName(inputSource.source)}` : ""}</small></div><div className="ai-shap-axis"><i /><span style={{ width, [item.contribution >= 0 ? "left" : "right"]: "50%" }} /></div><strong>{formatSigned(item.contribution, 4)}</strong></div>;
             })}
           </div>
         </SpotlightCard>

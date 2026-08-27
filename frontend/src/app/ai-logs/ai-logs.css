@@ -128,6 +128,7 @@
 .ai-section-heading { align-items: end; margin-bottom: 17px; }
 .ai-section-heading h2 { margin: 9px 0 0; font-size: clamp(26px, 2.7vw, 39px); font-weight: 600; letter-spacing: -.045em; line-height: 1.08; }
 .ai-section-heading > span { display: inline-flex; align-items: center; gap: 6px; color: #8e8b83; font-size: 10px; white-space: nowrap; }
+.ai-shap-section { display: grid; gap: 16px; }
 .ai-shap-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(330px, .7fr); gap: 14px; }
 .ai-shap-card, .ai-equation-card, .ai-narrative-card, .ai-influence-card, .ai-latency-card { border-color: rgba(255, 255, 255, .09); border-radius: 15px; background: rgba(19, 20, 18, .74); }
 .ai-shap-card, .ai-equation-card, .ai-narrative-card { padding: 21px; }
