@@ -72,13 +72,12 @@ def test_served_feature_is_inside_training_distribution(training_frame, feature)
         )
 
 
-def test_feature_contract_is_the_expected_seven():
+def test_feature_contract_excludes_noncausal_cloud_cover():
     assert FEATURES == (
         "slant_range_km",
         "elevation_deg",
         "rain_rate_mmh",
         "humidity",
-        "cloud_cover",
         "f107_flux",
         "k_index",
     )

@@ -12,6 +12,7 @@ from ..physics import (
     calculate_atmospheric_attenuation as _canonical_atmospheric_attenuation,
     calculate_atmospheric_components as _canonical_atmospheric_components,
     calculate_fspl as _canonical_fspl,
+    calculate_ionospheric_loss as _canonical_ionospheric_loss,
     calculate_snr as _canonical_snr,
 )
 
@@ -44,6 +45,8 @@ class LinkBudgetResult:
     cn0_dbhz: float
     snr_db: float | None
     rain_attenuation_db: float
+    gas_attenuation_db: float
+    ionospheric_loss_db: float
     modcod: str
     spectral_efficiency: float | None
     bitrate_bps: float | None
@@ -61,6 +64,8 @@ class LinkBudgetResult:
             "cn0_dbhz": self.cn0_dbhz,
             "snr_db": self.snr_db,
             "rain_attenuation_db": self.rain_attenuation_db,
+            "gas_attenuation_db": self.gas_attenuation_db,
+            "ionospheric_loss_db": self.ionospheric_loss_db,
             "modcod": self.modcod,
             "spectral_efficiency": self.spectral_efficiency,
             "bitrate_bps": self.bitrate_bps,
@@ -107,8 +112,12 @@ def link_budget(
     rain_rate_mmh: float = 0.0,
     humidity: float = 50.0,
     settings: Settings | None = None,
+    f107_flux: float | None = None,
+    k_index: float | None = None,
+    physics: Any | None = None,
 ) -> LinkBudgetResult:
     settings = settings or Settings()
+    physics = physics or DEFAULT_PHYSICS
     configured_bandwidth = getattr(config, "bandwidth_hz", None)
     bandwidth = float(configured_bandwidth if configured_bandwidth is not None else settings.bandwidth_hz)
     if bandwidth <= 0:
@@ -127,6 +136,8 @@ def link_budget(
             cn0_dbhz=0.0,
             snr_db=None,
             rain_attenuation_db=0.0,
+            gas_attenuation_db=0.0,
+            ionospheric_loss_db=0.0,
             modcod="FM-voice" if analog_voice else (declared_mode or "outage"),
             spectral_efficiency=None if analog_voice else (0.0 if not declared_mode else None),
             bitrate_bps=None if analog_voice else 0.0,
@@ -147,9 +158,16 @@ def link_budget(
         elevation_deg,
         rain_rate_mmh,
         humidity,
-        DEFAULT_PHYSICS,
+        physics,
     )
-    atmospheric = rain_loss + gas_loss
+    ionospheric_loss = _canonical_ionospheric_loss(
+        config.freq_ghz,
+        elevation_deg,
+        float(settings.nominal_f107_flux if f107_flux is None else f107_flux),
+        float(settings.nominal_k_index if k_index is None else k_index),
+        physics,
+    )
+    atmospheric = rain_loss + gas_loss + ionospheric_loss
     snr = calculate_snr(fspl, atmospheric, config, bandwidth)
     cn0 = snr + 10.0 * math.log10(bandwidth)
     link_margin: float | None = None
@@ -181,6 +199,8 @@ def link_budget(
         cn0_dbhz=float(cn0),
         snr_db=float(snr),
         rain_attenuation_db=float(rain_loss),
+        gas_attenuation_db=float(gas_loss),
+        ionospheric_loss_db=float(ionospheric_loss),
         modcod=modcod,
         spectral_efficiency=efficiency,
         bitrate_bps=bitrate,
@@ -208,6 +228,8 @@ def capacity_from_profile(
         weather = weather_by_timestamp.get(timestamp, {})
         rain = float(weather.get("rain_rate_mmh", sample.get("rain_rate_mmh", 0.0)))
         humidity = float(weather.get("humidity", sample.get("humidity", 50.0)))
+        f107_flux = float(weather.get("f107_flux", sample.get("f107_flux", settings.nominal_f107_flux)))
+        k_index = float(weather.get("k_index", sample.get("k_index", settings.nominal_k_index)))
         result = link_budget(
             float(sample.get("slant_range_km", 0.0)),
             float(sample.get("elevation_deg", 0.0)),
@@ -215,6 +237,8 @@ def capacity_from_profile(
             rain,
             humidity,
             settings,
+            f107_flux,
+            k_index,
         )
         if result.bitrate_bps is not None and result.bitrate_bps > 0:
             if index + 1 < len(samples):

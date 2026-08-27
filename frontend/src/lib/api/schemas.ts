@@ -112,6 +112,9 @@ export const LiveOrbitPositionSchema = z.object({
   elevation_deg: finiteNumber,
   snr_db: finiteNumber,
   rain_atten: finiteNumber.optional(),
+  gas_atten: finiteNumber.optional(),
+  ionospheric_loss_db: finiteNumber.optional(),
+  atmospheric_loss_db: finiteNumber.optional(),
   cn0_dbhz: finiteNumber.optional(),
   is_visible: z.boolean().optional(),
   tle_age_hours: finiteNumber.optional(),
@@ -167,6 +170,8 @@ export const PassMinuteSchema = z.object({
   sat_lon: finiteNumber,
   rain_rate_delta: finiteNumber.optional(),
   elevation_vs_range: finiteNumber.optional(),
+  gas_attenuation_db: finiteNumber.optional(),
+  ionospheric_loss_db: finiteNumber.optional(),
   rank_score: finiteNumber,
   is_best_predicted: z.boolean(),
 }).passthrough();

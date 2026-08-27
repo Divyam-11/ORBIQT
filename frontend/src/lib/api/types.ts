@@ -111,6 +111,9 @@ export type LiveOrbitPosition = {
   elevation_deg: number;
   snr_db: number;
   rain_atten?: number;
+  gas_atten?: number;
+  ionospheric_loss_db?: number;
+  atmospheric_loss_db?: number;
   cn0_dbhz?: number;
   is_visible?: boolean;
   tle_age_hours?: number;
@@ -163,6 +166,8 @@ export type PassMinute = {
   sat_lon: number;
   rain_rate_delta?: number;
   elevation_vs_range?: number;
+  gas_attenuation_db?: number;
+  ionospheric_loss_db?: number;
   rank_score: number;
   is_best_predicted: boolean;
 };

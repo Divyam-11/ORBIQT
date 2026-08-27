@@ -31,9 +31,21 @@ class PhysicsConfig:
     rain_alpha: float = 1.15
     gas_coefficient: float = 0.5
     rain_reference_freq_ghz: float = 12.0
+    # The rain/gas approximation is intentionally not extrapolated into the
+    # VHF regime, where the ionospheric term below is the relevant atmospheric
+    # propagation model.
+    rain_model_min_freq_ghz: float = 1.0
     rain_height_base_km: float = 5.0
     rain_height_latitude_factor_km: float = 0.015
     gas_frequency_exponent: float = 0.5
+    # Ionospheric settings.  The TEC scale is an explicit local-path proxy:
+    # the cited fit models daily global maximum TEC, not a station-local VTEC.
+    ionosphere_vtec_scale: float = 0.2
+    ionosphere_shell_height_km: float = 350.0
+    ionosphere_effective_magnetic_field_t: float = 2e-6
+    ionosphere_max_polarization_loss_db: float = 20.0
+    ionosphere_scintillation_reference_freq_ghz: float = 1.0
+    ionosphere_kp_allowances_db: tuple[float, float, float, float] = (0.0, 0.5, 1.5, 3.0)
     noise: NoiseConfig = field(default_factory=NoiseConfig)
 
 
@@ -49,6 +61,7 @@ class GenerationConfig:
     tle_cache_dir: str = "data/tle_cache"
     weather_cache_dir: str = "data/weather_cache"
     space_weather_cache_dir: str = "data/space_weather_cache"
+    max_tle_age_hours: float = 72.0
 
 
 @dataclass(frozen=True)
@@ -121,6 +134,7 @@ class SatelliteConfig:
 class SpaceWeatherConfig:
     f107_url: str = "https://services.swpc.noaa.gov/json/f107_cm_flux.json"
     kp_url: str = "https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json"
+    historical_url: str = "https://www-app3.gfz-potsdam.de/kp_index/Kp_ap_Ap_SN_F107_since_1932.txt"
     nominal_f107_flux: float = 103.2
     nominal_k_index: float = 1.76
 
@@ -249,11 +263,14 @@ def load_dataset_config(path: str | Path = DEFAULT_CONFIG_PATH) -> DatasetConfig
         tle_cache_dir=str(generation_raw.get("tle_cache_dir", "data/tle_cache")),
         weather_cache_dir=str(generation_raw.get("weather_cache_dir", "data/weather_cache")),
         space_weather_cache_dir=str(generation_raw.get("space_weather_cache_dir", "data/space_weather_cache")),
+        max_tle_age_hours=_as_float(generation_raw, "max_tle_age_hours", 72.0),
     )
     if generation.sample_step_seconds <= 0:
         raise ValueError("generation.sample_step_seconds must be positive")
     if generation.min_pass_samples < 1:
         raise ValueError("generation.min_pass_samples must be at least one")
+    if generation.max_tle_age_hours <= 0:
+        raise ValueError("generation.max_tle_age_hours must be positive")
 
     station_items = root.get("stations")
     if not isinstance(station_items, Sequence) or isinstance(station_items, (str, bytes)) or not station_items:
@@ -325,22 +342,51 @@ def load_dataset_config(path: str | Path = DEFAULT_CONFIG_PATH) -> DatasetConfig
         rain_alpha=_as_float(physics_raw, "rain_alpha", 1.15),
         gas_coefficient=_as_float(physics_raw, "gas_coefficient", 0.5),
         rain_reference_freq_ghz=_as_float(physics_raw, "rain_reference_freq_ghz", 12.0),
+        rain_model_min_freq_ghz=_as_float(physics_raw, "rain_model_min_freq_ghz", 1.0),
         rain_height_base_km=_as_float(physics_raw, "rain_height_base_km", 5.0),
         rain_height_latitude_factor_km=_as_float(physics_raw, "rain_height_latitude_factor_km", 0.015),
         gas_frequency_exponent=_as_float(physics_raw, "gas_frequency_exponent", 0.5),
+        ionosphere_vtec_scale=_as_float(physics_raw, "ionosphere_vtec_scale", 0.2),
+        ionosphere_shell_height_km=_as_float(physics_raw, "ionosphere_shell_height_km", 350.0),
+        ionosphere_effective_magnetic_field_t=_as_float(
+            physics_raw, "ionosphere_effective_magnetic_field_t", 2e-6
+        ),
+        ionosphere_max_polarization_loss_db=_as_float(
+            physics_raw, "ionosphere_max_polarization_loss_db", 20.0
+        ),
+        ionosphere_scintillation_reference_freq_ghz=_as_float(
+            physics_raw, "ionosphere_scintillation_reference_freq_ghz", 1.0
+        ),
+        ionosphere_kp_allowances_db=tuple(
+            float(value)
+            for value in physics_raw.get("ionosphere_kp_allowances_db", (0.0, 0.5, 1.5, 3.0))
+        ),
         noise=NoiseConfig(
             scintillation_db_std=_as_float(noise_raw, "scintillation_db_std", 0.8),
             pointing_loss_db_std=_as_float(noise_raw, "pointing_loss_db_std", 0.4),
             station_offset_db_std=_as_float(noise_raw, "station_offset_db_std", 1.2),
         ),
     )
-    if physics.rain_reference_freq_ghz <= 0:
-        raise ValueError("physics.rain_reference_freq_ghz must be positive")
+    if physics.rain_reference_freq_ghz <= 0 or physics.rain_model_min_freq_ghz <= 0:
+        raise ValueError("physics rain frequencies must be positive")
+    if physics.ionosphere_vtec_scale <= 0 or physics.ionosphere_shell_height_km <= 0:
+        raise ValueError("physics ionosphere TEC scale and shell height must be positive")
+    if physics.ionosphere_effective_magnetic_field_t < 0:
+        raise ValueError("physics.ionosphere_effective_magnetic_field_t must not be negative")
+    if physics.ionosphere_max_polarization_loss_db <= 0:
+        raise ValueError("physics.ionosphere_max_polarization_loss_db must be positive")
+    if physics.ionosphere_scintillation_reference_freq_ghz <= 0:
+        raise ValueError("physics.ionosphere_scintillation_reference_freq_ghz must be positive")
+    if len(physics.ionosphere_kp_allowances_db) != 4 or any(
+        value < 0 for value in physics.ionosphere_kp_allowances_db
+    ):
+        raise ValueError("physics.ionosphere_kp_allowances_db must contain four non-negative values")
 
     space_weather_raw = _mapping(root.get("space_weather", {}), "space_weather")
     space_weather = SpaceWeatherConfig(
         f107_url=str(space_weather_raw.get("f107_url", SpaceWeatherConfig.f107_url)),
         kp_url=str(space_weather_raw.get("kp_url", SpaceWeatherConfig.kp_url)),
+        historical_url=str(space_weather_raw.get("historical_url", SpaceWeatherConfig.historical_url)),
         nominal_f107_flux=_as_float(space_weather_raw, "nominal_f107_flux", 103.2),
         nominal_k_index=_as_float(space_weather_raw, "nominal_k_index", 1.76),
     )

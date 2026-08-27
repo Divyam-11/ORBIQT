@@ -384,7 +384,17 @@ def live_orbit(
     subpoint = satellite.at(t_now).subpoint()
     topocentric = (satellite - ground_station).at(t_now)
     alt, az, distance = topocentric.altaz()
-    budget = link_budget(distance.km, alt.degrees, config, weather["rain_rate_mmh"], weather["humidity"], services.settings)
+    budget = link_budget(
+        distance.km,
+        alt.degrees,
+        config,
+        weather["rain_rate_mmh"],
+        weather["humidity"],
+        services.settings,
+        space_weather["f107_flux"],
+        space_weather["k_index"],
+        services.catalog.config.physics,
+    )
     visible = float(alt.degrees) >= station_config.min_elevation_deg
     trajectory = []
     for minute in range(90):
@@ -400,6 +410,9 @@ def live_orbit(
         "elevation_deg": float(alt.degrees),
         "snr_db": float(budget.snr_db if budget.snr_db is not None else 0.0),
         "rain_atten": float(budget.rain_attenuation_db),
+        "gas_atten": float(budget.gas_attenuation_db),
+        "ionospheric_loss_db": float(budget.ionospheric_loss_db),
+        "atmospheric_loss_db": float(budget.atmospheric_loss_db),
         "cn0_dbhz": float(budget.cn0_dbhz),
         "is_visible": visible,
         "azimuth_deg": float(az.degrees),
@@ -527,6 +540,9 @@ def fetch_live_api_pass(services: AppServices, config: LinkBudgetConfig, now: da
             weather["rain_rate_mmh"],
             weather["humidity"],
             services.settings,
+            weather["f107_flux"],
+            weather["k_index"],
+            services.catalog.config.physics,
         )
         bitrate_bps = float(budget.bitrate_bps or 0.0)
         subpoint = satellite.at(sky_time).subpoint()
@@ -546,6 +562,9 @@ def fetch_live_api_pass(services: AppServices, config: LinkBudgetConfig, now: da
                 "snr_db": float(budget.snr_db if budget.snr_db is not None else 0.0),
                 "fspl_db": float(budget.fspl_db),
                 "l_atm_db": float(budget.atmospheric_loss_db),
+                "rain_attenuation_db": float(budget.rain_attenuation_db),
+                "gas_attenuation_db": float(budget.gas_attenuation_db),
+                "ionospheric_loss_db": float(budget.ionospheric_loss_db),
                 "cn0_dbhz": float(budget.cn0_dbhz),
                 "sat_lat": float(subpoint.latitude.degrees),
                 "sat_lon": float(subpoint.longitude.degrees),
@@ -576,7 +595,10 @@ def _fallback_contributions(row: pd.Series) -> tuple[float, list[dict[str, Any]]
         "elevation_deg": (float(row["elevation_deg"]), float(row["elevation_deg"]) / 20.0),
         "rain_rate_mmh": (float(row["rain_rate_mmh"]), -float(row["rain_rate_mmh"]) * 0.5),
         "humidity": (float(row["humidity"]), -(float(row["humidity"]) - 50.0) / 200.0),
-        "cloud_cover": (float(row["cloud_cover"]), -float(row["cloud_cover"]) / 200.0),
+        "ionospheric_loss_db": (
+            float(row.get("ionospheric_loss_db", 0.0)),
+            -float(row.get("ionospheric_loss_db", 0.0)) / 2.0,
+        ),
         "f107_flux": (float(row["f107_flux"]), 0.0),
         "k_index": (float(row["k_index"]), 0.0),
     }

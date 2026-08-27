@@ -30,10 +30,10 @@ FEATURE_CONTEXT: dict[str, tuple[str, str, str]] = {
         "%",
         "modeled atmospheric humidity used by the link-budget features",
     ),
-    "cloud_cover": (
-        "Cloud cover",
-        "%",
-        "modeled cloud fraction included in the environmental context",
+    "ionospheric_loss_db": (
+        "Ionospheric loss",
+        "dB",
+        "F10.7/Kp-driven VHF propagation loss from the link-budget physics",
     ),
     "f107_flux": (
         "F10.7 solar flux",

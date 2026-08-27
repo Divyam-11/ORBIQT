@@ -17,7 +17,6 @@ FEATURES: tuple[str, ...] = (
     "elevation_deg",
     "rain_rate_mmh",
     "humidity",
-    "cloud_cover",
     "f107_flux",
     "k_index",
 )

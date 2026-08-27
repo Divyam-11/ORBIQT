@@ -16,7 +16,7 @@ from app.services.legacy import simulate_pass, simulate_test_pass
 from app.services.linkbudget import calculate_atmospheric_attenuation as serving_atmospheric_attenuation
 from app.services.linkbudget import calculate_fspl as serving_fspl
 from app.services.linkbudget import calculate_snr as serving_snr
-from app.services.ranker import FEATURES, PairwiseRanker
+from app.services.ranker import FEATURES, PairwiseRanker, RankerConfigurationError
 
 
 def _services(tmp_path: Path):
@@ -29,12 +29,9 @@ def _services(tmp_path: Path):
     )
 
 
-def test_checked_in_ranker_matches_serving_contract():
-    ranker = PairwiseRanker.load(DEFAULT_RANKER_PATH)
-
-    assert tuple(ranker.model.get_booster().feature_names) == FEATURES
-    assert tuple(item["name"] for item in ranker.info()["features"]) == FEATURES
-    assert ranker.info()["status"] == "loaded"
+def test_checked_in_v1_ranker_is_paused_until_t7_retraining():
+    with pytest.raises(RankerConfigurationError):
+        PairwiseRanker.load(DEFAULT_RANKER_PATH)
 
 
 def test_dataset_and_serving_physics_are_identical():
@@ -61,5 +58,5 @@ def test_live_simulation_uses_pairwise_ranker(tmp_path):
 
 
 def test_historical_replay_uses_model_predictions(tmp_path):
-    with pytest.raises(FileNotFoundError, match="different satellite/station roster"):
+    with pytest.raises(FileNotFoundError, match="ranker metadata features"):
         simulate_test_pass(_services(tmp_path))

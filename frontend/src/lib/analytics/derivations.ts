@@ -14,7 +14,6 @@ export const FEATURE_META: Record<string, { label: string; unit: string }> = {
   elevation_deg: { label: "Elevation angle", unit: "°" },
   rain_rate_mmh: { label: "Rain rate", unit: "mm/h" },
   humidity: { label: "Humidity", unit: "%" },
-  cloud_cover: { label: "Cloud cover", unit: "%" },
   f107_flux: { label: "F10.7 solar flux", unit: "sfu" },
   k_index: { label: "Planetary K-index", unit: "0–9" },
 };
