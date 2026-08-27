@@ -9,6 +9,7 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
+from fastapi import HTTPException
 from skyfield.api import Topos
 
 from ..config import LinkBudgetConfig
@@ -19,12 +20,55 @@ from .linkbudget import link_budget
 from .ranker import FEATURES
 
 
-def _satellite_for(services: AppServices, config: LinkBudgetConfig) -> tuple[str, Any]:
+def _tle_expired_error(snapshot: Any) -> HTTPException:
+    detail = {
+        "satellite_name": snapshot.name,
+        "norad_id": snapshot.norad_id,
+        "epoch": snapshot.epoch.isoformat(),
+        "age_hours": round(float(snapshot.age_hours), 3),
+        "max_age_hours": float(snapshot.max_age_hours),
+    }
+    return HTTPException(
+        status_code=409,
+        detail={
+            "code": "TLE_EXPIRED",
+            "message": (
+                f"TLE for {snapshot.name} is too old for prediction "
+                f"({snapshot.age_hours:.1f} hours from epoch)."
+            ),
+            "detail": detail,
+        },
+    )
+
+
+def _tle_unavailable_error(config: LinkBudgetConfig, error: Exception) -> HTTPException:
+    return HTTPException(
+        status_code=503,
+        detail={
+            "code": "TLE_UNAVAILABLE",
+            "message": f"No usable TLE is available for {config.satellite_name}.",
+            "detail": {"satellite_name": config.satellite_name, "error": str(error)},
+        },
+    )
+
+
+def _ensure_tle_snapshot(services: AppServices, config: LinkBudgetConfig) -> Any:
     try:
-        satellite_config = services.catalog.satellite(config.satellite_name)
-        return satellite_config.name, services.tle_store.get(satellite_config.name)
+        snapshot = services.tle_store.ensure_fresh(config.satellite_name)
     except KeyError as error:
-        raise ValueError(str(error.args[0] if error.args else error)) from error
+        raise _tle_unavailable_error(config, error) from error
+    if snapshot.freshness == "expired":
+        raise _tle_expired_error(snapshot)
+    return snapshot
+
+
+def _satellite_for(services: AppServices, config: LinkBudgetConfig) -> tuple[str, Any]:
+    satellite_config = services.catalog.satellite(config.satellite_name)
+    snapshot = _ensure_tle_snapshot(services, config)
+    try:
+        return satellite_config.name, services.tle_store.get(snapshot.name)
+    except KeyError as error:
+        raise _tle_unavailable_error(config, error) from error
 
 
 def _weather_values(services: AppServices) -> dict[str, float]:
@@ -48,6 +92,7 @@ def live_orbit(
     config, station_config, satellite_config = resolve_link_budget(services.catalog, config)
     satellite_name, satellite = _satellite_for(services, config)
     now = parse_datetime(now or datetime.now(timezone.utc))
+    tle_snapshot = services.tle_store.snapshot(satellite_name)
     ts = services.tle_store.ts
     t_now = ts.utc(now.year, now.month, now.day, now.hour, now.minute, now.second)
     ground_station = Topos(latitude_degrees=station_config.lat, longitude_degrees=station_config.lon, elevation_m=station_config.elevation_m)
@@ -75,7 +120,8 @@ def live_orbit(
         "is_visible": visible,
         "azimuth_deg": float(az.degrees),
         "rain_atten_provenance": "computed_link_budget",
-        "tle_age_hours": services.tle_store.snapshot(satellite_name).age_hours,
+        "tle_age_hours": tle_snapshot.age_hours,
+        "tle_freshness": tle_snapshot.freshness,
     }
     if provenance is None:
         provenance = link_budget_provenance(
@@ -93,6 +139,7 @@ def live_orbit(
             "pairing": provenance.get("pairing"),
             "bandwidth_assumption": provenance.get("bandwidth_assumption"),
             "config": provenance,
+            "tle": services.tle_store.metadata(satellite_name),
         },
     }
 
@@ -215,6 +262,7 @@ def simulate_pass(
             services.catalog.config_path,
         )
     dataframe = fetch_live_api_pass(services, config)
+    tle_snapshot = services.tle_store.snapshot(config.satellite_name)
     scores, model_version, rank_source = _rank_live_pass(services, dataframe)
     dataframe["rank_score"] = scores
     best_idx = int(dataframe["rank_score"].idxmax())
@@ -285,6 +333,7 @@ def simulate_pass(
             "source": provenance.get("source"),
             "config": provenance,
             "bandwidth_assumption": satellite_config.bandwidth_assumption,
+            "tle": services.tle_store.metadata(config.satellite_name),
         },
         "physics_receipt": {
             "bandwidth_hz": config.bandwidth_hz,
@@ -303,6 +352,12 @@ def simulate_pass(
     }
     if satellite_config.bandwidth_assumption is not None:
         response["bandwidth_assumption"] = satellite_config.bandwidth_assumption
+    response["tle"] = {
+        "epoch": tle_snapshot.epoch.isoformat(),
+        "age_hours": round(float(tle_snapshot.age_hours), 3),
+        "freshness": tle_snapshot.freshness,
+        "source": tle_snapshot.source,
+    }
     if has_ranker_receipt:
         narrative = services.gemini.explain_rank_decision(
             satellite_name=config.satellite_name,

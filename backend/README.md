@@ -72,6 +72,7 @@ POST /simulate-test-pass
 GET  /model-info
 GET  /api/satellites/search
 GET  /api/tle/{norad}
+POST /api/tle/refresh
 GET  /api/stations
 POST /api/analyze
 POST /api/explain

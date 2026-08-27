@@ -30,13 +30,19 @@ class AppServices:
     gemini: GeminiNarrativeService
     ranker_error: str | None = None
     ranker_status: str = "fallback"
+    tle_seed_error: str | None = None
     fleet_seed_error: str | None = None
 
 
 def build_services(settings: Settings) -> AppServices:
     db = Database(settings.database_path)
     catalog = CatalogService(settings.catalog_config_path)
-    tle_store = TLEStore(db)
+    tle_store = TLEStore(db, catalog, settings)
+    tle_seed_error = None
+    if tle_store.bootstrap_errors:
+        tle_seed_error = "; ".join(
+            f"{name}: {message}" for name, message in tle_store.bootstrap_errors.items()
+        )
     weather = WeatherService(db, settings)
     ranker: PairwiseRanker | None = None
     ranker_error: str | None = None
@@ -84,5 +90,6 @@ def build_services(settings: Settings) -> AppServices:
         gemini=gemini,
         ranker_error=ranker_error,
         ranker_status=ranker_status,
+        tle_seed_error=tle_seed_error,
         fleet_seed_error=fleet_seed_error,
     )

@@ -31,6 +31,10 @@ def _render_facts(facts: list[dict[str, Any]]) -> str:
     return " ".join(rendered) if rendered else "No verified explanation facts were supplied."
 
 
+def _tle_catalog_state(services) -> dict[str, Any]:
+    return services.tle_store.catalog_health()
+
+
 @router.get("/satellites")
 def get_satellites(request: Request, q: str | None = Query(default=None), limit: int | None = Query(default=None, ge=1, le=10000)) -> dict[str, Any]:
     # Full-list behaviour is retained when q/limit are absent.
@@ -41,7 +45,8 @@ def get_satellites(request: Request, q: str | None = Query(default=None), limit:
         names = [name for name in names if needle in name.casefold()]
     if limit:
         names = names[: max(1, int(limit))]
-    return {"satellites": names, "degraded": False, "source": "mission_catalog"}
+    tle_state = _tle_catalog_state(services)
+    return {"satellites": names, "degraded": tle_state["degraded"], "source": tle_state["source"]}
 
 
 @router.post("/live-orbit")
@@ -90,7 +95,20 @@ def search_satellites(request: Request, q: str | None = Query(default=None), lim
     if q:
         needle = q.strip().casefold()
         names = [name for name in names if needle in name.casefold()]
-    return {"satellites": names[: max(1, int(limit))], "degraded": False, "source": "mission_catalog"}
+    tle_state = _tle_catalog_state(services)
+    return {
+        "satellites": names[: max(1, int(limit))],
+        "degraded": tle_state["degraded"],
+        "source": tle_state["source"],
+    }
+
+
+@router.post("/api/tle/refresh")
+def refresh_tles(request: Request) -> dict[str, Any]:
+    """Force-refresh every active catalog satellite through Celestrak/cache."""
+
+    services = services_from(request)
+    return services.tle_store.refresh_catalog()
 
 
 @router.get("/api/tle/{norad}")

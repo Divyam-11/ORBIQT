@@ -26,6 +26,10 @@ class TLERecord:
     epoch: datetime
     source: str
     cache_path: Path | None
+    # For cached records this is the cache file's modification time.  Keeping
+    # it separate from the element epoch lets runtime refresh policy tell the
+    # difference between a recently downloaded set and an old cache hit.
+    fetched_at: datetime | None = None
 
 
 def _parse_tle_epoch(line1: str) -> datetime:
@@ -80,7 +84,26 @@ def _cached_tles(norad_id: int, cache_dir: Path) -> list[TLERecord]:
     records: list[TLERecord] = []
     for candidate in sorted(cache_dir.glob(f"{int(norad_id)}_*.tle")):
         try:
-            records.append(_parse_tle_text(candidate.read_text(encoding="utf-8"), norad_id, "cache", candidate))
+            record = _parse_tle_text(candidate.read_text(encoding="utf-8"), norad_id, "cache", candidate)
+            try:
+                fetched_at = datetime.fromtimestamp(candidate.stat().st_mtime, tz=UTC)
+            except OSError:
+                # A readable cache file without stat metadata is still a valid
+                # last-known-good input; the element epoch is the safest
+                # conservative fallback for its fetch age.
+                fetched_at = record.epoch
+            records.append(
+                TLERecord(
+                    norad_id=record.norad_id,
+                    name=record.name,
+                    line1=record.line1,
+                    line2=record.line2,
+                    epoch=record.epoch,
+                    source=record.source,
+                    cache_path=record.cache_path,
+                    fetched_at=fetched_at,
+                )
+            )
         except (OSError, ValueError):
             continue
     return records
@@ -112,6 +135,7 @@ def fetch_tle(
 
     cache_path = target_cache_dir / f"{record.norad_id}_{_tle_epoch_token(record.epoch)}.tle"
     cache_path.write_text(f"{record.name}\n{record.line1}\n{record.line2}\n", encoding="utf-8")
+    fetched_at = datetime.now(UTC)
     return TLERecord(
         norad_id=record.norad_id,
         name=record.name,
@@ -120,4 +144,5 @@ def fetch_tle(
         epoch=record.epoch,
         source=record.source,
         cache_path=cache_path,
+        fetched_at=fetched_at,
     )

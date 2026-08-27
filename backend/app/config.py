@@ -66,6 +66,12 @@ class Settings(BaseModel):
     dataset_path: str = str(DEFAULT_DATASET_PATH)
     ranker_path: str = str(DEFAULT_RANKER_PATH)
     catalog_config_path: str = str(DEFAULT_CATALOG_PATH)
+    # TLE age is measured from the element epoch; fetch interval is measured
+    # from the last successful provider/cache acquisition.
+    tle_warn_age_hours: float = Field(default=24.0, gt=0.0)
+    tle_max_age_hours: float = Field(default=72.0, gt=0.0)
+    tle_refresh_interval_hours: float = Field(default=24.0, gt=0.0)
+    tle_cache_dir: str = str(BACKEND_DIR / "data" / "tle_cache")
     contact_min_elevation_deg: float = Field(default=10.0, ge=0.0, le=90.0)
     contact_sample_seconds: int = Field(default=60, ge=10, le=600)
     acquisition_delay_s: int = Field(default=20, ge=0, le=600)
@@ -167,6 +173,7 @@ class Settings(BaseModel):
             "ORBIQT_DATASET_PATH": "dataset_path",
             "ORBIQT_RANKER_PATH": "ranker_path",
             "ORBIQT_CATALOG_PATH": "catalog_config_path",
+            "ORBIQT_TLE_CACHE_DIR": "tle_cache_dir",
             "ORBIQT_CPSS_CHECKPOINT_PATH": "cpss_checkpoint_path",
             "ORBIQT_CPSS_BINS_PATH": "cpss_bins_path",
             "ORBIQT_CPSS_MISSION_CONFIG_PATH": "cpss_mission_config_path",
@@ -178,6 +185,9 @@ class Settings(BaseModel):
             "ORBIQT_GEMINI_MODEL": "gemini_model",
         }
         numeric_env_map = {
+            "ORBIQT_TLE_WARN_AGE_HOURS": ("tle_warn_age_hours", float),
+            "ORBIQT_TLE_MAX_AGE_HOURS": ("tle_max_age_hours", float),
+            "ORBIQT_TLE_REFRESH_INTERVAL_HOURS": ("tle_refresh_interval_hours", float),
             "ORBIQT_CPSS_STEP_SECONDS": ("cpss_step_seconds", float),
             "ORBIQT_CPSS_MAX_STEPS": ("cpss_max_steps", int),
             "ORBIQT_CPSS_STREAM_STEPS": ("cpss_stream_steps", int),
