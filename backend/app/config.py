@@ -84,7 +84,7 @@ class Settings(BaseModel):
     nominal_cloud_cover: float = Field(default=0.0, ge=0.0, le=100.0)
     nominal_f107_flux: float = Field(default=135.0, gt=0.0)
     nominal_k_index: float = Field(default=2.0, ge=0.0, le=9.0)
-    live_weather_enabled: bool = False
+    live_weather_enabled: bool = True
     cors_origins: list[str] = Field(default_factory=lambda: ["*"])
     # Optional server-side Gemini narrative for the SHAP decision receipt.
     # Never expose this value through a frontend/public environment variable.

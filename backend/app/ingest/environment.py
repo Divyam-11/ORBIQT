@@ -65,7 +65,11 @@ def _weather_frame(payload: Mapping[str, Any], start: datetime, end_exclusive: d
     minute_index = pd.date_range(start_index.floor("min"), end_index.floor("min"), freq="min")
     if minute_index.empty:
         return pd.DataFrame()
-    frame = frame.reindex(minute_index).interpolate(method="time").ffill().bfill()
+    # Keep source observations just outside the requested window so a short
+    # pass between hourly points is time-interpolated instead of being filled
+    # with the first value inside the window.
+    interpolation_index = frame.index.union(minute_index).sort_values()
+    frame = frame.reindex(interpolation_index).interpolate(method="time").reindex(minute_index).ffill().bfill()
     frame["weather_source"] = "open_meteo"
     return frame
 

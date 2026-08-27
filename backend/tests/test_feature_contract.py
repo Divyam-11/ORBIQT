@@ -10,7 +10,7 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
-from app.config import Settings
+from app.config import LinkBudgetConfig, Settings
 from app.services.ranker import FEATURES
 
 ENVIRONMENTAL = ("rain_rate_mmh", "humidity", "cloud_cover", "f107_flux", "k_index")
@@ -29,15 +29,17 @@ def training_frame() -> pd.DataFrame:
 def _served_values() -> dict[str, float]:
     """Return the environmental vector the runtime actually sends to the ranker.
 
-    T4/T5 must replace this with a call into the real runtime path so the test
-    tracks production rather than restating a constant.
+    Keep this coupled to the live pass path so the distribution check covers
+    the same weather values production ranking receives.
     """
 
     from app.services.container import build_services
-    from app.services.legacy import _weather_values
+    from app.services.legacy import fetch_live_api_pass
 
     services = build_services(Settings())
-    return _weather_values(services)
+    frame = fetch_live_api_pass(services, LinkBudgetConfig(satellite_name="SDGSAT-1"))
+    row = frame.iloc[0]
+    return {feature: float(row[feature]) for feature in ENVIRONMENTAL}
 
 
 @pytest.mark.parametrize("feature", ENVIRONMENTAL)
