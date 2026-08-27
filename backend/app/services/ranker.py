@@ -84,6 +84,27 @@ class PairwiseRanker:
         matrix = self._matrix(frame)
         return np.asarray(self.model.predict(matrix), dtype=float)
 
+    def roster_matches(self, catalog: Any) -> bool:
+        """Return whether the artifact metadata describes the live catalog.
+
+        Older artifacts do not have a dedicated roster object, so the
+        per-satellite and per-station evaluation keys are used as the
+        backwards-compatible roster record.  A future training run can add
+        ``metadata.roster`` without changing this guard.
+        """
+
+        roster = self.metadata.get("roster")
+        if isinstance(roster, dict):
+            actual_satellites = {str(value) for value in roster.get("satellites", ())}
+            actual_stations = {str(value) for value in roster.get("stations", ())}
+        else:
+            metrics = self.metadata.get("chronological_metrics") or {}
+            actual_satellites = {str(value) for value in (metrics.get("per_satellite") or {}).keys()}
+            actual_stations = {str(value) for value in (metrics.get("per_station") or {}).keys()}
+        expected_satellites = {str(satellite.norad_id) for satellite in catalog.satellites()}
+        expected_stations = {str(station.id) for station in catalog.stations()}
+        return actual_satellites == expected_satellites and actual_stations == expected_stations
+
     def contributions(self, frame: pd.DataFrame) -> tuple[float, list[dict[str, Any]]]:
         """Return a tree contribution receipt for one or more rows."""
 

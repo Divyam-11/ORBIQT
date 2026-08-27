@@ -17,7 +17,7 @@ export type FeatureInfluenceSummary = {
 export function buildFeatureInfluence(records: InferenceRecord[]): FeatureInfluenceSummary[] {
   const buckets = new Map<string, { values: number[]; dominantRuns: number }>();
   records.forEach((record) => {
-    const contributions = record.shap_receipt.additive_contributions;
+    const contributions = record.shap_receipt?.additive_contributions ?? [];
     const dominant = contributions.reduce<typeof contributions[number] | null>((current, item) => !current || Math.abs(item.contribution) > Math.abs(current.contribution) ? item : current, null);
     contributions.forEach((item) => {
       const bucket = buckets.get(item.name) ?? { values: [], dominantRuns: 0 };
@@ -63,11 +63,12 @@ export function latencySummary(records: InferenceRecord[]) {
 }
 
 export function receiptValues(record: InferenceRecord) {
-  const contributionSum = record.shap_receipt.additive_contributions.reduce((sum, item) => sum + item.contribution, 0);
-  const receiptTotal = record.shap_receipt.base_value + contributionSum;
+  const contributionSum = record.shap_receipt?.additive_contributions.reduce((sum, item) => sum + item.contribution, 0) ?? 0;
+  const receiptTotal = (record.shap_receipt?.base_value ?? 0) + contributionSum;
   return {
     contributionSum,
     receiptTotal,
     residual: record.best_time_instance.rank_score - receiptTotal,
+    available: Boolean(record.shap_receipt),
   };
 }

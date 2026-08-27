@@ -9,8 +9,45 @@ export const LinkBudgetConfigSchema = z.object({
   freq_ghz: finiteNumber.gt(0.01).max(100),
   eirp_dbw: finiteNumber.min(-100).max(100),
   g_t_dbk: finiteNumber.min(-100).max(100),
+  station_id: z.string().trim().min(1).max(64),
   satellite_name: z.string().trim().min(1).max(160),
 });
+
+export const StationCatalogEntrySchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  lat: finiteNumber.min(-90).max(90),
+  lon: finiteNumber.min(-180).max(180),
+  elevation_m: finiteNumber.min(0),
+  min_elevation_deg: finiteNumber.min(0).max(90),
+  g_t_dbk: finiteNumber.min(-100).max(100),
+  polarization_loss_db: finiteNumber.min(0).max(100),
+  source: z.string().url(),
+  accuracy_note: z.string().nullable().optional(),
+  bandwidth_assumption: z.string().nullable().optional(),
+}).passthrough();
+
+export const SatelliteCatalogEntrySchema = z.object({
+  name: z.string().min(1),
+  norad_id: z.number().int().positive(),
+  station_id: z.string().min(1),
+  freq_ghz: finiteNumber.gt(0),
+  eirp_dbw: finiteNumber,
+  bandwidth_hz: finiteNumber.gt(0),
+  bandwidth_assumption: z.string().nullable().optional(),
+  modulation: z.string().nullable().optional(),
+  coding: z.string().nullable().optional(),
+  analog_voice: z.boolean(),
+  eirp_experimental_dbw: finiteNumber.nullable().optional(),
+  source: z.string().url(),
+}).passthrough();
+
+export const MissionConfigResponseSchema = z.object({
+  stations: z.array(StationCatalogEntrySchema).min(1),
+  satellites: z.array(SatelliteCatalogEntrySchema).min(1),
+  catalog_path: z.string().optional(),
+  source: z.string().optional(),
+}).passthrough();
 
 export const ErrorResponseSchema = z.object({
   error: z.union([z.string().min(1), z.record(z.string(), z.unknown())]),
@@ -119,7 +156,7 @@ export const SimulatePassResponseSchema = z.object({
     sar_5min: PayloadWindowSchema,
   }),
   pass_data: z.array(PassMinuteSchema).min(1),
-  shap_receipt: ShapReceiptSchema,
+  shap_receipt: ShapReceiptSchema.optional(),
   capacity_estimate: z.object({
     p10_mb: finiteNumber,
     p50_mb: finiteNumber,
@@ -128,6 +165,8 @@ export const SimulatePassResponseSchema = z.object({
   }).optional(),
   snr_source: z.string().optional(),
   model_version: z.string().optional(),
+  ranker_status: z.string().optional(),
+  bandwidth_assumption: z.string().nullable().optional(),
   data_provenance: z.record(z.string(), z.unknown()).optional(),
   physics_receipt: z.record(z.string(), z.unknown()).optional(),
 }).passthrough();

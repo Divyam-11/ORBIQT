@@ -58,6 +58,31 @@ class StationConfig:
     lon: float
     elevation_m: float
     min_elevation_deg: float = 10.0
+    # Keep the original positional fields first for compatibility with the
+    # historical weather helper.  The fields below are the authoritative
+    # receive-chain metadata served by the mission catalog.
+    name: str = ""
+    g_t_dbk: float = 0.0
+    polarization_loss_db: float = 0.0
+    source: str = ""
+    accuracy_note: str | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "name": self.name or self.id,
+            "lat": self.lat,
+            "lon": self.lon,
+            "elevation_m": self.elevation_m,
+            "min_elevation_deg": self.min_elevation_deg,
+            "g_t_dbk": self.g_t_dbk,
+            "polarization_loss_db": self.polarization_loss_db,
+            "source": self.source,
+            "accuracy_note": self.accuracy_note,
+            # Stations do not own a bandwidth assumption; this explicit null
+            # keeps the station and mission-config payloads shape-compatible.
+            "bandwidth_assumption": None,
+        }
 
 
 @dataclass(frozen=True)
@@ -66,8 +91,30 @@ class SatelliteConfig:
     norad_id: int
     freq_ghz: float
     eirp_dbw: float
-    g_t_dbk: float
     bandwidth_hz: float
+    station_id: str = ""
+    modulation: str = ""
+    coding: str | None = None
+    analog_voice: bool = False
+    source: str = ""
+    bandwidth_assumption: str | None = None
+    eirp_experimental_dbw: float | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "name": self.name,
+            "norad_id": self.norad_id,
+            "station_id": self.station_id,
+            "freq_ghz": self.freq_ghz,
+            "eirp_dbw": self.eirp_dbw,
+            "bandwidth_hz": self.bandwidth_hz,
+            "bandwidth_assumption": self.bandwidth_assumption,
+            "modulation": self.modulation or None,
+            "coding": self.coding,
+            "analog_voice": self.analog_voice,
+            "eirp_experimental_dbw": self.eirp_experimental_dbw,
+            "source": self.source,
+        }
 
 
 @dataclass(frozen=True)
@@ -158,6 +205,19 @@ def _as_int(mapping: Mapping[str, Any], key: str, default: int | None = None) ->
         raise ValueError(f"Configuration field {key} must be an integer, got {value!r}") from exc
 
 
+def _required_text(mapping: Mapping[str, Any], key: str) -> str:
+    value = mapping.get(key)
+    if value is None or not str(value).strip():
+        raise ValueError(f"Missing required text configuration field: {key}")
+    return str(value).strip()
+
+
+def _optional_float(mapping: Mapping[str, Any], key: str) -> float | None:
+    if key not in mapping or mapping.get(key) is None:
+        return None
+    return _as_float(mapping, key)
+
+
 def _mapping(value: Any, name: str) -> Mapping[str, Any]:
     if not isinstance(value, Mapping):
         raise ValueError(f"{name} must be a mapping")
@@ -201,19 +261,25 @@ def load_dataset_config(path: str | Path = DEFAULT_CONFIG_PATH) -> DatasetConfig
     stations: list[StationConfig] = []
     for item in station_items:
         station_raw = _mapping(item, "station")
+        station_id = _required_text(station_raw, "id")
         stations.append(
             StationConfig(
-                id=str(station_raw.get("id")),
+                id=station_id,
                 lat=_as_float(station_raw, "lat"),
                 lon=_as_float(station_raw, "lon"),
                 elevation_m=_as_float(station_raw, "elevation_m", station_raw.get("alt")),
                 min_elevation_deg=_as_float(station_raw, "min_elevation_deg", 10.0),
+                name=str(station_raw.get("name", station_id)).strip() or station_id,
+                g_t_dbk=_as_float(station_raw, "g_t_dbk"),
+                polarization_loss_db=_as_float(station_raw, "polarization_loss_db"),
+                source=_required_text(station_raw, "source"),
+                accuracy_note=(str(station_raw["accuracy_note"]).strip() if station_raw.get("accuracy_note") is not None else None),
             )
         )
-    if any(not station.id or station.id == "None" for station in stations):
-        raise ValueError("Every station requires a non-empty id")
     if len({station.id for station in stations}) != len(stations):
         raise ValueError("Station ids must be unique")
+    if any(station.polarization_loss_db < 0 for station in stations):
+        raise ValueError("Station polarization_loss_db must not be negative")
 
     satellite_items = root.get("satellites")
     if not isinstance(satellite_items, Sequence) or isinstance(satellite_items, (str, bytes)) or not satellite_items:
@@ -221,22 +287,36 @@ def load_dataset_config(path: str | Path = DEFAULT_CONFIG_PATH) -> DatasetConfig
     satellites: list[SatelliteConfig] = []
     for item in satellite_items:
         satellite_raw = _mapping(item, "satellite")
+        name = _required_text(satellite_raw, "name")
+        coding = satellite_raw.get("coding")
+        modulation = satellite_raw.get("modulation")
         satellites.append(
             SatelliteConfig(
-                name=str(satellite_raw.get("name")),
+                name=name,
                 norad_id=_as_int(satellite_raw, "norad_id"),
                 freq_ghz=_as_float(satellite_raw, "freq_ghz"),
                 eirp_dbw=_as_float(satellite_raw, "eirp_dbw"),
-                g_t_dbk=_as_float(satellite_raw, "g_t_dbk"),
                 bandwidth_hz=_as_float(satellite_raw, "bandwidth_hz"),
+                station_id=_required_text(satellite_raw, "station_id"),
+                modulation=str(modulation).strip() if modulation is not None else "",
+                coding=str(coding).strip() if coding is not None else None,
+                analog_voice=bool(satellite_raw.get("analog_voice", False)),
+                source=_required_text(satellite_raw, "source"),
+                bandwidth_assumption=(str(satellite_raw["bandwidth_assumption"]).strip() if satellite_raw.get("bandwidth_assumption") is not None else None),
+                eirp_experimental_dbw=_optional_float(satellite_raw, "eirp_experimental_dbw"),
             )
         )
-    if any(not satellite.name or satellite.name == "None" for satellite in satellites):
-        raise ValueError("Every satellite requires a non-empty name")
     if len({satellite.norad_id for satellite in satellites}) != len(satellites):
         raise ValueError("Satellite NORAD ids must be unique")
     if any(satellite.freq_ghz <= 0 or satellite.bandwidth_hz <= 0 for satellite in satellites):
         raise ValueError("Satellite frequency and bandwidth must be positive")
+    station_ids = {station.id for station in stations}
+    unknown_station_ids = sorted({satellite.station_id for satellite in satellites} - station_ids)
+    if unknown_station_ids:
+        raise ValueError(
+            "Satellite station_id values must refer to configured stations: "
+            + ", ".join(unknown_station_ids)
+        )
 
     physics_raw = _mapping(root.get("physics", {}), "physics")
     noise_raw = _mapping(physics_raw.get("noise", {}), "physics.noise")

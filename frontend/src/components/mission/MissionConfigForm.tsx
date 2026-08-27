@@ -6,6 +6,7 @@ import SpecularButton from "@/components/SpecularButton";
 import SatelliteSelector from "@/components/mission/SatelliteSelector";
 import type { LinkBudgetConfig } from "@/lib/api/types";
 import { validateMissionConfig } from "@/lib/mission/config";
+import { useMissionConfig } from "@/lib/mission/MissionConfigProvider";
 
 type Draft = Record<keyof LinkBudgetConfig, string>;
 
@@ -26,6 +27,7 @@ function toDraft(config: LinkBudgetConfig): Draft {
     freq_ghz: String(config.freq_ghz),
     eirp_dbw: String(config.eirp_dbw),
     g_t_dbk: String(config.g_t_dbk),
+    station_id: config.station_id,
     satellite_name: config.satellite_name,
   };
 }
@@ -38,11 +40,13 @@ function toConfig(draft: Draft): LinkBudgetConfig {
     freq_ghz: Number(draft.freq_ghz),
     eirp_dbw: Number(draft.eirp_dbw),
     g_t_dbk: Number(draft.g_t_dbk),
+    station_id: draft.station_id,
     satellite_name: draft.satellite_name,
   };
 }
 
 export default function MissionConfigForm({ initialConfig, onSubmit, onCancel, submitLabel = "Apply configuration", compact = false, autoFocus = false }: MissionConfigFormProps) {
+  const { configForSatellite } = useMissionConfig();
   const [draft, setDraft] = useState<Draft>(() => toDraft(initialConfig));
   const [error, setError] = useState("");
 
@@ -91,7 +95,7 @@ export default function MissionConfigForm({ initialConfig, onSubmit, onCancel, s
 
   return (
     <form className={`simulator-config-form ${compact ? "is-compact" : ""}`} onSubmit={submit}>
-      <SatelliteSelector value={draft.satellite_name} onChange={(value) => setField("satellite_name", value)} />
+      <SatelliteSelector value={draft.satellite_name} onChange={(value) => setDraft(toDraft(configForSatellite(value)))} />
       <div className="config-grid simulator-config-grid">
         {field("lat", "Latitude", "°", -90, "0.0001")}
         {field("lon", "Longitude", "°", -180, "0.0001")}

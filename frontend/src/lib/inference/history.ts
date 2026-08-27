@@ -25,7 +25,7 @@ export type InferenceRecord = {
     imagery_3min: PayloadWindow;
     sar_5min: PayloadWindow;
   };
-  shap_receipt: ShapReceipt;
+  shap_receipt?: ShapReceipt;
   minutes_scored: number;
   llm_status: LlmExplanationStatus;
 };
@@ -165,7 +165,8 @@ export function beginInferenceRun(config: LinkBudgetConfig): InferenceRunToken {
 export function completeInferenceRun(run: InferenceRunToken, config: LinkBudgetConfig, result: SimulatePassResponse) {
   if (typeof window === "undefined") return;
   const completedAt = new Date().toISOString();
-  const llmStatus = explanationStatus(result.shap_receipt);
+  const shapReceipt = result.shap_receipt;
+  const llmStatus = shapReceipt ? explanationStatus(shapReceipt) : "skipped";
   const record: InferenceRecord = {
     id: run.id,
     runAt: run.issuedAt,
@@ -175,10 +176,10 @@ export function completeInferenceRun(run: InferenceRunToken, config: LinkBudgetC
     latency_ms: result.latency_ms,
     best_time_instance: { ...result.best_time_instance },
     payload_windows: { ...result.payload_windows },
-    shap_receipt: {
-      ...result.shap_receipt,
-      additive_contributions: result.shap_receipt.additive_contributions.map((contribution) => ({ ...contribution })),
-    },
+    shap_receipt: shapReceipt ? {
+      ...shapReceipt,
+      additive_contributions: shapReceipt.additive_contributions.map((contribution) => ({ ...contribution })),
+    } : undefined,
     minutes_scored: result.pass_data.length,
     llm_status: llmStatus,
   };
@@ -189,17 +190,23 @@ export function completeInferenceRun(run: InferenceRunToken, config: LinkBudgetC
   const llmEvent = llmStatus === "received"
     ? event(run, completedAt, "llm_explanation", "success", "LLM explanation received", "The optional narrative was stored with the numeric SHAP receipt.", record.id)
     : llmStatus === "failed"
-      ? event(run, completedAt, "llm_explanation", "warning", "LLM explanation failed", result.shap_receipt.llm_explanation ?? "The numeric SHAP receipt remains available.", record.id)
-      : event(run, completedAt, "llm_explanation", "info", "LLM explanation skipped", "The run completed with the numeric SHAP receipt only.", record.id);
+      ? event(run, completedAt, "llm_explanation", "warning", "LLM explanation failed", shapReceipt?.llm_explanation ?? "The numeric SHAP receipt remains available.", record.id)
+      : event(run, completedAt, "llm_explanation", "info", "LLM explanation skipped", shapReceipt ? "The run completed with the numeric SHAP receipt only." : "The learned ranker is paused for roster retraining; no SHAP receipt was emitted.", record.id);
 
   const completedEvents = [
     event(run, completedAt, "pass_found", "success", "Pass found", result.pass_id, record.id),
     event(run, completedAt, "minutes_scored", "success", `${result.pass_data.length} minutes scored`, "Every returned pass minute received an ordinal rank score.", record.id),
     event(run, completedAt, "best_minute", "success", `Best minute selected at +${result.best_time_instance.minute_offset}`, `Rank score ${result.best_time_instance.rank_score.toFixed(3)} · ${result.best_time_instance.timestamp}`, record.id),
     event(run, completedAt, "windows_computed", availableWindows === 3 ? "success" : "warning", `${availableWindows} payload windows computed`, `${3 - availableWindows} payload duration${3 - availableWindows === 1 ? " was" : "s were"} unavailable for this pass.`, record.id),
-    event(run, completedAt, "shap_computed", "success", "SHAP receipt computed", `${result.shap_receipt.additive_contributions.length} signed feature contributions reconcile the decision.`, record.id),
     llmEvent,
   ];
+  if (shapReceipt) {
+    completedEvents.splice(
+      completedEvents.length - 1,
+      0,
+      event(run, completedAt, "shap_computed", "success", "SHAP receipt computed", `${shapReceipt.additive_contributions.length} signed feature contributions reconcile the decision.`, record.id),
+    );
+  }
   appendEvents(completedEvents);
   void syncInferenceHistory([record], completedEvents);
   notifyHistoryChanged();

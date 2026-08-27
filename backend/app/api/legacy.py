@@ -8,6 +8,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 
 from ..config import LinkBudgetConfig
 from ..services.legacy import live_orbit, simulate_pass, simulate_test_pass
+from ..services.catalog import link_budget_provenance, resolve_link_budget
 from ..services.ranker import FEATURES
 from .common import not_found, services_from
 from .schemas import AnalyzeRequest, ExplainRequest
@@ -34,15 +35,22 @@ def _render_facts(facts: list[dict[str, Any]]) -> str:
 def get_satellites(request: Request, q: str | None = Query(default=None), limit: int | None = Query(default=None, ge=1, le=10000)) -> dict[str, Any]:
     # Full-list behaviour is retained when q/limit are absent.
     services = services_from(request)
-    names = services.tle_store.names(q, limit)
-    return {"satellites": names, "degraded": False, "source": "builtin_tle_snapshot"}
+    names = [satellite.name for satellite in services.catalog.satellites()]
+    if q:
+        needle = q.strip().casefold()
+        names = [name for name in names if needle in name.casefold()]
+    if limit:
+        names = names[: max(1, int(limit))]
+    return {"satellites": names, "degraded": False, "source": "mission_catalog"}
 
 
 @router.post("/live-orbit")
 def live_orbit_route(config: LinkBudgetConfig, request: Request) -> dict[str, Any]:
     services = services_from(request)
     try:
-        return live_orbit(services, config)
+        resolved, station, satellite = resolve_link_budget(services.catalog, config)
+        provenance = link_budget_provenance(config, resolved, station, satellite, services.catalog.config_path)
+        return live_orbit(services, resolved, provenance=provenance)
     except ValueError as error:
         raise not_found(str(error), "SATELLITE_NOT_FOUND") from error
     except KeyError as error:
@@ -53,7 +61,9 @@ def live_orbit_route(config: LinkBudgetConfig, request: Request) -> dict[str, An
 def simulate_pass_route(config: LinkBudgetConfig, request: Request) -> dict[str, Any]:
     services = services_from(request)
     try:
-        return simulate_pass(services, config)
+        resolved, station, satellite = resolve_link_budget(services.catalog, config)
+        provenance = link_budget_provenance(config, resolved, station, satellite, services.catalog.config_path)
+        return simulate_pass(services, resolved, provenance=provenance)
     except ValueError as error:
         raise not_found(str(error), "SATELLITE_NOT_FOUND") from error
     except KeyError as error:
@@ -76,7 +86,11 @@ def simulate_test_pass_route(request: Request, pass_id: str | None = Query(defau
 @router.get("/api/satellites/search")
 def search_satellites(request: Request, q: str | None = Query(default=None), limit: int = Query(default=50, ge=1, le=10000)) -> dict[str, Any]:
     services = services_from(request)
-    return {"satellites": services.tle_store.names(q, limit), "degraded": False}
+    names = [satellite.name for satellite in services.catalog.satellites()]
+    if q:
+        needle = q.strip().casefold()
+        names = [name for name in names if needle in name.casefold()]
+    return {"satellites": names[: max(1, int(limit))], "degraded": False, "source": "mission_catalog"}
 
 
 @router.get("/api/tle/{norad}")
@@ -91,11 +105,16 @@ def tle_metadata(norad: int, request: Request) -> dict[str, Any]:
 
 @router.get("/api/stations")
 def stations(request: Request) -> list[dict[str, Any]]:
-    del request
-    return [
-        {"id": "patiala", "name": "Patiala", "lat": 30.3398, "lon": 76.3869, "elevation_m": 250.0},
-        {"id": "bengaluru", "name": "Bengaluru", "lat": 12.9716, "lon": 77.5946, "elevation_m": 900.0},
-    ]
+    services = services_from(request)
+    return [station.to_dict() for station in services.catalog.stations()]
+
+
+@router.get("/api/mission-config")
+def mission_config(request: Request) -> dict[str, Any]:
+    """Stations, satellites, and their RF parameters for client consumers."""
+
+    services = services_from(request)
+    return services.catalog.mission_config()
 
 
 @router.post("/api/analyze")
@@ -152,7 +171,7 @@ def model_info(request: Request) -> dict[str, Any]:
         return services.ranker.info()
     return {
         "model_version": "physics-fallback",
-        "status": "fallback",
+        "status": getattr(services, "ranker_status", "fallback"),
         "artifact_path": services.settings.ranker_path,
         "features": [{"name": feature, "display_name": feature.replace("_", " ").title(), "unit": "model_feature"} for feature in FEATURES],
         "metrics": {},

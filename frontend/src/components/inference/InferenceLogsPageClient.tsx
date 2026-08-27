@@ -144,10 +144,14 @@ function ConfigurationDetail({ record }: { record: InferenceRecord }) {
 }
 
 function ShapDetail({ record }: { record: InferenceRecord }) {
-  const contributions = [...record.shap_receipt.additive_contributions].sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution));
+  if (!record.shap_receipt) {
+    return <section className="ai-shap-section" aria-label="SHAP receipt unavailable"><SpotlightCard className="ai-narrative-empty" spotlightColor="rgba(242, 121, 27, 0.09)"><Info size={17} /><div><strong>SHAP receipt unavailable</strong><p>The learned ranker was paused while the roster was retrained, so this run has no fabricated explanation.</p></div></SpotlightCard></section>;
+  }
+  const receiptData = record.shap_receipt;
+  const contributions = [...receiptData.additive_contributions].sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution));
   const maxAbs = Math.max(...contributions.map((item) => Math.abs(item.contribution)), .0001);
   const receipt = receiptValues(record);
-  const explanation = record.shap_receipt.llm_explanation;
+  const explanation = receiptData.llm_explanation;
   const showNarrative = record.llm_status === "received" && explanation;
   return (
     <section className="ai-shap-section" aria-labelledby="ai-shap-title" data-scroll-reveal="up">
@@ -166,7 +170,7 @@ function ShapDetail({ record }: { record: InferenceRecord }) {
         <div className="ai-receipt-column">
           <SpotlightCard className="ai-equation-card" spotlightColor="rgba(101, 214, 146, 0.08)">
             <div className="ai-card-heading"><div><h3>Additivity check</h3><p>Stored numbers reconcile to the selected rank.</p></div><CheckCircle2 size={18} /></div>
-            <div className="ai-equation"><div><span>BASE</span><b>{formatNumber(record.shap_receipt.base_value, 4)}</b></div><em>+</em><div><span>EFFECTS</span><b>{formatSigned(receipt.contributionSum, 4)}</b></div><em>=</em><div className="is-final"><span>RANK</span><b>{formatNumber(record.best_time_instance.rank_score, 4)}</b></div></div>
+            <div className="ai-equation"><div><span>BASE</span><b>{formatNumber(receiptData.base_value, 4)}</b></div><em>+</em><div><span>EFFECTS</span><b>{formatSigned(receipt.contributionSum, 4)}</b></div><em>=</em><div className="is-final"><span>RANK</span><b>{formatNumber(record.best_time_instance.rank_score, 4)}</b></div></div>
             <p>Ordinal ranking evidence only. It is not confidence, probability, or link availability.</p>
           </SpotlightCard>
           {showNarrative ? <SpotlightCard className="ai-narrative-card" spotlightColor="rgba(242, 121, 27, 0.09)"><div className="ai-card-heading"><div><h3>Stored model narrative</h3><p>Generated from the receipt at run time.</p></div><Sparkles size={18} /></div><div className="ai-markdown"><ReactMarkdown>{explanation}</ReactMarkdown></div></SpotlightCard> : <div className={`ai-narrative-empty is-${record.llm_status}`}><Info size={17} /><div><strong>{record.llm_status === "failed" ? "Narrative generation failed" : "Narrative was skipped"}</strong><p>The complete numeric SHAP receipt remains available and is the authoritative explanation.</p></div></div>}

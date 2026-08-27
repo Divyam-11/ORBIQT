@@ -89,4 +89,5 @@ def calculate_snr(fspl: float, l_atm: float, config: Any, bandwidth_hz: float | 
     if bandwidth <= 0:
         raise ValueError("Bandwidth must be positive")
     bandwidth_db = 10.0 * np.log10(bandwidth)
-    return float(config.eirp_dbw - fspl - l_atm + config.g_t_dbk + 228.6 - bandwidth_db)
+    polarization_loss = max(0.0, float(getattr(config, "polarization_loss_db", 0.0) or 0.0))
+    return float(config.eirp_dbw - fspl - l_atm + config.g_t_dbk + 228.6 - bandwidth_db - polarization_loss)

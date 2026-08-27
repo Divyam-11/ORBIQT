@@ -5,7 +5,44 @@ export type LinkBudgetConfig = {
   freq_ghz: number;
   eirp_dbw: number;
   g_t_dbk: number;
+  station_id: string;
   satellite_name: string;
+};
+
+export type StationCatalogEntry = {
+  id: string;
+  name: string;
+  lat: number;
+  lon: number;
+  elevation_m: number;
+  min_elevation_deg: number;
+  g_t_dbk: number;
+  polarization_loss_db: number;
+  source: string;
+  accuracy_note?: string | null;
+  bandwidth_assumption?: string | null;
+};
+
+export type SatelliteCatalogEntry = {
+  name: string;
+  norad_id: number;
+  station_id: string;
+  freq_ghz: number;
+  eirp_dbw: number;
+  bandwidth_hz: number;
+  bandwidth_assumption?: string | null;
+  modulation?: string | null;
+  coding?: string | null;
+  analog_voice: boolean;
+  eirp_experimental_dbw?: number | null;
+  source: string;
+};
+
+export type MissionConfigResponse = {
+  stations: StationCatalogEntry[];
+  satellites: SatelliteCatalogEntry[];
+  catalog_path?: string;
+  source?: string;
 };
 
 export type SatelliteListResponse = {
@@ -106,10 +143,12 @@ export type SimulatePassResponse = {
     sar_5min: PayloadWindow;
   };
   pass_data: PassMinute[];
-  shap_receipt: ShapReceipt;
+  shap_receipt?: ShapReceipt;
   capacity_estimate?: { p10_mb: number; p50_mb: number; p90_mb: number; outage_probability?: number };
   snr_source?: string;
   model_version?: string;
+  ranker_status?: string;
+  bandwidth_assumption?: string | null;
   data_provenance?: Record<string, unknown>;
   physics_receipt?: Record<string, unknown>;
 };

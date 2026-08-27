@@ -17,10 +17,10 @@ except ModuleNotFoundError:  # pragma: no cover - supports repository-root pytes
 def test_default_config_is_multi_target_and_multi_station():
     config = pipeline.load_dataset_config(Path(__file__).parents[1] / "config" / "dataset.yaml")
 
-    assert {satellite.norad_id for satellite in config.satellites} == {25544, 39634}
-    assert {station.id for station in config.stations} == {"patiala", "bengaluru"}
-    assert config.satellites[0].bandwidth_hz == 25000
-    assert config.satellites[1].bandwidth_hz == 36000000
+    assert {satellite.norad_id for satellite in config.satellites} == {25544, 49387}
+    assert {station.id for station in config.stations} == {"kmitl", "miyun"}
+    assert config.satellites[0].bandwidth_hz == 10000
+    assert config.satellites[1].bandwidth_hz == 370000000
 
 
 def test_frequency_aware_rain_model_distinguishes_vhf_and_ku():
@@ -63,8 +63,8 @@ def test_chronological_split_keeps_passes_together_and_uses_new_labels(tmp_path)
                 {
                     "pass_id": f"25544_p{pass_index}",
                     "timestamp": f"2026-08-{pass_index + 1:02d}T00:0{sample_index}:00Z",
-                    "satellite_norad": 25544 if pass_index % 2 == 0 else 39634,
-                    "station_id": "patiala" if pass_index < 5 else "bengaluru",
+                    "satellite_norad": 25544 if pass_index % 2 == 0 else 49387,
+                    "station_id": "kmitl" if pass_index < 5 else "miyun",
                     "elevation_deg": 20.0 + sample_index * 20.0,
                     "slant_range_km": 1500.0,
                     "snr_db": float(sample_index + pass_index % 3),

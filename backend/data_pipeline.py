@@ -163,14 +163,15 @@ load_config = load_dataset_config
 class LinkBudgetConfig:
     """Per-link RF configuration retained for compatibility with callers."""
 
-    lat: float = 30.3398
-    lon: float = 76.3869
-    elevation_m: float = 250.0
-    freq_ghz: float = 12.0
-    eirp_dbw: float = 50.0
-    g_t_dbk: float = 15.0
-    satellite_name: str = "SENTINEL-1A"
-    bandwidth_hz: float = 36e6
+    lat: float
+    lon: float
+    elevation_m: float
+    freq_ghz: float
+    eirp_dbw: float
+    g_t_dbk: float
+    satellite_name: str
+    bandwidth_hz: float
+    polarization_loss_db: float = 0.0
 
 
 DATASET_COLUMNS = [
@@ -496,9 +497,10 @@ def generate_historical_dataset(
                 elevation_m=station.elevation_m,
                 freq_ghz=satellite_config.freq_ghz,
                 eirp_dbw=satellite_config.eirp_dbw,
-                g_t_dbk=satellite_config.g_t_dbk,
+                g_t_dbk=station.g_t_dbk,
                 satellite_name=satellite_config.name,
                 bandwidth_hz=satellite_config.bandwidth_hz,
+                polarization_loss_db=station.polarization_loss_db,
             )
             for station in dataset_config.stations
         }
@@ -585,7 +587,7 @@ def generate_historical_dataset(
                             "band": _band_for_frequency(satellite_config.freq_ghz),
                             "bandwidth_hz": satellite_config.bandwidth_hz,
                             "eirp_dbw": satellite_config.eirp_dbw,
-                            "g_t_dbk": satellite_config.g_t_dbk,
+                            "g_t_dbk": station.g_t_dbk,
                             "tle_epoch": tle.epoch.isoformat().replace("+00:00", "Z"),
                             "tle_age_hours": tle_age_hours,
                             "slant_range_km": float(distance.km),

@@ -20,6 +20,7 @@ except ImportError:  # pragma: no cover - dependency is declared in requirements
 DEFAULT_DATABASE_PATH = BACKEND_DIR / "data" / "orbiqt.db"
 DEFAULT_DATASET_PATH = BACKEND_DIR / "data" / "datasets" / "historical_multi_target_v1" / "historical_training_data.csv"
 DEFAULT_RANKER_PATH = BACKEND_DIR / "sat_xai_ranker.json"
+DEFAULT_CATALOG_PATH = BACKEND_DIR / "config" / "dataset.yaml"
 DEFAULT_CPSS_CHECKPOINT_PATH = BACKEND_DIR / "models" / "cpss_schema2.pt"
 DEFAULT_CPSS_BINS_PATH = BACKEND_DIR / "data" / "seeds" / "eurosat_bins.npz"
 DEFAULT_CPSS_MISSION_CONFIG_PATH = BACKEND_DIR / "data" / "seeds" / "mission_config.yaml"
@@ -27,15 +28,29 @@ DEFAULT_CPSS_FLEET_SEED_PATH = BACKEND_DIR / "data" / "seeds" / "cpss_fleet.json
 
 
 class LinkBudgetConfig(BaseModel):
-    """Physics inputs accepted by the live pass and orbit endpoints."""
+    """Client request plus the catalog-resolved values used by the physics path.
 
-    lat: float = Field(default=30.3398, ge=-90.0, le=90.0)
-    lon: float = Field(default=76.3869, ge=-180.0, le=180.0)
-    elevation_m: float = Field(default=250.0, ge=0.0, le=10000.0)
-    freq_ghz: float = Field(default=12.0, gt=0.01, le=100.0)
-    eirp_dbw: float = Field(default=50.0, ge=-100.0, le=100.0)
-    g_t_dbk: float = Field(default=15.0, ge=-100.0, le=100.0)
-    satellite_name: str = Field(default="SENTINEL-1A", min_length=1, max_length=160)
+    The RF and station fields are optional at the HTTP boundary because the
+    catalog fills them.  They intentionally have no mission-specific numeric
+    defaults: a request must resolve against ``dataset.yaml`` before it can be
+    used for a calculation.
+    """
+
+    lat: float | None = Field(default=None, ge=-90.0, le=90.0)
+    lon: float | None = Field(default=None, ge=-180.0, le=180.0)
+    elevation_m: float | None = Field(default=None, ge=0.0, le=10000.0)
+    freq_ghz: float | None = Field(default=None, gt=0.01, le=100.0)
+    eirp_dbw: float | None = Field(default=None, ge=-100.0, le=100.0)
+    g_t_dbk: float | None = Field(default=None, ge=-100.0, le=100.0)
+    bandwidth_hz: float | None = Field(default=None, gt=0.0)
+    polarization_loss_db: float | None = Field(default=None, ge=0.0, le=100.0)
+    modulation: str | None = Field(default=None, max_length=64)
+    coding: str | None = Field(default=None, max_length=128)
+    analog_voice: bool | None = None
+    bandwidth_assumption: str | None = Field(default=None, max_length=2000)
+    pairing: str | None = Field(default=None, max_length=32)
+    station_id: str | None = Field(default=None, max_length=64)
+    satellite_name: str = Field(..., min_length=1, max_length=160)
 
     @field_validator("satellite_name")
     @classmethod
@@ -50,6 +65,7 @@ class Settings(BaseModel):
     database_path: str = str(DEFAULT_DATABASE_PATH)
     dataset_path: str = str(DEFAULT_DATASET_PATH)
     ranker_path: str = str(DEFAULT_RANKER_PATH)
+    catalog_config_path: str = str(DEFAULT_CATALOG_PATH)
     contact_min_elevation_deg: float = Field(default=10.0, ge=0.0, le=90.0)
     contact_sample_seconds: int = Field(default=60, ge=10, le=600)
     acquisition_delay_s: int = Field(default=20, ge=0, le=600)
@@ -150,6 +166,7 @@ class Settings(BaseModel):
             "ORBIQT_DATABASE_PATH": "database_path",
             "ORBIQT_DATASET_PATH": "dataset_path",
             "ORBIQT_RANKER_PATH": "ranker_path",
+            "ORBIQT_CATALOG_PATH": "catalog_config_path",
             "ORBIQT_CPSS_CHECKPOINT_PATH": "cpss_checkpoint_path",
             "ORBIQT_CPSS_BINS_PATH": "cpss_bins_path",
             "ORBIQT_CPSS_MISSION_CONFIG_PATH": "cpss_mission_config_path",

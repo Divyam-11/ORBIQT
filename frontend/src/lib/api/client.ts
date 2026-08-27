@@ -2,6 +2,7 @@ import {
   ErrorResponseSchema,
   LinkBudgetConfigSchema,
   LiveOrbitResponseSchema,
+  MissionConfigResponseSchema,
   ModelInfoSchema,
   SatelliteListResponseSchema,
   SimulatePassResponseSchema,
@@ -10,6 +11,7 @@ import {
 import type {
   LinkBudgetConfig,
   LiveOrbitResponse,
+  MissionConfigResponse,
   ModelInfo,
   SatelliteListResponse,
   SimulatePassResponse,
@@ -75,6 +77,14 @@ export function buildLiveOrbitStreamUrl(config: LinkBudgetConfig) {
 
 export async function fetchSatellites(signal?: AbortSignal): Promise<SatelliteListResponse> {
   return request("/satellites", { method: "GET", signal }, (payload) => SatelliteListResponseSchema.parse(payload));
+}
+
+export async function fetchMissionConfig(signal?: AbortSignal): Promise<MissionConfigResponse> {
+  return request(
+    "/api/mission-config",
+    { method: "GET", signal },
+    (payload) => MissionConfigResponseSchema.parse(payload),
+  );
 }
 
 export async function fetchLiveOrbit(config: LinkBudgetConfig, signal?: AbortSignal): Promise<LiveOrbitResponse> {

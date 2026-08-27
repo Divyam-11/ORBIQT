@@ -13,6 +13,7 @@ from skyfield.api import Topos
 
 from ..config import LinkBudgetConfig
 from ..utils import parse_datetime
+from .catalog import link_budget_provenance, resolve_link_budget
 from .container import AppServices
 from .linkbudget import link_budget
 from .ranker import FEATURES
@@ -20,7 +21,8 @@ from .ranker import FEATURES
 
 def _satellite_for(services: AppServices, config: LinkBudgetConfig) -> tuple[str, Any]:
     try:
-        return config.satellite_name.strip(), services.tle_store.get(config.satellite_name)
+        satellite_config = services.catalog.satellite(config.satellite_name)
+        return satellite_config.name, services.tle_store.get(satellite_config.name)
     except KeyError as error:
         raise ValueError(str(error.args[0] if error.args else error)) from error
 
@@ -36,18 +38,25 @@ def _weather_values(services: AppServices) -> dict[str, float]:
     }
 
 
-def live_orbit(services: AppServices, config: LinkBudgetConfig, now: datetime | None = None) -> dict[str, Any]:
+def live_orbit(
+    services: AppServices,
+    config: LinkBudgetConfig,
+    now: datetime | None = None,
+    *,
+    provenance: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    config, station_config, satellite_config = resolve_link_budget(services.catalog, config)
     satellite_name, satellite = _satellite_for(services, config)
     now = parse_datetime(now or datetime.now(timezone.utc))
     ts = services.tle_store.ts
     t_now = ts.utc(now.year, now.month, now.day, now.hour, now.minute, now.second)
-    ground_station = Topos(latitude_degrees=config.lat, longitude_degrees=config.lon, elevation_m=config.elevation_m)
+    ground_station = Topos(latitude_degrees=station_config.lat, longitude_degrees=station_config.lon, elevation_m=station_config.elevation_m)
     subpoint = satellite.at(t_now).subpoint()
     topocentric = (satellite - ground_station).at(t_now)
     alt, az, distance = topocentric.altaz()
     weather = _weather_values(services)
     budget = link_budget(distance.km, alt.degrees, config, weather["rain_rate_mmh"], weather["humidity"], services.settings)
-    visible = float(alt.degrees) >= services.settings.contact_min_elevation_deg
+    visible = float(alt.degrees) >= station_config.min_elevation_deg
     trajectory = []
     for minute in range(90):
         future = now + timedelta(minutes=minute)
@@ -68,17 +77,35 @@ def live_orbit(services: AppServices, config: LinkBudgetConfig, now: datetime | 
         "rain_atten_provenance": "computed_link_budget",
         "tle_age_hours": services.tle_store.snapshot(satellite_name).age_hours,
     }
-    return {"satellite": satellite_name, "current_position": current_position, "trajectory": trajectory}
+    if provenance is None:
+        provenance = link_budget_provenance(
+            config,
+            config,
+            station_config,
+            satellite_config,
+            services.catalog.config_path,
+        )
+    return {
+        "satellite": satellite_name,
+        "current_position": current_position,
+        "trajectory": trajectory,
+        "data_provenance": {
+            "pairing": provenance.get("pairing"),
+            "bandwidth_assumption": provenance.get("bandwidth_assumption"),
+            "config": provenance,
+        },
+    }
 
 
 def _next_pass(services: AppServices, config: LinkBudgetConfig, now: datetime) -> tuple[Any, datetime, datetime]:
+    config, station_config, _satellite_config = resolve_link_budget(services.catalog, config)
     satellite_name, satellite = _satellite_for(services, config)
-    station = Topos(latitude_degrees=config.lat, longitude_degrees=config.lon, elevation_m=config.elevation_m)
+    station = Topos(latitude_degrees=station_config.lat, longitude_degrees=station_config.lon, elevation_m=station_config.elevation_m)
     ts = services.tle_store.ts
     end = now + timedelta(hours=48)
     start_ts = ts.utc(now.year, now.month, now.day, now.hour, now.minute, now.second)
     end_ts = ts.utc(end.year, end.month, end.day, end.hour, end.minute, end.second)
-    times, events = satellite.find_events(station, start_ts, end_ts, altitude_degrees=services.settings.contact_min_elevation_deg)
+    times, events = satellite.find_events(station, start_ts, end_ts, altitude_degrees=station_config.min_elevation_deg)
     aos: datetime | None = None
     for sky_time, event in zip(times, events):
         timestamp = parse_datetime(sky_time.utc_datetime())
@@ -92,9 +119,10 @@ def _next_pass(services: AppServices, config: LinkBudgetConfig, now: datetime) -
 def fetch_live_api_pass(services: AppServices, config: LinkBudgetConfig, now: datetime | None = None) -> pd.DataFrame:
     """Build a minute-resolution pass table from the canonical link budget."""
 
+    config, station_config, _satellite_config = resolve_link_budget(services.catalog, config)
     now = parse_datetime(now or datetime.now(timezone.utc))
     satellite, pass_start, pass_end = _next_pass(services, config, now)
-    station = Topos(latitude_degrees=config.lat, longitude_degrees=config.lon, elevation_m=config.elevation_m)
+    station = Topos(latitude_degrees=station_config.lat, longitude_degrees=station_config.lon, elevation_m=station_config.elevation_m)
     ts = services.tle_store.ts
     weather = _weather_values(services)
     rows: list[dict[str, Any]] = []
@@ -105,6 +133,7 @@ def fetch_live_api_pass(services: AppServices, config: LinkBudgetConfig, now: da
         topocentric = (satellite - station).at(sky_time)
         alt, _az, distance = topocentric.altaz()
         budget = link_budget(distance.km, alt.degrees, config, weather["rain_rate_mmh"], weather["humidity"], services.settings)
+        bitrate_bps = float(budget.bitrate_bps or 0.0)
         subpoint = satellite.at(sky_time).subpoint()
         rows.append(
             {
@@ -123,7 +152,12 @@ def fetch_live_api_pass(services: AppServices, config: LinkBudgetConfig, now: da
                 "cn0_dbhz": float(budget.cn0_dbhz),
                 "sat_lat": float(subpoint.latitude.degrees),
                 "sat_lon": float(subpoint.longitude.degrees),
-                "capacity_bytes": float(budget.bitrate_bps * 60 / 8.0 * (1.0 - services.settings.protocol_overhead_frac)),
+                "capacity_bytes": float(bitrate_bps * 60 / 8.0 * (1.0 - services.settings.protocol_overhead_frac)),
+                "bandwidth_hz": budget.bandwidth_hz,
+                "modcod": budget.modcod,
+                "modulation": budget.modulation,
+                "coding": budget.coding,
+                "link_margin_db": budget.link_margin_db,
                 "snr_source": "physics_only",
             }
         )
@@ -164,8 +198,22 @@ def _rank_live_pass(services: AppServices, dataframe: pd.DataFrame) -> tuple[np.
         return physics_scores, "physics-fallback", "physics_fallback"
 
 
-def simulate_pass(services: AppServices, config: LinkBudgetConfig) -> dict[str, Any]:
+def simulate_pass(
+    services: AppServices,
+    config: LinkBudgetConfig,
+    *,
+    provenance: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     started = time.perf_counter()
+    config, station_config, satellite_config = resolve_link_budget(services.catalog, config)
+    if provenance is None:
+        provenance = link_budget_provenance(
+            config,
+            config,
+            station_config,
+            satellite_config,
+            services.catalog.config_path,
+        )
     dataframe = fetch_live_api_pass(services, config)
     scores, model_version, rank_source = _rank_live_pass(services, dataframe)
     dataframe["rank_score"] = scores
@@ -191,7 +239,8 @@ def simulate_pass(services: AppServices, config: LinkBudgetConfig) -> dict[str, 
 
     total_capacity = max(0, int(round(float(dataframe["capacity_bytes"].sum()))))
     top = dataframe.loc[best_idx]
-    if services.ranker is not None and rank_source == "pairwise_ranker":
+    has_ranker_receipt = services.ranker is not None and rank_source == "pairwise_ranker"
+    if has_ranker_receipt:
         try:
             base, contributions = services.ranker.contributions(dataframe.loc[[best_idx]])
         except Exception:
@@ -208,17 +257,7 @@ def simulate_pass(services: AppServices, config: LinkBudgetConfig) -> dict[str, 
             "minute_offset": int(next_best["minute_offset"]),
             "rank_score": float(next_best["rank_score"]),
         }
-    narrative = services.gemini.explain_rank_decision(
-        satellite_name=config.satellite_name,
-        pass_id=pass_id,
-        minute_offset=int(top["minute_offset"]),
-        timestamp=str(top["timestamp"]),
-        rank_score=float(top["rank_score"]),
-        base_value=float(base),
-        contributions=contributions,
-        runner_up=runner_up,
-    )
-    return {
+    response: dict[str, Any] = {
         "pass_id": pass_id,
         "latency_ms": round((time.perf_counter() - started) * 1000.0, 2),
         "best_time_instance": {
@@ -228,11 +267,6 @@ def simulate_pass(services: AppServices, config: LinkBudgetConfig) -> dict[str, 
         },
         "payload_windows": windows,
         "pass_data": dataframe.replace({np.nan: None}).to_dict(orient="records"),
-        "shap_receipt": {
-            "base_value": round(float(base), 6),
-            "additive_contributions": contributions,
-            **narrative.as_receipt_fields(),
-        },
         "capacity_estimate": {
             "p10_mb": round(total_capacity * 0.78 / 1e6, 3),
             "p50_mb": round(total_capacity / 1e6, 3),
@@ -247,14 +281,45 @@ def simulate_pass(services: AppServices, config: LinkBudgetConfig) -> dict[str, 
             "snr": "computed_link_budget",
             "ranking": rank_source,
             "model": model_version,
+            "pairing": provenance.get("pairing"),
+            "source": provenance.get("source"),
+            "config": provenance,
+            "bandwidth_assumption": satellite_config.bandwidth_assumption,
         },
         "physics_receipt": {
-            "bandwidth_hz": services.settings.bandwidth_hz,
+            "bandwidth_hz": config.bandwidth_hz,
+            "station_id": config.station_id,
+            "freq_ghz": config.freq_ghz,
+            "eirp_dbw": config.eirp_dbw,
+            "g_t_dbk": config.g_t_dbk,
+            "polarization_loss_db": config.polarization_loss_db,
+            "modulation": config.modulation,
+            "coding": config.coding,
             "acquisition_delay_s": services.settings.acquisition_delay_s,
             "protocol_overhead_frac": services.settings.protocol_overhead_frac,
             "retransmission_allowance_frac": services.settings.retransmission_allowance_frac,
         },
+        "ranker_status": getattr(services, "ranker_status", "fallback"),
     }
+    if satellite_config.bandwidth_assumption is not None:
+        response["bandwidth_assumption"] = satellite_config.bandwidth_assumption
+    if has_ranker_receipt:
+        narrative = services.gemini.explain_rank_decision(
+            satellite_name=config.satellite_name,
+            pass_id=pass_id,
+            minute_offset=int(top["minute_offset"]),
+            timestamp=str(top["timestamp"]),
+            rank_score=float(top["rank_score"]),
+            base_value=float(base),
+            contributions=contributions,
+            runner_up=runner_up,
+        )
+        response["shap_receipt"] = {
+            "base_value": round(float(base), 6),
+            "additive_contributions": contributions,
+            **narrative.as_receipt_fields(),
+        }
+    return response
 
 
 def _test_pass_ids(dataframe: pd.DataFrame) -> set[str]:

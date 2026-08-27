@@ -248,11 +248,15 @@ function PayloadWindowGrid({
 }
 
 function ShapReceipt({ result }: { result: SimulatePassResponse }) {
-  const contributions = [...result.shap_receipt.additive_contributions].sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution));
+  if (!result.shap_receipt) {
+    return <section className="analytics-shap-section" data-scroll-reveal="up" aria-label="SHAP receipt unavailable"><SpotlightCard className="shap-receipt-card" spotlightColor="rgba(242, 121, 27, 0.12)"><div className="shap-card-heading"><div><div className="eyebrow">EXPLAINABILITY PAUSED</div><h2>SHAP receipt unavailable.</h2><p>The learned ranker is paused while the model is retrained for the current satellite and station roster.</p></div><Info size={18} /></div></SpotlightCard></section>;
+  }
+  const receipt = result.shap_receipt;
+  const contributions = [...receipt.additive_contributions].sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution));
   const maxAbs = Math.max(...contributions.map((item) => Math.abs(item.contribution)), 0.0001);
   const finalScore = result.best_time_instance.rank_score;
-  const contributionSum = result.shap_receipt.additive_contributions.reduce((sum, item) => sum + item.contribution, 0);
-  const receiptTotal = result.shap_receipt.base_value + contributionSum;
+  const contributionSum = receipt.additive_contributions.reduce((sum, item) => sum + item.contribution, 0);
+  const receiptTotal = receipt.base_value + contributionSum;
   const residual = finalScore - receiptTotal;
   return (
     <section className="analytics-shap-section" data-scroll-reveal="up" aria-labelledby="shap-title">
@@ -277,7 +281,7 @@ function ShapReceipt({ result }: { result: SimulatePassResponse }) {
         <SpotlightCard className="shap-receipt-card" spotlightColor="rgba(101, 214, 146, 0.09)">
           <div className="shap-card-heading"><div><h3>The additivity receipt</h3><p>Every driver reconciles to the model score.</p></div><Sparkles size={18} color="#f2791b" aria-hidden="true" /></div>
           <div className="receipt-equation">
-            <div><small>BASE VALUE</small><b>{formatNumber(result.shap_receipt.base_value, 4)}</b></div>
+            <div><small>BASE VALUE</small><b>{formatNumber(receipt.base_value, 4)}</b></div>
             <span>+</span>
             <div><small>FEATURE EFFECTS</small><b>{formatSigned(contributionSum, 4)}</b></div>
             <span>=</span>
@@ -364,7 +368,7 @@ function LoadedAnalysis({ result, config, mounted, runAt, initialPayload }: { re
       <PassProfileChart data={result.pass_data} bestMinute={result.best_time_instance.minute_offset} selectedWindow={availableWindow} view={view} onViewChange={setView} />
       <PayloadWindowGrid result={result} selected={selectedPayload} onSelect={setSelectedPayload} />
       <ShapReceipt result={result} />
-      <AiNarrative explanation={result.shap_receipt.llm_explanation} status={result.shap_receipt.llm_status} provider={result.shap_receipt.llm_provider} />
+      <AiNarrative explanation={result.shap_receipt?.llm_explanation} status={result.shap_receipt?.llm_status} provider={result.shap_receipt?.llm_provider} />
       <ScheduleActions result={result} config={config} selected={selectedPayload} />
     </div>
   );

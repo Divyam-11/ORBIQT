@@ -13,30 +13,55 @@ generation:
   space_weather_cache_dir: "data/space_weather_cache"
 
 stations:
-  - id: patiala
-    lat: 30.3398
-    lon: 76.3869
-    elevation_m: 250.0
+  - id: kmitl
+    name: "IAAI / KMITL, Thailand"
+    lat: 13.7276519
+    lon: 100.7768016
+    elevation_m: 7.0            # supplied terrain estimate, not a surveyed antenna height
     min_elevation_deg: 10.0
-  - id: bengaluru
-    lat: 12.9716
-    lon: 77.5946
-    elevation_m: 900.0
-    min_elevation_deg: 10.0
+    g_t_dbk: -17.07             # VHF receive chain
+    polarization_loss_db: 3.0
+    source: "https://www.mdpi.com/2226-4310/12/2/105"
+    accuracy_note: "institution location, not the verified antenna position"
+
+  - id: miyun
+    name: "Miyun, China"
+    lat: 40.4
+    lon: 116.8
+    elevation_m: 109.0
+    min_elevation_deg: 5.0
+    g_t_dbk: 35.0               # X-band receive chain
+    polarization_loss_db: 0.5
+    source: "https://www.cjss.ac.cn/cn/article/doi/10.11728/cjss2025.06.2024-0083"
+    accuracy_note: "rounded research-model coordinates"
 
 satellites:
   - name: "ISS (ZARYA)"
     norad_id: 25544
+    station_id: kmitl
     freq_ghz: 0.1458
-    eirp_dbw: 10.0
-    g_t_dbk: -5.0
-    bandwidth_hz: 25000
-  - name: "SENTINEL-1A"
-    norad_id: 39634
-    freq_ghz: 12.0
-    eirp_dbw: 50.0
-    g_t_dbk: 15.0
-    bandwidth_hz: 36000000
+    eirp_dbw: 14.0
+    bandwidth_hz: 10000
+    modulation: "FM"
+    coding: null
+    analog_voice: true
+    source: "https://www.mdpi.com/2226-4310/12/2/105"
+
+  - name: "SDGSAT-1"
+    norad_id: 49387
+    station_id: miyun
+    freq_ghz: 8.212
+    eirp_dbw: 28.0
+    bandwidth_hz: 370000000
+    bandwidth_assumption: >-
+      Occupied-bandwidth proxy for receiver noise bandwidth. Assumes 810 Mbps
+      information rate per polarization channel and 0.20 roll-off. NEITHER
+      ASSUMPTION IS VERIFIED. SNR derived from this value is assumption-based.
+    modulation: "8PSK"
+    coding: "LDPC-7/8"
+    analog_voice: false
+    eirp_experimental_dbw: 28.2   # supporting metadata only — NOT used in the link budget
+    source: "https://onlinelibrary.wiley.com/doi/10.1155/mmce/6652786"
 
 physics:
   rain_k: 0.0188
