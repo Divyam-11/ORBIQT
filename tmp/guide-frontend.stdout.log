@@ -1,0 +1,58 @@
+
+> frontend@0.1.0 predev
+> npm run copy-cesium-assets
+
+
+> frontend@0.1.0 copy-cesium-assets
+> node scripts/copy-cesium-assets.mjs
+
+Copied Cesium runtime assets to public/cesium
+
+> frontend@0.1.0 dev
+> next dev --hostname 127.0.0.1 --port 3000
+
+▲ Next.js 16.3.0 (Turbopack)
+- Local:         http://127.0.0.1:3000
+- Network:       http://127.0.0.1:3000
+- Environments: .env.local
+✓ Ready in 598ms
+✓ Running next.config.ts took 105ms
+
+ GET / 200 in 579ms (next.js: 232ms, application-code: 347ms)
+ GET /cpss 200 in 187ms (next.js: 30ms, application-code: 157ms)
+ GET / 200 in 93ms (next.js: 5ms, application-code: 88ms)
+ GET / 200 in 105ms (next.js: 4ms, application-code: 101ms)
+ GET /ai-logs 200 in 271ms (next.js: 32ms, application-code: 239ms)
+ GET /payloads 200 in 161ms (next.js: 39ms, application-code: 123ms)
+ GET /tracker 200 in 160ms (next.js: 31ms, application-code: 129ms)
+ GET /ai-logs 200 in 54ms (next.js: 4ms, application-code: 50ms)
+ GET /payloads 200 in 59ms (next.js: 5ms, application-code: 55ms)
+ GET /ai-logs 200 in 51ms (next.js: 4ms, application-code: 46ms)
+ GET /payloads 200 in 51ms (next.js: 4ms, application-code: 47ms)
+ GET /simulator 200 in 166ms (next.js: 36ms, application-code: 130ms)
+ GET /analytics 200 in 188ms (next.js: 38ms, application-code: 150ms)
+ GET /simulator 200 in 47ms (next.js: 3ms, application-code: 44ms)
+ GET /payloads 200 in 40ms (next.js: 3ms, application-code: 37ms)
+ GET /validation 200 in 132ms (next.js: 26ms, application-code: 105ms)
+ GET /ai-logs 200 in 43ms (next.js: 2ms, application-code: 41ms)
+ GET /analytics 200 in 52ms (next.js: 4ms, application-code: 48ms)
+ GET /cpss 200 in 67ms (next.js: 5ms, application-code: 62ms)
+ GET / 200 in 169ms (next.js: 6ms, application-code: 163ms)
+ GET /cpss 200 in 55ms (next.js: 3ms, application-code: 52ms)
+ GET /tracker 200 in 92ms (next.js: 10ms, application-code: 82ms)
+ GET /analytics 200 in 70ms (next.js: 13ms, application-code: 57ms)
+ GET /simulator 200 in 51ms (next.js: 8ms, application-code: 43ms)
+ GET /simulator 200 in 41ms (next.js: 2ms, application-code: 38ms)
+ GET /payloads 200 in 69ms (next.js: 12ms, application-code: 57ms)
+ GET /payloads 200 in 48ms (next.js: 4ms, application-code: 44ms)
+ GET /ai-logs 200 in 41ms (next.js: 5ms, application-code: 37ms)
+ GET /validation 200 in 49ms (next.js: 8ms, application-code: 41ms)
+ GET / 200 in 119ms (next.js: 14ms, application-code: 105ms)
+ GET / 200 in 132ms (next.js: 16ms, application-code: 116ms)
+ GET / 200 in 100ms (next.js: 5ms, application-code: 94ms)
+ GET /cpss 200 in 96ms (next.js: 25ms, application-code: 71ms)
+ GET / 200 in 95ms (next.js: 5ms, application-code: 90ms)
+ GET /validation 200 in 70ms (next.js: 32ms, application-code: 39ms)
+ GET /cpss 200 in 60ms (next.js: 3ms, application-code: 58ms)
+ GET / 200 in 97ms (next.js: 4ms, application-code: 93ms)
+ GET / 200 in 52ms (next.js: 2ms, application-code: 50ms)

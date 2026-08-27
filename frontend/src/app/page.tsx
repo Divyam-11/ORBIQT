@@ -45,18 +45,38 @@ const FEATURES: Array<{ icon: LucideIcon; title: string; body: string }> = [
 const SOLUTIONS = [
   {
     number: "01",
-    title: "SATCOM PASS PREDICTOR",
-    body: "Precise pass predictions with AOS/LOS time, duration, and link quality insights.",
+    title: "CPSS FLEET SCHEDULING",
+    body: "Run channel-predictive scheduling across the fleet with value, link, and duplicate-content decisions.",
   },
   {
     number: "02",
-    title: "LINK QUALITY FORECASTER",
-    body: "Predict signal strength and visibility for stronger, more reliable connections.",
+    title: "LIVE TRACKER",
+    body: "Follow orbital position, pass context, and the next contact window from one mission view.",
   },
   {
     number: "03",
-    title: "GROUND STATION OPTIMIZER",
-    body: "Optimize schedules and resources with intelligent forecasting.",
+    title: "PASS ANALYTICS",
+    body: "Find the best transmission minute and inspect the physical factors behind the decision.",
+  },
+  {
+    number: "04",
+    title: "PASS SIMULATOR",
+    body: "Replay a pass minute by minute to see geometry, weather, SNR, and ranking change together.",
+  },
+  {
+    number: "05",
+    title: "PAYLOAD SCHEDULING",
+    body: "Compare telemetry, imagery, and SAR windows before choosing the payload this pass should carry.",
+  },
+  {
+    number: "06",
+    title: "AI LOGS",
+    body: "Review stored decisions, SHAP receipts, Gemini explanations, latency, and factual inference events.",
+  },
+  {
+    number: "07",
+    title: "MODEL VALIDATION",
+    body: "Replay blind-test passes and compare predicted rankings with historical SNR evidence.",
   },
 ];
 

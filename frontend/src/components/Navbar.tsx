@@ -7,13 +7,13 @@ import { useEffect, useRef, useState } from "react";
 import SpecularButton from "@/components/SpecularButton";
 
 const PRIMARY_NAV_ITEMS = [
+  { key: "cpss", label: "CPSS", href: "/cpss", sectionId: "" },
   { key: "tracker", label: "Tracker", href: "/tracker", sectionId: "" },
   { key: "analytics", label: "Analytics", href: "/analytics", sectionId: "" },
   { key: "simulator", label: "Simulator", href: "/simulator", sectionId: "" },
   { key: "payloads", label: "Payloads", href: "/payloads", sectionId: "" },
   { key: "ai-logs", label: "AI Logs", href: "/ai-logs", sectionId: "" },
   { key: "validation", label: "Validation", href: "/validation", sectionId: "" },
-  { key: "cpss", label: "CPSS", href: "/cpss", sectionId: "" },
 ] as const;
 
 const NAV_ITEMS = [
