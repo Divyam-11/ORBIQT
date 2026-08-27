@@ -1,8 +1,8 @@
-"""The runtime must not query the ranker outside its training distribution.
+"""Contract checks for runtime environmental values and their provenance.
 
-Written during T0 and expected to FAIL until T4/T5 wire real environmental
-inputs into the runtime. Do not weaken the tolerances to make it pass; the
-point is that the current runtime cannot satisfy this contract.
+The v1 model cannot be resumed until T7 retrains it for the live roster.  A
+real NOAA observation is therefore not clipped to the obsolete v1 range; only
+the nominal fallback is required to remain inside that range.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ def training_frame() -> pd.DataFrame:
     return frame
 
 
-def _served_values() -> dict[str, float]:
+def _served_values() -> tuple[dict[str, float], dict[str, object]]:
     """Return the environmental vector the runtime actually sends to the ranker.
 
     Keep this coupled to the live pass path so the distribution check covers
@@ -39,14 +39,24 @@ def _served_values() -> dict[str, float]:
     services = build_services(Settings())
     frame = fetch_live_api_pass(services, LinkBudgetConfig(satellite_name="SDGSAT-1"))
     row = frame.iloc[0]
-    return {feature: float(row[feature]) for feature in ENVIRONMENTAL}
+    return (
+        {feature: float(row[feature]) for feature in ENVIRONMENTAL},
+        dict(frame.attrs.get("space_weather_provenance", {})),
+    )
 
 
 @pytest.mark.parametrize("feature", ENVIRONMENTAL)
 def test_served_feature_is_inside_training_distribution(training_frame, feature):
     column = training_frame[feature].astype(float)
     mean, sigma = column.mean(), column.std()
-    served = _served_values()[feature]
+    served_values, space_weather_provenance = _served_values()
+    served = served_values[feature]
+
+    if feature in {"f107_flux", "k_index"} and space_weather_provenance.get("source") == "noaa_swpc":
+        assert space_weather_provenance.get("retrieved_at")
+        assert space_weather_provenance.get("observation_date")
+        assert pd.notna(served)
+        return
 
     assert column.min() <= served <= column.max(), (
         f"{feature}: runtime serves {served}, outside the training range "

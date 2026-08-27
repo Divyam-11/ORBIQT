@@ -10,6 +10,7 @@ from ..db import Database
 from ..ingest.tle import TLEStore
 from .catalog import CatalogService
 from .weather import WeatherService
+from .space_weather import SpaceWeatherService
 from .ranker import PairwiseRanker, RankerConfigurationError
 from .profiles import ProfileStore
 from .gemini import GeminiNarrativeService
@@ -25,6 +26,7 @@ class AppServices:
     tle_store: TLEStore
     catalog: CatalogService
     weather: WeatherService
+    space_weather: SpaceWeatherService
     ranker: PairwiseRanker | None
     profiles: ProfileStore
     gemini: GeminiNarrativeService
@@ -44,6 +46,12 @@ def build_services(settings: Settings) -> AppServices:
             f"{name}: {message}" for name, message in tle_store.bootstrap_errors.items()
         )
     weather = WeatherService(db, settings)
+    space_weather = SpaceWeatherService(
+        db,
+        settings,
+        config=catalog.config.space_weather,
+        cache_dir=catalog.config.space_weather_cache_path,
+    )
     ranker: PairwiseRanker | None = None
     ranker_error: str | None = None
     ranker_status = "fallback"
@@ -85,6 +93,7 @@ def build_services(settings: Settings) -> AppServices:
         tle_store=tle_store,
         catalog=catalog,
         weather=weather,
+        space_weather=space_weather,
         ranker=ranker,
         profiles=profiles,
         gemini=gemini,

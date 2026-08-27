@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import math
 import re
+import time as time_module
 from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
@@ -177,11 +178,23 @@ def _load_space_weather(
     config: SpaceWeatherConfig,
     cache_dir: Path,
     timeout: int = DEFAULT_TIMEOUT_SECONDS,
+    cache_max_age_seconds: float | None = None,
 ) -> pd.DataFrame:
     f107_path = _space_weather_cache_file(cache_dir, "f107", start, end)
     kp_path = _space_weather_cache_file(cache_dir, "kp", start, end)
-    f107_payload = read_cached_json(f107_path)
-    kp_payload = read_cached_json(kp_path)
+
+    def read_cache_if_fresh(path: Path) -> Any | None:
+        if cache_max_age_seconds is not None:
+            try:
+                age_seconds = max(0.0, time_module.time() - path.stat().st_mtime)
+            except OSError:
+                return None
+            if age_seconds > float(cache_max_age_seconds):
+                return None
+        return read_cached_json(path)
+
+    f107_payload = read_cache_if_fresh(f107_path)
+    kp_payload = read_cache_if_fresh(kp_path)
 
     if f107_payload is None:
         try:

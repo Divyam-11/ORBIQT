@@ -13,7 +13,7 @@ from fastapi import HTTPException
 from skyfield.api import Topos
 
 from ..config import LinkBudgetConfig
-from ..utils import parse_datetime
+from ..utils import parse_datetime, utc_now
 from .catalog import link_budget_provenance, resolve_link_budget
 from .container import AppServices
 from .linkbudget import link_budget
@@ -90,6 +90,55 @@ def _weather_provenance(
     }
 
 
+def _nominal_space_weather(
+    services: AppServices,
+    start: datetime,
+    end: datetime,
+) -> tuple[dict[str, dict[str, float]], dict[str, Any]]:
+    """Return an explicit compatibility fallback for minimal test services."""
+
+    retrieved_at = datetime.now(timezone.utc).isoformat()
+    values: dict[str, dict[str, float]] = {}
+    current = start.replace(second=0, microsecond=0)
+    end = end.replace(second=0, microsecond=0)
+    while current <= end:
+        values[current.isoformat()] = {
+            "f107_flux": float(services.settings.nominal_f107_flux),
+            "k_index": float(services.settings.nominal_k_index),
+        }
+        current += timedelta(minutes=1)
+    return values, {
+        "source": "nominal_fallback",
+        "retrieved_at": retrieved_at,
+        "observation_date": None,
+        "degraded": True,
+        "source_detail": "nominal_fallback",
+        "valid_from": start.replace(second=0, microsecond=0).isoformat(),
+        "valid_until": end.isoformat(),
+    }
+
+
+def _space_weather_series(
+    services: AppServices,
+    start: datetime,
+    end: datetime,
+) -> tuple[dict[str, dict[str, float]], dict[str, Any]]:
+    service = getattr(services, "space_weather", None)
+    if service is None:
+        return _nominal_space_weather(services, start, end)
+    return service.series_for(start, end)
+
+
+def _space_weather_current(
+    services: AppServices,
+) -> tuple[dict[str, float], dict[str, Any]]:
+    service = getattr(services, "space_weather", None)
+    if service is None:
+        values, provenance = _nominal_space_weather(services, utc_now(), utc_now())
+        return values[next(iter(values))], provenance
+    return service.current()
+
+
 def live_orbit(
     services: AppServices,
     config: LinkBudgetConfig,
@@ -102,6 +151,7 @@ def live_orbit(
     now = parse_datetime(now or datetime.now(timezone.utc))
     weather = services.weather.snapshot_for(station_config, now)
     weather_provenance = _weather_provenance(station_config, weather)
+    space_weather, space_weather_provenance = _space_weather_current(services)
     tle_snapshot = services.tle_store.snapshot(satellite_name)
     ts = services.tle_store.ts
     t_now = ts.utc(now.year, now.month, now.day, now.hour, now.minute, now.second)
@@ -130,6 +180,9 @@ def live_orbit(
         "azimuth_deg": float(az.degrees),
         "rain_atten_provenance": "computed_link_budget",
         "weather_source": weather_provenance["source"],
+        "f107_flux": space_weather["f107_flux"],
+        "k_index": space_weather["k_index"],
+        "space_weather_source": space_weather_provenance["source"],
         "tle_age_hours": tle_snapshot.age_hours,
         "tle_freshness": tle_snapshot.freshness,
     }
@@ -146,9 +199,12 @@ def live_orbit(
         "current_position": current_position,
         "trajectory": trajectory,
         "weather": weather_provenance,
+        "space_weather": space_weather_provenance,
         "data_provenance": {
             "weather": weather_provenance["source"],
             "weather_provenance": weather_provenance,
+            "space_weather": space_weather_provenance["source"],
+            "space_weather_provenance": space_weather_provenance,
             "pairing": provenance.get("pairing"),
             "bandwidth_assumption": provenance.get("bandwidth_assumption"),
             "config": provenance,
@@ -183,6 +239,7 @@ def fetch_live_api_pass(services: AppServices, config: LinkBudgetConfig, now: da
     now = parse_datetime(now or datetime.now(timezone.utc))
     satellite, pass_start, pass_end = _next_pass(services, config, now)
     weather_series, weather_provenance = services.weather.series_for(station_config, pass_start, pass_end)
+    space_weather_series, space_weather_provenance = _space_weather_series(services, pass_start, pass_end)
     station = Topos(latitude_degrees=station_config.lat, longitude_degrees=station_config.lon, elevation_m=station_config.elevation_m)
     ts = services.tle_store.ts
     rows: list[dict[str, Any]] = []
@@ -209,6 +266,19 @@ def fetch_live_api_pass(services: AppServices, config: LinkBudgetConfig, now: da
             "k_index": float(services.settings.nominal_k_index),
             **weather_values,
         }
+        space_weather_values = space_weather_series.get(current.isoformat())
+        if space_weather_values is None:
+            space_weather_values = {
+                "f107_flux": float(services.settings.nominal_f107_flux),
+                "k_index": float(services.settings.nominal_k_index),
+            }
+            space_weather_provenance = {
+                **space_weather_provenance,
+                "source": "nominal_fallback",
+                "degraded": True,
+                "source_detail": "nominal_fallback",
+            }
+        weather.update(space_weather_values)
         sky_time = ts.utc(current.year, current.month, current.day, current.hour, current.minute, current.second)
         topocentric = (satellite - station).at(sky_time)
         alt, _az, distance = topocentric.altaz()
@@ -234,6 +304,7 @@ def fetch_live_api_pass(services: AppServices, config: LinkBudgetConfig, now: da
                 "weather_source": weather_provenance["source"],
                 "f107_flux": weather["f107_flux"],
                 "k_index": weather["k_index"],
+                "space_weather_source": space_weather_provenance["source"],
                 "snr_db": float(budget.snr_db if budget.snr_db is not None else 0.0),
                 "fspl_db": float(budget.fspl_db),
                 "l_atm_db": float(budget.atmospheric_loss_db),
@@ -257,6 +328,7 @@ def fetch_live_api_pass(services: AppServices, config: LinkBudgetConfig, now: da
     dataframe["rain_rate_delta"] = dataframe["rain_rate_mmh"].diff().fillna(0.0)
     dataframe["elevation_vs_range"] = dataframe["elevation_deg"] / (dataframe["slant_range_km"] + 1e-6)
     dataframe.attrs["weather_provenance"] = weather_provenance
+    dataframe.attrs["space_weather_provenance"] = space_weather_provenance
     return dataframe
 
 
@@ -305,6 +377,7 @@ def simulate_pass(
         )
     dataframe = fetch_live_api_pass(services, config)
     weather_provenance = dict(dataframe.attrs.get("weather_provenance", {}))
+    space_weather_provenance = dict(dataframe.attrs.get("space_weather_provenance", {}))
     tle_snapshot = services.tle_store.snapshot(config.satellite_name)
     scores, model_version, rank_source = _rank_live_pass(services, dataframe)
     dataframe["rank_score"] = scores
@@ -359,6 +432,7 @@ def simulate_pass(
         "payload_windows": windows,
         "pass_data": dataframe.replace({np.nan: None}).to_dict(orient="records"),
         "weather": weather_provenance,
+        "space_weather": space_weather_provenance,
         "capacity_estimate": {
             "p10_mb": round(total_capacity * 0.78 / 1e6, 3),
             "p50_mb": round(total_capacity / 1e6, 3),
@@ -370,7 +444,8 @@ def simulate_pass(
         "data_provenance": {
             "weather": weather_provenance.get("source", "nominal_fallback"),
             "weather_provenance": weather_provenance,
-            "space_weather": "nominal_fallback",
+            "space_weather": space_weather_provenance.get("source", "nominal_fallback"),
+            "space_weather_provenance": space_weather_provenance,
             "snr": "computed_link_budget",
             "ranking": rank_source,
             "model": model_version,

@@ -82,9 +82,14 @@ class Settings(BaseModel):
     nominal_rain_rate_mmh: float = Field(default=0.0, ge=0.0)
     nominal_humidity: float = Field(default=50.0, ge=0.0, le=100.0)
     nominal_cloud_cover: float = Field(default=0.0, ge=0.0, le=100.0)
-    nominal_f107_flux: float = Field(default=135.0, gt=0.0)
-    nominal_k_index: float = Field(default=2.0, ge=0.0, le=9.0)
+    # Training-set means are safer than the old arbitrary values when NOAA is
+    # unavailable.  They are fallback values only; the runtime space-weather
+    # service normally supplies the current observations.
+    nominal_f107_flux: float = Field(default=103.2, gt=0.0)
+    nominal_k_index: float = Field(default=1.76, ge=0.0, le=9.0)
     live_weather_enabled: bool = True
+    space_weather_cache_dir: str = str(BACKEND_DIR / "data" / "space_weather_cache")
+    space_weather_cache_max_age_hours: float = Field(default=3.0, gt=0.0)
     cors_origins: list[str] = Field(default_factory=lambda: ["*"])
     # Optional server-side Gemini narrative for the SHAP decision receipt.
     # Never expose this value through a frontend/public environment variable.
@@ -174,6 +179,7 @@ class Settings(BaseModel):
             "ORBIQT_RANKER_PATH": "ranker_path",
             "ORBIQT_CATALOG_PATH": "catalog_config_path",
             "ORBIQT_TLE_CACHE_DIR": "tle_cache_dir",
+            "ORBIQT_SPACE_WEATHER_CACHE_DIR": "space_weather_cache_dir",
             "ORBIQT_CPSS_CHECKPOINT_PATH": "cpss_checkpoint_path",
             "ORBIQT_CPSS_BINS_PATH": "cpss_bins_path",
             "ORBIQT_CPSS_MISSION_CONFIG_PATH": "cpss_mission_config_path",
@@ -188,6 +194,7 @@ class Settings(BaseModel):
             "ORBIQT_TLE_WARN_AGE_HOURS": ("tle_warn_age_hours", float),
             "ORBIQT_TLE_MAX_AGE_HOURS": ("tle_max_age_hours", float),
             "ORBIQT_TLE_REFRESH_INTERVAL_HOURS": ("tle_refresh_interval_hours", float),
+            "ORBIQT_SPACE_WEATHER_CACHE_MAX_AGE_HOURS": ("space_weather_cache_max_age_hours", float),
             "ORBIQT_CPSS_STEP_SECONDS": ("cpss_step_seconds", float),
             "ORBIQT_CPSS_MAX_STEPS": ("cpss_max_steps", int),
             "ORBIQT_CPSS_STREAM_STEPS": ("cpss_stream_steps", int),

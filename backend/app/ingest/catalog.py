@@ -121,8 +121,8 @@ class SatelliteConfig:
 class SpaceWeatherConfig:
     f107_url: str = "https://services.swpc.noaa.gov/json/f107_cm_flux.json"
     kp_url: str = "https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json"
-    nominal_f107_flux: float = 135.0
-    nominal_k_index: float = 2.0
+    nominal_f107_flux: float = 103.2
+    nominal_k_index: float = 1.76
 
 
 @dataclass(frozen=True)
@@ -341,8 +341,8 @@ def load_dataset_config(path: str | Path = DEFAULT_CONFIG_PATH) -> DatasetConfig
     space_weather = SpaceWeatherConfig(
         f107_url=str(space_weather_raw.get("f107_url", SpaceWeatherConfig.f107_url)),
         kp_url=str(space_weather_raw.get("kp_url", SpaceWeatherConfig.kp_url)),
-        nominal_f107_flux=_as_float(space_weather_raw, "nominal_f107_flux", 135.0),
-        nominal_k_index=_as_float(space_weather_raw, "nominal_k_index", 2.0),
+        nominal_f107_flux=_as_float(space_weather_raw, "nominal_f107_flux", 103.2),
+        nominal_k_index=_as_float(space_weather_raw, "nominal_k_index", 1.76),
     )
     weather_fallback_raw = _mapping(root.get("weather_fallback", {}), "weather_fallback")
     weather_fallback = WeatherFallbackConfig(

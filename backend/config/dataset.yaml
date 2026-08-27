@@ -85,5 +85,6 @@ space_weather:
   # NOAA SWPC observed 10.7 cm flux and planetary K-index feeds.
   f107_url: "https://services.swpc.noaa.gov/json/f107_cm_flux.json"
   kp_url: "https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json"
-  nominal_f107_flux: 135.0
-  nominal_k_index: 2.0
+  # Training-set means used only when NOAA SWPC is unavailable.
+  nominal_f107_flux: 103.2
+  nominal_k_index: 1.76
