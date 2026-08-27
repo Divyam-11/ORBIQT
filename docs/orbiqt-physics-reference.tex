@@ -117,7 +117,7 @@ the artifact.
       carrier-to-noise ratio, carrier-to-noise density, and capacity;
 \item MODCOD selection and payload-window scoring;
 \item the offline label and its noise terms;
-\item the seven-feature ranker boundary and why physics audit columns are not
+\item the six-feature ranker boundary and why physics audit columns are not
       model inputs;
 \item live weather, space-weather, TLE, fallback, and provenance behavior;
 \item numerical guards, worked examples, validation invariants, and defects.
@@ -660,8 +660,8 @@ The pairwise model compares only minutes belonging to the same pass. A score
 has no absolute meaning across different passes.
 
 \textbf{Implication for bands.} The dataset physics uses the correct RF
-profiles, so VHF ISS and Ku Sentinel have different deterministic labels.
-The current seven-feature ranker is not explicitly band-conditioned. A proper
+profiles, so VHF ISS and X-band SDGSAT-1 have different deterministic labels.
+The current six-feature ranker is not explicitly band-conditioned. A proper
 band-aware model requires a profile-resolved serving path and a deliberately
 designed feature contract, followed by retraining and band-stratified
 evaluation.

@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+from bisect import bisect_right
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
@@ -29,11 +30,13 @@ try:
     from app.ingest import celestrak as _celestrak
     from app.ingest import environment as _environment
     from app.ingest import http as _http
+    from app.ingest import spacetrack as _spacetrack
 except ModuleNotFoundError:  # pragma: no cover - repository-root imports
     from backend.app.ingest import catalog as _catalog
     from backend.app.ingest import celestrak as _celestrak
     from backend.app.ingest import environment as _environment
     from backend.app.ingest import http as _http
+    from backend.app.ingest import spacetrack as _spacetrack
 
 try:
     from app.ingest.catalog import (  # type: ignore[no-redef]
@@ -48,7 +51,9 @@ try:
         load_dataset_config,
     )
     from app.ingest.celestrak import TLEFetchError, TLERecord, fetch_tle as _fetch_tle  # type: ignore[no-redef]
+    from app.ingest.spacetrack import fetch_tle_history as _fetch_tle_history  # type: ignore[no-redef]
     from app.ingest.environment import (  # type: ignore[no-redef]
+        fetch_long_historical_space_weather,
         fetch_historical_space_weather,
         get_historical_weather,
     )
@@ -65,7 +70,9 @@ except ImportError:  # pragma: no cover - repository-root imports
         load_dataset_config,
     )
     from backend.app.ingest.celestrak import TLEFetchError, TLERecord, fetch_tle as _fetch_tle  # type: ignore[no-redef]
+    from backend.app.ingest.spacetrack import fetch_tle_history as _fetch_tle_history  # type: ignore[no-redef]
     from backend.app.ingest.environment import (  # type: ignore[no-redef]
+        fetch_long_historical_space_weather,
         fetch_historical_space_weather,
         get_historical_weather,
     )
@@ -75,6 +82,7 @@ try:
         calculate_atmospheric_attenuation as _canonical_atmospheric_attenuation,
         calculate_atmospheric_components as _canonical_atmospheric_components,
         calculate_fspl as _canonical_fspl,
+        calculate_ionospheric_loss as _canonical_ionospheric_loss,
         calculate_snr as _canonical_snr,
         rain_height_km as _canonical_rain_height,
     )
@@ -83,6 +91,7 @@ except ModuleNotFoundError:  # pragma: no cover - repository-root imports
         calculate_atmospheric_attenuation as _canonical_atmospheric_attenuation,
         calculate_atmospheric_components as _canonical_atmospheric_components,
         calculate_fspl as _canonical_fspl,
+        calculate_ionospheric_loss as _canonical_ionospheric_loss,
         calculate_snr as _canonical_snr,
         rain_height_km as _canonical_rain_height,
     )
@@ -123,6 +132,7 @@ _item_value = _environment._item_value
 _parse_space_series = _environment._parse_space_series
 _space_weather_cache_file = _environment._space_weather_cache_file
 _load_space_weather = _environment._load_space_weather
+_parse_gfz_kp_f107 = _environment._parse_gfz_kp_f107
 
 
 def fetch_tle(
@@ -154,6 +164,27 @@ def fetch_tle(
         _celestrak._parse_tle_text = previous_hooks["parse_tle_text"]
         _celestrak._tle_epoch_token = previous_hooks["tle_epoch_token"]
         _celestrak._cached_tles = previous_hooks["cached_tles"]
+
+
+def fetch_tle_history(
+    norad_id: int,
+    start: str | date | datetime,
+    end: str | date | datetime,
+    *,
+    cache_dir: str | Path | None = None,
+    force_refresh: bool = False,
+    timeout: int = DEFAULT_TIMEOUT_SECONDS,
+) -> list[TLERecord]:
+    """Return Space-Track historical TLEs through a patchable pipeline hook."""
+
+    return _fetch_tle_history(
+        norad_id,
+        start,
+        end,
+        cache_dir=cache_dir,
+        force_refresh=force_refresh,
+        timeout=timeout,
+    )
 
 
 load_config = load_dataset_config
@@ -203,6 +234,7 @@ DATASET_COLUMNS = [
     "fspl_db",
     "rain_attenuation_db",
     "gas_attenuation_db",
+    "ionospheric_loss_db",
     "l_atm_db",
     "snr_db_physics",
     "scintillation_db",
@@ -255,6 +287,20 @@ def calculate_atmospheric_attenuation(
 ) -> float:
     return _canonical_atmospheric_attenuation(
         lat, lon, freq_ghz, elevation_angle, rain_rate, humidity, physics or PhysicsConfig()
+    )
+
+
+def calculate_ionospheric_loss(
+    freq_ghz: float,
+    elevation_angle: float,
+    f107_flux: float,
+    k_index: float,
+    physics: PhysicsConfig | None = None,
+) -> float:
+    """Return the canonical F10.7/Kp-driven ionospheric attenuation term."""
+
+    return _canonical_ionospheric_loss(
+        freq_ghz, elevation_angle, f107_flux, k_index, physics or PhysicsConfig()
     )
 
 
@@ -336,19 +382,41 @@ def _weather_values(
         )
 
 
-def _space_values(frame: pd.DataFrame, current_date: date, config: SpaceWeatherConfig) -> tuple[float, float, str]:
-    if not frame.empty and current_date in frame.index:
-        row = frame.loc[current_date]
-        f107 = row.get("f107_flux")
-        kp = row.get("k_index")
-        has_f107 = pd.notna(f107)
-        has_kp = pd.notna(kp)
-        if has_f107 and has_kp:
-            return float(f107), float(kp), "noaa_swpc"
-        if has_f107:
-            return float(f107), config.nominal_k_index, "noaa_swpc_f107_only+nominal_fallback_kp"
-        if has_kp:
-            return config.nominal_f107_flux, float(kp), "noaa_swpc_kp_only+nominal_fallback_f107"
+def _space_values(
+    frame: pd.DataFrame,
+    current_time: date | datetime,
+    config: SpaceWeatherConfig,
+) -> tuple[float, float, str]:
+    if not frame.empty:
+        row: Any | None = None
+        if isinstance(frame.index, pd.DatetimeIndex):
+            target = pd.Timestamp(current_time)
+            if target.tzinfo is not None:
+                target = target.tz_convert("UTC").tz_localize(None)
+            index = frame.index
+            if index.tz is not None:
+                index = index.tz_convert("UTC").tz_localize(None)
+            position = int(index.searchsorted(target, side="right") - 1)
+            if position >= 0:
+                row = frame.iloc[position]
+        else:
+            current_date = current_time.date() if isinstance(current_time, datetime) else current_time
+            if current_date in frame.index:
+                row = frame.loc[current_date]
+                if isinstance(row, pd.DataFrame):
+                    row = row.iloc[0]
+        if row is not None:
+            f107 = row.get("f107_flux")
+            kp = row.get("k_index")
+            source = str(row.get("space_weather_source", "noaa_swpc"))
+            has_f107 = pd.notna(f107)
+            has_kp = pd.notna(kp)
+            if has_f107 and has_kp:
+                return float(f107), float(kp), source
+            if has_f107:
+                return float(f107), config.nominal_k_index, f"{source}_f107_only+nominal_fallback_kp"
+            if has_kp:
+                return config.nominal_f107_flux, float(kp), f"{source}_kp_only+nominal_fallback_f107"
     return config.nominal_f107_flux, config.nominal_k_index, "nominal_fallback"
 
 
@@ -383,8 +451,13 @@ def _build_manifest(
     df: pd.DataFrame,
     config: DatasetConfig,
     csv_path: Path,
-    tle_records: Mapping[int, TLERecord],
+    tle_histories: Mapping[int, Sequence[TLERecord]],
 ) -> dict[str, Any]:
+    latest_tles = {
+        int(norad_id): max(records, key=lambda record: record.epoch)
+        for norad_id, records in tle_histories.items()
+        if records
+    }
     manifest = {
         "schema_version": "historical-dataset-v2",
         "config": _jsonable(config.raw_config),
@@ -413,7 +486,18 @@ def _build_manifest(
                 "source": record.source,
                 "cache_path": str(record.cache_path) if record.cache_path else None,
             }
-            for norad_id, record in sorted(tle_records.items())
+            for norad_id, record in sorted(latest_tles.items())
+        },
+        "tle_history": {
+            str(norad_id): {
+                "count": len(records),
+                "first_epoch": min(record.epoch for record in records).isoformat(),
+                "last_epoch": max(record.epoch for record in records).isoformat(),
+                "sources": sorted({record.source for record in records}),
+                "cache_paths": sorted({str(record.cache_path) for record in records if record.cache_path}),
+            }
+            for norad_id, records in sorted(tle_histories.items())
+            if records
         },
         "weather": {
             "sources": df["weather_source"].value_counts(dropna=False).to_dict() if "weather_source" in df else {},
@@ -430,13 +514,67 @@ def _build_manifest(
     return _jsonable(manifest)
 
 
+def _sample_time_grid(start: datetime, end_exclusive: datetime, step_seconds: int) -> list[datetime]:
+    total_seconds = int((end_exclusive - start).total_seconds())
+    sample_count = total_seconds // int(step_seconds)
+    return [start + timedelta(seconds=index * int(step_seconds)) for index in range(sample_count)]
+
+
+def _select_tle_records(
+    records: Sequence[TLERecord],
+    sample_times: Sequence[datetime],
+    max_age_hours: float,
+) -> list[TLERecord]:
+    """Select the newest element set at or before every sample time."""
+
+    ordered = sorted(records, key=lambda record: record.epoch)
+    if not ordered:
+        raise TLEFetchError("No historical TLE records were returned")
+    epochs = [record.epoch for record in ordered]
+    selected: list[TLERecord] = []
+    for current_time in sample_times:
+        position = bisect_right(epochs, current_time) - 1
+        if position < 0:
+            raise TLEFetchError(
+                f"No historical TLE exists at or before sample {current_time.isoformat()}"
+            )
+        record = ordered[position]
+        age_hours = (current_time - record.epoch).total_seconds() / 3600.0
+        if age_hours < -1e-9 or age_hours > float(max_age_hours) + 1e-9:
+            raise TLEFetchError(
+                f"Historical TLE age {age_hours:.3f} hours exceeds the configured "
+                f"limit of {float(max_age_hours):.3f} hours at {current_time.isoformat()}"
+            )
+        selected.append(record)
+    return selected
+
+
+def _skyfield_times(times: Sequence[datetime], timescale: Any) -> Any:
+    return timescale.utc(
+        [value.year for value in times],
+        [value.month for value in times],
+        [value.day for value in times],
+        [value.hour for value in times],
+        [value.minute for value in times],
+        [value.second for value in times],
+    )
+
+
+def _visible_runs(visible: np.ndarray, minimum_length: int) -> list[np.ndarray]:
+    indices = np.flatnonzero(visible)
+    if indices.size == 0:
+        return []
+    split_points = np.flatnonzero(np.diff(indices) > 1) + 1
+    return [run for run in np.split(indices, split_points) if len(run) >= minimum_length]
+
+
 def generate_historical_dataset(
     config: DatasetConfig | str | Path | None = None,
     *,
     config_path: str | Path | None = None,
     force_refresh_tles: bool = False,
 ) -> pd.DataFrame:
-    """Generate the configured satellite × station dataset and manifest."""
+    """Generate a paired, historical dataset with a TLE selected per epoch."""
 
     if isinstance(config, (str, Path)):
         dataset_config = load_dataset_config(config)
@@ -464,166 +602,178 @@ def generate_historical_dataset(
             end_exclusive,
             dataset_config.weather_cache_path,
         )
-    space_weather = _load_space_weather(
+    space_weather = fetch_long_historical_space_weather(
         generation.start_date,
         generation.end_date,
-        dataset_config.space_weather,
-        dataset_config.space_weather_cache_path,
+        config=dataset_config.space_weather,
+        cache_dir=dataset_config.space_weather_cache_path,
     )
 
-    tle_records: dict[int, TLERecord] = {}
-    satellites: dict[int, EarthSatellite] = {}
+    tle_histories: dict[int, list[TLERecord]] = {}
     for satellite_config in dataset_config.satellites:
-        tle = fetch_tle(
+        history_start = generation.start_date - timedelta(hours=generation.max_tle_age_hours)
+        history = fetch_tle_history(
             satellite_config.norad_id,
-            dataset_config.tle_cache_path,
+            history_start,
+            generation.end_date,
+            cache_dir=dataset_config.tle_cache_path,
             force_refresh=force_refresh_tles,
         )
-        tle_records[satellite_config.norad_id] = tle
-        satellites[satellite_config.norad_id] = EarthSatellite(tle.line1, tle.line2, tle.name, ts)
+        tle_histories[satellite_config.norad_id] = history
 
     records: list[dict[str, Any]] = []
+    sample_times = _sample_time_grid(start, end_exclusive, sample_step)
+    stations_by_id = {station.id: station for station in dataset_config.stations}
     print(
-        f"Generating {len(dataset_config.satellites)} satellites × {len(dataset_config.stations)} stations "
+        f"Generating {len(dataset_config.satellites)} paired satellite/station targets "
         f"from {generation.start_date} through {generation.end_date} at {sample_step}s cadence..."
     )
     for satellite_config in dataset_config.satellites:
-        tle = tle_records[satellite_config.norad_id]
-        satellite = satellites[satellite_config.norad_id]
-        link_config_by_station = {
-            station.id: LinkBudgetConfig(
-                lat=station.lat,
-                lon=station.lon,
-                elevation_m=station.elevation_m,
-                freq_ghz=satellite_config.freq_ghz,
-                eirp_dbw=satellite_config.eirp_dbw,
-                g_t_dbk=station.g_t_dbk,
-                satellite_name=satellite_config.name,
-                bandwidth_hz=satellite_config.bandwidth_hz,
-                polarization_loss_db=station.polarization_loss_db,
-            )
-            for station in dataset_config.stations
-        }
-        for station in dataset_config.stations:
-            ground_station = Topos(
-                latitude_degrees=station.lat,
-                longitude_degrees=station.lon,
-                elevation_m=station.elevation_m,
-            )
-            t0 = ts.utc(start.year, start.month, start.day, start.hour, start.minute, start.second)
-            t1 = ts.utc(end_exclusive.year, end_exclusive.month, end_exclusive.day, 0, 0, 0)
-            event_times, events = satellite.find_events(
-                ground_station,
-                t0,
-                t1,
-                altitude_degrees=station.min_elevation_deg,
-            )
-            pass_number = 0
-            pass_start: datetime | None = None
-            for event_time, event in zip(event_times, events):
-                event_datetime = _skyfield_datetime(event_time)
-                if int(event) == 0:
-                    pass_start = event_datetime
-                    continue
-                if int(event) != 2 or pass_start is None:
-                    continue
-                pass_end = event_datetime
-                pass_number += 1
-                pass_id = f"{satellite_config.norad_id}_{station.id}_{pass_number}"
-                current_time = _ceil_to_step(max(pass_start, start), sample_step)
-                pass_rows: list[dict[str, Any]] = []
-                while current_time <= pass_end and current_time < end_exclusive:
-                    sky_time = ts.utc(
-                        current_time.year,
-                        current_time.month,
-                        current_time.day,
-                        current_time.hour,
-                        current_time.minute,
-                        current_time.second,
-                    )
-                    topocentric = (satellite - ground_station).at(sky_time)
-                    altitude, azimuth, distance = topocentric.altaz()
-                    if distance.km <= 0 or altitude.degrees < station.min_elevation_deg:
-                        current_time += timedelta(seconds=sample_step)
-                        continue
+        station = stations_by_id[satellite_config.station_id]
+        selected_tles = _select_tle_records(
+            tle_histories[satellite_config.norad_id],
+            sample_times,
+            generation.max_tle_age_hours,
+        )
+        ground_station = Topos(
+            latitude_degrees=station.lat,
+            longitude_degrees=station.lon,
+            elevation_m=station.elevation_m,
+        )
+        link_config = LinkBudgetConfig(
+            lat=station.lat,
+            lon=station.lon,
+            elevation_m=station.elevation_m,
+            freq_ghz=satellite_config.freq_ghz,
+            eirp_dbw=satellite_config.eirp_dbw,
+            g_t_dbk=station.g_t_dbk,
+            satellite_name=satellite_config.name,
+            bandwidth_hz=satellite_config.bandwidth_hz,
+            polarization_loss_db=station.polarization_loss_db,
+        )
+        altitude_values = np.full(len(sample_times), np.nan, dtype=float)
+        azimuth_values = np.full(len(sample_times), np.nan, dtype=float)
+        distance_values = np.full(len(sample_times), np.nan, dtype=float)
+        segment_start = 0
+        while segment_start < len(sample_times):
+            selected_record = selected_tles[segment_start]
+            segment_end = segment_start + 1
+            while segment_end < len(sample_times) and selected_tles[segment_end] == selected_record:
+                segment_end += 1
+            segment_times = _skyfield_times(sample_times[segment_start:segment_end], ts)
+            satellite = EarthSatellite(selected_record.line1, selected_record.line2, selected_record.name, ts)
+            topocentric = (satellite - ground_station).at(segment_times)
+            altitude, azimuth, distance = topocentric.altaz()
+            altitude_values[segment_start:segment_end] = np.asarray(altitude.degrees, dtype=float)
+            azimuth_values[segment_start:segment_end] = np.asarray(azimuth.degrees, dtype=float)
+            distance_values[segment_start:segment_end] = np.asarray(distance.km, dtype=float)
+            segment_start = segment_end
 
-                    rain, humidity, cloud, weather_source = _weather_values(
-                        weather_by_station[station.id],
-                        current_time,
-                        dataset_config.weather_fallback,
-                    )
-                    f107, k_index, space_weather_source = _space_values(
-                        space_weather,
-                        current_time.date(),
-                        dataset_config.space_weather,
-                    )
-                    fspl = float(calculate_fspl(distance.km, satellite_config.freq_ghz))
-                    rain_loss, gas_loss = calculate_atmospheric_components(
-                        station.lat,
-                        station.lon,
-                        satellite_config.freq_ghz,
-                        altitude.degrees,
-                        rain,
-                        humidity,
-                        dataset_config.physics,
-                    )
-                    l_atm = rain_loss + gas_loss
-                    physics_snr = calculate_snr(fspl, l_atm, link_config_by_station[station.id])
-                    scintillation = float(rng.normal(0.0, dataset_config.physics.noise.scintillation_db_std))
-                    pointing_loss = float(rng.normal(0.0, dataset_config.physics.noise.pointing_loss_db_std))
-                    station_offset = station_offsets[station.id]
-                    tle_age_hours = abs((current_time - tle.epoch).total_seconds()) / 3600.0
-                    pass_rows.append(
-                        {
-                            "pass_id": pass_id,
-                            "timestamp": current_time.isoformat().replace("+00:00", "Z"),
-                            "satellite_name": satellite_config.name,
-                            "satellite_norad": satellite_config.norad_id,
-                            "station_id": station.id,
-                            "station_lat": station.lat,
-                            "station_lon": station.lon,
-                            "station_elevation_m": station.elevation_m,
-                            "freq_ghz": satellite_config.freq_ghz,
-                            "band": _band_for_frequency(satellite_config.freq_ghz),
-                            "bandwidth_hz": satellite_config.bandwidth_hz,
-                            "eirp_dbw": satellite_config.eirp_dbw,
-                            "g_t_dbk": station.g_t_dbk,
-                            "tle_epoch": tle.epoch.isoformat().replace("+00:00", "Z"),
-                            "tle_age_hours": tle_age_hours,
-                            "slant_range_km": float(distance.km),
-                            "elevation_deg": float(altitude.degrees),
-                            "azimuth_deg": float(azimuth.degrees),
-                            "rain_rate_mmh": max(0.0, rain),
-                            "humidity": humidity,
-                            "cloud_cover": cloud,
-                            "weather_source": weather_source,
-                            "f107_flux": f107,
-                            "k_index": k_index,
-                            "space_weather_source": space_weather_source,
-                            "fspl_db": fspl,
-                            "rain_attenuation_db": rain_loss,
-                            "gas_attenuation_db": gas_loss,
-                            "l_atm_db": l_atm,
-                            "snr_db_physics": physics_snr,
-                            "scintillation_db": scintillation,
-                            "pointing_loss_db": pointing_loss,
-                            "station_offset_db": station_offset,
-                            "snr_db": physics_snr + scintillation + pointing_loss + station_offset,
-                        }
-                    )
-                    current_time += timedelta(seconds=sample_step)
-                if len(pass_rows) >= generation.min_pass_samples:
-                    records.extend(pass_rows)
-                pass_start = None
+        visible = np.isfinite(altitude_values) & (distance_values > 0.0) & (
+            altitude_values >= float(station.min_elevation_deg)
+        )
+        pass_number = 0
+        for run in _visible_runs(visible, generation.min_pass_samples):
+            pass_number += 1
+            pass_id = f"{satellite_config.norad_id}_{station.id}_{pass_number}"
+            for index in run:
+                current_time = sample_times[int(index)]
+                altitude_value = float(altitude_values[index])
+                distance_value = float(distance_values[index])
+                azimuth_value = float(azimuth_values[index])
+                tle = selected_tles[int(index)]
+                rain, humidity, cloud, weather_source = _weather_values(
+                    weather_by_station[station.id],
+                    current_time,
+                    dataset_config.weather_fallback,
+                )
+                f107, k_index, space_weather_source = _space_values(
+                    space_weather,
+                    current_time,
+                    dataset_config.space_weather,
+                )
+                fspl = float(calculate_fspl(distance_value, satellite_config.freq_ghz))
+                rain_loss, gas_loss = calculate_atmospheric_components(
+                    station.lat,
+                    station.lon,
+                    satellite_config.freq_ghz,
+                    altitude_value,
+                    rain,
+                    humidity,
+                    dataset_config.physics,
+                )
+                ionospheric_loss = calculate_ionospheric_loss(
+                    satellite_config.freq_ghz,
+                    altitude_value,
+                    f107,
+                    k_index,
+                    dataset_config.physics,
+                )
+                l_atm = rain_loss + gas_loss + ionospheric_loss
+                physics_snr = calculate_snr(fspl, l_atm, link_config)
+                scintillation = float(rng.normal(0.0, dataset_config.physics.noise.scintillation_db_std))
+                pointing_loss = float(rng.normal(0.0, dataset_config.physics.noise.pointing_loss_db_std))
+                station_offset = station_offsets[station.id]
+                tle_age_hours = (current_time - tle.epoch).total_seconds() / 3600.0
+                records.append(
+                    {
+                        "pass_id": pass_id,
+                        "timestamp": current_time.isoformat().replace("+00:00", "Z"),
+                        "satellite_name": satellite_config.name,
+                        "satellite_norad": satellite_config.norad_id,
+                        "station_id": station.id,
+                        "station_lat": station.lat,
+                        "station_lon": station.lon,
+                        "station_elevation_m": station.elevation_m,
+                        "freq_ghz": satellite_config.freq_ghz,
+                        "band": _band_for_frequency(satellite_config.freq_ghz),
+                        "bandwidth_hz": satellite_config.bandwidth_hz,
+                        "eirp_dbw": satellite_config.eirp_dbw,
+                        "g_t_dbk": station.g_t_dbk,
+                        "tle_epoch": tle.epoch.isoformat().replace("+00:00", "Z"),
+                        "tle_age_hours": tle_age_hours,
+                        "slant_range_km": distance_value,
+                        "elevation_deg": altitude_value,
+                        "azimuth_deg": azimuth_value,
+                        "rain_rate_mmh": max(0.0, rain),
+                        "humidity": humidity,
+                        "cloud_cover": cloud,
+                        "weather_source": weather_source,
+                        "f107_flux": f107,
+                        "k_index": k_index,
+                        "space_weather_source": space_weather_source,
+                        "fspl_db": fspl,
+                        "rain_attenuation_db": rain_loss,
+                        "gas_attenuation_db": gas_loss,
+                        "ionospheric_loss_db": ionospheric_loss,
+                        "l_atm_db": l_atm,
+                        "snr_db_physics": physics_snr,
+                        "scintillation_db": scintillation,
+                        "pointing_loss_db": pointing_loss,
+                        "station_offset_db": station_offset,
+                        "snr_db": physics_snr + scintillation + pointing_loss + station_offset,
+                    }
+                )
 
     frame = pd.DataFrame(records, columns=DATASET_COLUMNS)
+    if frame.empty:
+        raise RuntimeError("The configured historical window produced no visible pass samples")
     if not frame.empty:
         frame = frame.sort_values(["timestamp", "satellite_norad", "station_id", "pass_id"]).reset_index(drop=True)
+    if frame["tle_age_hours"].max() > generation.max_tle_age_hours + 1e-9:
+        raise RuntimeError(
+            f"Generated TLE age {frame['tle_age_hours'].max():.3f} h exceeds "
+            f"the configured limit of {generation.max_tle_age_hours:.3f} h"
+        )
+    actual_pairs = set(zip(frame["satellite_norad"].astype(int), frame["station_id"].astype(str)))
+    expected_pairs = {(satellite.norad_id, satellite.station_id) for satellite in dataset_config.satellites}
+    if actual_pairs != expected_pairs:
+        raise RuntimeError(f"Generated satellite/station pairs {sorted(actual_pairs)} do not match the catalog {sorted(expected_pairs)}")
     dataset_config.dataset_dir.mkdir(parents=True, exist_ok=True)
     csv_path = dataset_config.dataset_dir / "historical_training_data.csv"
     manifest_path = dataset_config.dataset_dir / "manifest.json"
     frame.to_csv(csv_path, index=False)
-    manifest = _build_manifest(frame, dataset_config, csv_path, tle_records)
+    manifest = _build_manifest(frame, dataset_config, csv_path, tle_histories)
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     frame.attrs["output_path"] = str(csv_path)
     frame.attrs["manifest_path"] = str(manifest_path)
@@ -636,7 +786,7 @@ def generate_historical_dataset(
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", default=str(DEFAULT_CONFIG_PATH), help="Path to dataset YAML configuration")
-    parser.add_argument("--refresh-tles", action="store_true", help="Fetch fresh Celestrak TLEs instead of using cache")
+    parser.add_argument("--refresh-tles", action="store_true", help="Fetch fresh historical Space-Track TLEs instead of using cache")
     args = parser.parse_args()
     frame = generate_historical_dataset(config_path=args.config, force_refresh_tles=args.refresh_tles)
     print(json.dumps({"rows": len(frame), "passes": int(frame["pass_id"].nunique()) if not frame.empty else 0, **frame.attrs}, indent=2))

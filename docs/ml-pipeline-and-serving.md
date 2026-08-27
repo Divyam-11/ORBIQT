@@ -67,7 +67,7 @@ Next.js client
 | Dataset configuration | **backend/config/dataset.yaml** | Date range, stations, satellites, physics constants, providers, fallbacks |
 | Offline dataset generation | **backend/data_pipeline.py** | Build timestamped pass samples with geometry, weather, physics, labels, and provenance |
 | Physics | **backend/app/physics.py** | Canonical FSPL, rain/gas attenuation, total loss, SNR, and capacity primitives |
-| Learned ranking features | **backend/app/services/ranker.py** | Exact seven-feature contract and model inference |
+| Learned ranking features | **backend/app/services/ranker.py** | Exact six-feature contract and model inference |
 | Model training | **backend/train_xgboost.py** | Grouped pairwise training, chronological split, evaluation, artifact metadata |
 | Live orchestration | **backend/app/services/legacy.py** | TLE lookup, live pass simulation, ranker/physics fallback, explanation receipts |
 | Link-budget aggregation | **backend/app/services/linkbudget.py** | MODCOD selection, usable bitrate, overhead, retransmission, acquisition, pass capacity |
@@ -81,15 +81,16 @@ Next.js client
 
 ## 1. Configuration and physical profiles
 
-The dataset configuration is the shared contract for reproducible generation. The current profile contains:
+The dataset configuration is the shared contract for reproducible generation. The current v2 profile contains:
 
-- Stations: Patiala and Bengaluru.
-- Satellites: ISS at 145.8 MHz and Sentinel-1A at 12 GHz.
+- Stations: IAAI/KMITL and Miyun.
+- Satellites: ISS at 145.8 MHz and SDGSAT-1 at 8.212 GHz.
 - Sample interval: 60 seconds.
-- Minimum elevation: 5 degrees.
-- Date range: 2026-08-09 through 2026-08-15 in the checked-in configuration.
+- Minimum elevation: station-specific 10 degrees for KMITL and 5 degrees for Miyun.
+- Date range: 2026-02-01 through 2026-08-20.
 - Seed: 1337 for deterministic noise and sampling.
-- Weather providers: Open-Meteo for local weather and NOAA for space-weather fields.
+- Weather providers: Open-Meteo archive for local weather and GFZ long-history
+  Kp/F10.7 for training; NOAA remains the runtime space-weather provider.
 
 The frequency is part of every satellite profile and is passed into the canonical physics. Frequency changes FSPL and atmospheric scaling; it does not require a separate ranker algorithm. The current learned feature set does not include frequency or a satellite identity feature, so cross-band comparisons should be interpreted cautiously. The recommended production improvement is to add a validated band/profile feature and evaluate metrics separately by satellite and band.
 
@@ -137,17 +138,18 @@ Provider status and fallback usage should be retained in row-level provenance. T
 
 ## 3. Feature construction
 
-The generated dataset currently contains 527 rows and 74 pass groups for the checked-in one-week, two-station, two-satellite configuration. The row count is not a fixed model requirement: it is the result of the configured date range, pass visibility, one-minute sample interval, and minimum-elevation filter.
+The v2 generated dataset contains 8,183 rows and 1,137 pass groups. The row
+count is not a fixed model requirement: it is the result of the configured date
+range, pass visibility, one-minute sample interval, and minimum-elevation filter.
 
-The ranker consumes exactly seven features, in this order:
+The ranker consumes exactly six features, in this order:
 
 1. **slant_range_km**
 2. **elevation_deg**
 3. **rain_rate_mmh**
 4. **humidity**
-5. **cloud_cover**
-6. **f107_flux**
-7. **k_index**
+5. **f107_flux**
+6. **k_index**
 
 ### Why these features are used
 
@@ -157,11 +159,10 @@ The ranker consumes exactly seven features, in this order:
 | **elevation_deg** | Look angle above horizon | Higher elevation generally improves range and atmospheric path |
 | **rain_rate_mmh** | Instantaneous precipitation intensity | Usually degrades Ku-band more strongly than VHF |
 | **humidity** | Relative atmospheric moisture | Used by the current gas-loss approximation |
-| **cloud_cover** | Cloud fraction | Currently available context; not a direct RF loss term in the canonical formula |
-| **f107_flux** | Solar radio flux proxy | Space-weather context for future or extended effects |
-| **k_index** | Geomagnetic activity | Space-weather context for future or extended effects |
+| **f107_flux** | Solar radio flux proxy | Drives the VHF ionospheric TEC proxy; negligible at X-band |
+| **k_index** | Geomagnetic activity | Drives the stepwise VHF scintillation allowance; negligible at X-band |
 
-The canonical physics also uses satellite frequency, bandwidth, latitude, antenna gains, EIRP, and other profile values. Those values are not all ranker features. They affect the physics label and serving calculations, while the ranker sees the seven-feature contract above.
+The canonical physics also uses satellite frequency, bandwidth, latitude, antenna gains, EIRP, ionospheric loss, and other profile values. Those values are not all ranker features. They affect the physics label and serving calculations, while the ranker sees the six-feature contract above. `cloud_cover` remains an audit column but was removed because it is physically negligible at both operating frequencies and had no causal path to the label.
 
 ### Labels and groups
 

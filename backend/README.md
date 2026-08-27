@@ -1,8 +1,9 @@
 # OrbiQT backend
 
 The backend is a small FastAPI service for satellite pass ranking. It uses a
-deterministic link-budget calculation to build pass features and serves the
-seven-feature XGBoost pairwise ranker saved in `sat_xai_ranker.json`.
+deterministic link-budget calculation to build pass features and can serve the
+six-feature XGBoost pairwise ranker saved in `sat_xai_ranker.json` when its
+artifact matches the catalog roster.
 
 Run from this directory:
 
@@ -36,23 +37,32 @@ Analytics page keeps the deterministic explanation and feature contributions.
 
 ## Model and dataset
 
-The training dataset is
+The original v1 training dataset remains at
 `data/datasets/historical_multi_target_v1/historical_training_data.csv`.
+T7 generated the current-roster v2 dataset at
+`data/datasets/historical_multi_target_v2/historical_training_data.csv` and
+trained a separate `sat_xai_ranker_v2.json`; T8 decides whether to promote it.
 The model feature contract is intentionally small and shared by training and
 serving:
 
 ```text
 slant_range_km, elevation_deg, rain_rate_mmh, humidity,
-cloud_cover, f107_flux, k_index
+f107_flux, k_index
 ```
 
-Rebuild the dataset, model, and evaluation report with:
+Regenerate v2, validate its hard gates, and retrain the separate artifact with:
 
 ```powershell
 python data_pipeline.py --config config/dataset.yaml
-python train_xgboost.py --data data/datasets/historical_multi_target_v1/historical_training_data.csv
-python evaluate_model.py --data data/datasets/historical_multi_target_v1/historical_training_data.csv
+python t7_gate_check.py
+python train_xgboost.py --data data/datasets/historical_multi_target_v2/historical_training_data.csv --model-output sat_xai_ranker_v2.json --report-output evaluation_report_v2.txt
 ```
+
+The generator uses Space-Track `gp_history` element sets selected per sample,
+Open-Meteo archive weather, and GFZ's long-history F10.7/Kp file. It never
+overwrites v1 or the canonical serving model. `cloud_cover` remains in the CSV
+for auditability but is not a model feature because it has no causal path to
+the label at the two operating frequencies.
 
 The historical replay uses a chronological 80/20 pass split and the actual
 ranker predictions. `snr_db_physics` remains in the CSV for auditability, but

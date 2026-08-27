@@ -1,0 +1,28 @@
+=======================================
+      ORBIQT MODEL EVALUATION REPORT
+=======================================
+Dataset: data\datasets\historical_multi_target_v2\historical_training_data.csv
+Dataset Split Details:
+- Total Historical Passes  : 1137
+- Training Data Passes     : 909 (chronological first 80%)
+- Blind Test Set Passes    : 228 (chronological final 20%)
+
+Chronological Pairwise Ranking Metrics:
+- Overall NDCG Score       : NDCG=0.9756 | elevation baseline=0.9774 | Kendall tau=0.8297
+
+Per-satellite chronological metrics:
+- 25544: NDCG=0.9835 | elevation baseline=0.9846 | Kendall tau=0.8746
+- 49387: NDCG=0.9710 | elevation baseline=0.9732 | Kendall tau=0.8035
+
+Leave-one-satellite-out holdout:
+- held out 25544: NDCG=0.9818 | elevation baseline=0.9859 | Kendall tau=0.8675
+- held out 49387: NDCG=0.9543 | elevation baseline=0.9698 | Kendall tau=0.7738
+
+Leave-one-station-out holdout:
+- held out kmitl: NDCG=0.9818 | elevation baseline=0.9859 | Kendall tau=0.8675
+- held out miyun: NDCG=0.9543 | elevation baseline=0.9698 | Kendall tau=0.7738
+
+Interpretation:
+The elevation-only NDCG is a baseline, not a model result. A trained ranker that does not beat it is reported as such.
+The label includes seeded stochastic effects and is kept separate from snr_db_physics, so near-perfect scores are not expected by construction.
+=======================================

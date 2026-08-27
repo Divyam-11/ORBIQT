@@ -172,6 +172,10 @@ def _space_weather_cache_file(cache_dir: Path, prefix: str, start: date, end: da
     return cache_dir / f"{prefix}_{start.isoformat()}_{end.isoformat()}.json"
 
 
+def _historical_space_weather_cache_file(cache_dir: Path, start: date, end: date) -> Path:
+    return cache_dir / f"gfz_kp_f107_{start.isoformat()}_{end.isoformat()}.txt"
+
+
 def _load_space_weather(
     start: date,
     end: date,
@@ -250,3 +254,89 @@ def fetch_historical_space_weather(
         Path(cache_dir) if cache_dir is not None else BACKEND_DIR / "data" / "space_weather_cache",
         timeout,
     )
+
+
+def _parse_gfz_kp_f107(text: str, start: date, end: date) -> pd.DataFrame:
+    """Parse GFZ's 3-hourly Kp and observed daily F10.7 history.
+
+    The published file has eight Kp bands per UTC day followed by observed
+    F10.7.  F10.7 is repeated for each band and Kp is held step-wise at its
+    native three-hour cadence; no interpolation is performed.
+    """
+
+    rows: list[dict[str, Any]] = []
+    for raw_line in text.splitlines():
+        fields = raw_line.split()
+        if len(fields) < 28:
+            continue
+        try:
+            parsed_date = date(int(fields[0]), int(fields[1]), int(fields[2]))
+        except (TypeError, ValueError):
+            continue
+        if not (start <= parsed_date <= end):
+            continue
+        try:
+            f107_value = float(fields[25])
+        except (TypeError, ValueError):
+            f107_value = float("nan")
+        for band in range(8):
+            try:
+                kp_value = float(fields[7 + band])
+            except (TypeError, ValueError):
+                kp_value = float("nan")
+            timestamp = pd.Timestamp(datetime.combine(parsed_date, time.min) + timedelta(hours=3 * band))
+            rows.append(
+                {
+                    "timestamp": timestamp,
+                    "f107_flux": f107_value if math.isfinite(f107_value) and f107_value >= 0 else float("nan"),
+                    "k_index": kp_value if math.isfinite(kp_value) and kp_value >= 0 else float("nan"),
+                    "space_weather_source": "gfz_kp_f107",
+                }
+            )
+    if not rows:
+        return pd.DataFrame(columns=["f107_flux", "k_index", "space_weather_source"])
+    frame = pd.DataFrame(rows).set_index("timestamp").sort_index()
+    frame = frame[~frame.index.duplicated(keep="last")]
+    missing_f107 = frame["f107_flux"].isna()
+    # GFZ marks an occasional day without an observed solar-flux measurement
+    # as -1.  Carry the nearest real daily observation rather than injecting
+    # the nominal training mean; the source label remains explicit.
+    frame["f107_flux"] = frame["f107_flux"].ffill().bfill()
+    frame.loc[missing_f107 & frame["f107_flux"].notna(), "space_weather_source"] = "gfz_kp_f107_carry_forward"
+    return frame
+
+
+def fetch_long_historical_space_weather(
+    start_date: str | date,
+    end_date: str | date,
+    *,
+    cache_dir: str | Path | None = None,
+    config: SpaceWeatherConfig | None = None,
+    timeout: int = DEFAULT_TIMEOUT_SECONDS,
+) -> pd.DataFrame:
+    """Fetch GFZ's long-history observed F10.7 plus 3-hourly Kp dataset."""
+
+    start = _as_date(start_date, "start_date")
+    end = _as_date(end_date, "end_date")
+    if end < start:
+        raise ValueError("end_date must not be before start_date")
+    resolved_config = config or SpaceWeatherConfig()
+    target_cache_dir = Path(cache_dir) if cache_dir is not None else BACKEND_DIR / "data" / "space_weather_cache"
+    cache_path = _historical_space_weather_cache_file(target_cache_dir, start, end)
+    try:
+        raw_text = cache_path.read_text(encoding="utf-8")
+    except OSError:
+        try:
+            raw_text = http_get(resolved_config.historical_url, timeout).text
+            cache_path.parent.mkdir(parents=True, exist_ok=True)
+            cache_path.write_text(raw_text, encoding="utf-8")
+        except Exception as error:
+            raise RuntimeError(
+                f"Unable to obtain long-history F10.7/Kp data from {resolved_config.historical_url}"
+            ) from error
+    frame = _parse_gfz_kp_f107(raw_text, start, end)
+    if frame.empty:
+        raise RuntimeError(
+            f"GFZ F10.7/Kp history contains no usable rows for {start.isoformat()} through {end.isoformat()}"
+        )
+    return frame

@@ -1,16 +1,17 @@
-# This default window is deliberately recent: a live Celestrak TLE is not a
-# defensible input for propagating a spacecraft back across an old year.
+# v2 uses historical Space-Track element sets per epoch.  v1 remains on disk
+# as the original seven-day artifact and is not overwritten by this build.
 generation:
-  start_date: "2026-08-09"
-  end_date: "2026-08-15"
+  start_date: "2026-02-01"
+  end_date: "2026-08-20"
   sample_step_seconds: 60
   min_pass_samples: 5
   output_dir: "data/datasets"
-  dataset_name: "historical_multi_target_v1"
+  dataset_name: "historical_multi_target_v2"
   seed: 1337
   tle_cache_dir: "data/tle_cache"
   weather_cache_dir: "data/weather_cache"
   space_weather_cache_dir: "data/space_weather_cache"
+  max_tle_age_hours: 72
 
 stations:
   - id: kmitl
@@ -68,9 +69,16 @@ physics:
   rain_alpha: 1.15
   gas_coefficient: 0.5
   rain_reference_freq_ghz: 12.0
+  rain_model_min_freq_ghz: 1.0
   rain_height_base_km: 5.0
   rain_height_latitude_factor_km: 0.015
   gas_frequency_exponent: 0.5
+  ionosphere_vtec_scale: 0.2
+  ionosphere_shell_height_km: 350.0
+  ionosphere_effective_magnetic_field_t: 0.000002
+  ionosphere_max_polarization_loss_db: 20.0
+  ionosphere_scintillation_reference_freq_ghz: 1.0
+  ionosphere_kp_allowances_db: [0.0, 0.5, 1.5, 3.0]
   noise:
     scintillation_db_std: 0.8
     pointing_loss_db_std: 0.4
@@ -85,6 +93,7 @@ space_weather:
   # NOAA SWPC observed 10.7 cm flux and planetary K-index feeds.
   f107_url: "https://services.swpc.noaa.gov/json/f107_cm_flux.json"
   kp_url: "https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json"
+  historical_url: "https://www-app3.gfz-potsdam.de/kp_index/Kp_ap_Ap_SN_F107_since_1932.txt"
   # Training-set means used only when NOAA SWPC is unavailable.
   nominal_f107_flux: 103.2
   nominal_k_index: 1.76
