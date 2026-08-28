@@ -153,7 +153,7 @@ function ConfigurationDetail({ record }: { record: InferenceRecord }) {
 
 function ShapDetail({ record }: { record: InferenceRecord }) {
   if (!record.shap_receipt) {
-    return <section className="ai-shap-section" aria-label="SHAP receipt unavailable">{record.provenance && <ProvenanceBadge provenance={record.provenance} />}<SpotlightCard className="ai-narrative-empty" spotlightColor="rgba(242, 121, 27, 0.09)"><Info size={17} /><div><strong>SHAP receipt unavailable</strong><p>The learned ranker was paused while the roster was retrained, so this run has no fabricated explanation.</p></div></SpotlightCard></section>;
+    return <section className="ai-shap-section" aria-label="SHAP receipt unavailable">{record.provenance && <ProvenanceBadge provenance={record.provenance} />}<SpotlightCard className="ai-narrative-empty" spotlightColor="rgba(242, 121, 27, 0.09)"><Info size={17} /><div><strong>SHAP receipt unavailable</strong><p>The learned ranking was not served for this run, so there is no fabricated explanation to show.</p></div></SpotlightCard></section>;
   }
   const receiptData = record.shap_receipt;
   const contributions = [...receiptData.additive_contributions].sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution));

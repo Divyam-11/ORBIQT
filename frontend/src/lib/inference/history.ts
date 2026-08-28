@@ -193,7 +193,7 @@ export function completeInferenceRun(run: InferenceRunToken, config: LinkBudgetC
     ? event(run, completedAt, "llm_explanation", "success", "LLM explanation received", "The optional narrative was stored with the numeric SHAP receipt.", record.id)
     : llmStatus === "failed"
       ? event(run, completedAt, "llm_explanation", "warning", "LLM explanation failed", shapReceipt?.llm_explanation ?? "The numeric SHAP receipt remains available.", record.id)
-      : event(run, completedAt, "llm_explanation", "info", "LLM explanation skipped", shapReceipt ? "The run completed with the numeric SHAP receipt only." : "The learned ranker is paused for roster retraining; no SHAP receipt was emitted.", record.id);
+      : event(run, completedAt, "llm_explanation", "info", "LLM explanation skipped", shapReceipt ? "The run completed with the numeric SHAP receipt only." : "No SHAP receipt was emitted: the learned ranking was not served for this run.", record.id);
 
   const completedEvents = [
     event(run, completedAt, "pass_found", "success", "Pass found", result.pass_id, record.id),
