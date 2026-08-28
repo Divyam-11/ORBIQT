@@ -64,8 +64,10 @@ export function MissionConfigProvider({ children }: { children: ReactNode }) {
   const setConfig = useCallback((nextConfig: LinkBudgetConfig) => {
     const result = validateMissionConfig(nextConfig);
     if (!result.success) return;
-    setConfigState(catalog ? missionConfigFromCatalog(catalog, result.data.satellite_name) : result.data);
-  }, [catalog]);
+    // Preserve operator edits. Catalog values are defaults for a selected
+    // satellite, not a reason to discard a submitted link-budget override.
+    setConfigState(result.data);
+  }, []);
 
   const updateSatellite = useCallback((satellite_name: string) => {
     if (!catalog) return;

@@ -97,12 +97,14 @@ export default function MissionConfigForm({ initialConfig, onSubmit, onCancel, s
     <form className={`simulator-config-form ${compact ? "is-compact" : ""}`} onSubmit={submit}>
       <SatelliteSelector value={draft.satellite_name} onChange={(value) => setDraft(toDraft(configForSatellite(value)))} />
       <div className="config-grid simulator-config-grid">
-        {field("lat", "Latitude", "°", -90, "0.0001")}
-        {field("lon", "Longitude", "°", -180, "0.0001")}
-        {field("elevation_m", "Station altitude", "m", 0, "1")}
-        {field("freq_ghz", "Downlink frequency", "GHz", 0, "0.01")}
-        {field("eirp_dbw", "Satellite EIRP", "dBW", undefined, "0.1")}
-        {field("g_t_dbk", "Ground station G/T", "dB/K", undefined, "0.1")}
+        {/* Catalog values can carry more precision than a fixed browser step.
+            The schema remains the source of truth for numeric bounds. */}
+        {field("lat", "Latitude", "°", -90)}
+        {field("lon", "Longitude", "°", -180)}
+        {field("elevation_m", "Station altitude", "m", 0)}
+        {field("freq_ghz", "Downlink frequency", "GHz", 0)}
+        {field("eirp_dbw", "Satellite EIRP", "dBW")}
+        {field("g_t_dbk", "Ground station G/T", "dB/K")}
       </div>
       {error && <p className="form-error simulator-form-error" role="alert">{error}</p>}
       <div className="simulator-config-actions">
