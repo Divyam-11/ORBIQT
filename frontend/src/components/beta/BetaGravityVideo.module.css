@@ -1,0 +1,430 @@
+.section {
+  position: relative;
+  background: #010100;
+  color: var(--ink);
+}
+
+.viewport {
+  --reveal-eyebrow: 1;
+  --reveal-headline: 1;
+  --reveal-accent: 1;
+  --reveal-description: 1;
+  --reveal-button: 1;
+  --copy-shade: 1;
+  --sequence-meta: 0;
+  --sequence-one: 0;
+  --sequence-two: 0;
+  --sequence-three: 0;
+  display: grid;
+  place-items: center;
+  position: relative;
+  min-height: 100svh;
+  overflow: hidden;
+  isolation: isolate;
+  background: #010100;
+}
+
+.video {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  filter: saturate(1.12) contrast(1.04);
+  pointer-events: none;
+}
+
+.loopVideo {
+  position: absolute;
+  inset: 0;
+  display: block;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0;
+  filter: saturate(1.08) contrast(1.04);
+  pointer-events: none;
+}
+
+.scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 49%, transparent 16%, rgba(1, 1, 0, 0.08) 48%, rgba(1, 1, 0, 0.52) 100%),
+    linear-gradient(180deg, rgba(1, 1, 0, 0.58), transparent 24%, transparent 76%, rgba(1, 1, 0, 0.7));
+}
+
+.ctaAnchor {
+  position: absolute;
+  bottom: 0;
+  width: 1px;
+  height: 100svh;
+  pointer-events: none;
+}
+
+.copyShade {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: var(--copy-shade);
+  background: linear-gradient(180deg, rgba(1, 1, 0, 0.1) 5%, rgba(1, 1, 0, 0.52) 36%, rgba(1, 1, 0, 0.62) 64%, rgba(1, 1, 0, 0.18));
+}
+
+.sequenceOverlay {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  color: var(--ink);
+}
+
+.sequenceMeta {
+  position: absolute;
+  top: calc(var(--navbar-offset, 102px) + 24px);
+  right: clamp(24px, 7vw, 110px);
+  left: clamp(24px, 7vw, 110px);
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  color: rgba(245, 243, 238, 0.54);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  opacity: var(--sequence-meta);
+}
+
+.sequenceMeta span:last-of-type {
+  color: var(--accent);
+  font-size: 9px;
+  letter-spacing: 0.16em;
+}
+
+.sequenceMeta i {
+  display: block;
+  width: min(170px, 18vw);
+  height: 1px;
+  margin-left: auto;
+  background: linear-gradient(90deg, rgba(242, 121, 27, 0.75), transparent);
+}
+
+.phase {
+  position: absolute;
+  width: min(300px, 25vw);
+  opacity: 0;
+}
+
+.phaseOne {
+  top: 37%;
+  left: clamp(24px, 9vw, 150px);
+  opacity: var(--sequence-one);
+  transform: translate3d(calc((1 - var(--sequence-one)) * -34px), 0, 0);
+}
+
+.phaseTwo {
+  top: 49%;
+  right: clamp(24px, 9vw, 150px);
+  text-align: right;
+  opacity: var(--sequence-two);
+  transform: translate3d(calc((1 - var(--sequence-two)) * 34px), 0, 0);
+}
+
+.phaseThree {
+  top: 31%;
+  left: clamp(24px, 13vw, 220px);
+  opacity: var(--sequence-three);
+  transform: translate3d(calc((1 - var(--sequence-three)) * -34px), 0, 0);
+}
+
+.phase::after {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  content: "";
+  background: linear-gradient(180deg, var(--accent), transparent);
+}
+
+.phaseOne::after,
+.phaseThree::after {
+  left: -18px;
+}
+
+.phaseTwo::after {
+  right: -18px;
+  background: linear-gradient(180deg, var(--accent), transparent);
+}
+
+.phaseIndex {
+  display: block;
+  margin-bottom: 13px;
+  color: var(--accent);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+}
+
+.phase strong {
+  display: block;
+  font-size: clamp(18px, 2vw, 28px);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+}
+
+.phase p {
+  max-width: 250px;
+  margin: 12px 0 0;
+  color: rgba(245, 243, 238, 0.62);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.phaseTwo p {
+  margin-right: 0;
+  margin-left: auto;
+}
+
+.closingCopy {
+  position: relative;
+  z-index: 4;
+  width: min(100%, 1180px);
+  padding: calc(var(--navbar-offset, 102px) + 48px) 28px 100px;
+  text-align: center;
+  perspective: 1000px;
+}
+
+.eyebrow {
+  display: grid;
+  justify-items: center;
+  gap: 24px;
+  margin-bottom: 24px;
+  color: var(--accent);
+  opacity: var(--reveal-eyebrow);
+  transform: translate3d(0, calc((1 - var(--reveal-eyebrow)) * 24px), 0);
+}
+
+.eyebrow p {
+  margin: 0;
+  font-size: clamp(11px, 1vw, 14px);
+  font-weight: 500;
+  letter-spacing: 0.16em;
+}
+
+.signalLine {
+  width: 72px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  box-shadow: 0 0 16px rgba(242, 121, 27, 0.35);
+  transform: scaleX(var(--reveal-eyebrow));
+}
+
+.heading {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(35px, 5.6vw, 84px);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.05em;
+  text-shadow: 0 2px 28px rgba(0, 0, 0, 0.25);
+}
+
+.lineMask {
+  display: block;
+  overflow: hidden;
+  padding: 0.06em 0.08em 0.12em;
+  margin-bottom: -0.12em;
+  perspective: 900px;
+}
+
+.headlineLine,
+.accentLine {
+  display: block;
+  transform-origin: 50% 100%;
+}
+
+.headlineLine {
+  opacity: var(--reveal-headline);
+  transform: translate3d(0, calc((1 - var(--reveal-headline)) * 115%), 0) rotateX(calc((1 - var(--reveal-headline)) * 18deg));
+}
+
+.accentLine {
+  opacity: var(--reveal-accent);
+  transform: translate3d(0, calc((1 - var(--reveal-accent)) * 115%), 0) rotateX(calc((1 - var(--reveal-accent)) * 18deg));
+}
+
+.accent {
+  color: var(--accent);
+}
+
+.description {
+  max-width: 630px;
+  margin: 28px auto 0;
+  color: #c6c5be;
+  font-size: clamp(14px, 1.35vw, 18px);
+  line-height: 1.7;
+  text-wrap: pretty;
+  opacity: var(--reveal-description);
+  transform: translate3d(0, calc((1 - var(--reveal-description)) * 30px), 0);
+}
+
+.buttonReveal {
+  margin-top: 32px;
+  opacity: var(--reveal-button);
+  transform: translate3d(0, calc((1 - var(--reveal-button)) * 36px), 0) scale(calc(0.94 + var(--reveal-button) * 0.06));
+}
+
+.demoButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  min-height: 52px;
+  padding: 12px 30px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: rgba(6, 7, 6, 0.78);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  box-shadow: 0 0 26px rgba(242, 121, 27, 0.08);
+  transition: background 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+.demoButton[data-ready="false"] {
+  pointer-events: none;
+}
+
+.demoButton[data-visible="false"] {
+  visibility: hidden;
+}
+
+.demoButton svg {
+  color: var(--accent);
+  transition: transform 180ms ease;
+}
+
+.demoButton:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 5px;
+}
+
+@media (hover: hover) {
+  .demoButton:hover {
+    background: rgba(74, 34, 9, 0.84);
+    box-shadow: 0 0 32px rgba(242, 121, 27, 0.2);
+    transform: translateY(-3px);
+  }
+
+  .demoButton:hover svg {
+    transform: translateX(5px);
+  }
+}
+
+.section[data-enhanced="true"] {
+  height: 320svh;
+}
+
+.section[data-enhanced="true"] .viewport {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .video {
+    object-position: center;
+  }
+}
+
+@media (max-width: 600px) {
+  .closingCopy {
+    padding: calc(var(--navbar-offset, 90px) + 32px) 18px 84px;
+  }
+
+  .eyebrow {
+    gap: 18px;
+    margin-bottom: 22px;
+  }
+
+  .description {
+    max-width: 350px;
+    margin-top: 24px;
+  }
+
+  .desktopBreak {
+    display: none;
+  }
+
+  .sequenceMeta {
+    right: 18px;
+    left: 18px;
+    gap: 10px;
+    font-size: 8px;
+    letter-spacing: 0.14em;
+  }
+
+  .sequenceMeta span:last-of-type {
+    font-size: 8px;
+  }
+
+  .sequenceMeta i {
+    width: 54px;
+  }
+
+  .phase {
+    width: min(230px, 58vw);
+  }
+
+  .phaseOne {
+    top: 31%;
+    left: 38px;
+  }
+
+  .phaseTwo {
+    top: 48%;
+    right: 38px;
+  }
+
+  .phaseThree {
+    top: 28%;
+    left: 38px;
+  }
+
+  .phase strong {
+    font-size: 20px;
+  }
+
+  .phase p {
+    margin-top: 9px;
+    font-size: 11px;
+  }
+}
+
+@media (max-height: 560px), (prefers-reduced-motion: reduce) {
+  .closingCopy {
+    padding-top: calc(var(--navbar-offset, 102px) + 48px);
+    padding-bottom: 64px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sequenceOverlay {
+    display: none;
+  }
+
+  .demoButton,
+  .demoButton:hover,
+  .demoButton svg,
+  .demoButton:hover svg {
+    transition: none;
+    transform: none;
+  }
+}

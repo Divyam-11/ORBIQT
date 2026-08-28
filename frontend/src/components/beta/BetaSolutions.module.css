@@ -1,0 +1,172 @@
+.section {
+  position: relative;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.scene {
+  position: relative;
+  padding: calc(var(--navbar-offset) + 28px) clamp(20px, 4vw, 72px) 30px;
+  overflow: clip;
+  isolation: isolate;
+  background: radial-gradient(circle at 18% 7%, rgba(242, 121, 27, 0.1), transparent 33%), radial-gradient(circle at 77% 20%, rgba(101, 214, 146, 0.06), transparent 37%), linear-gradient(180deg, #0a0b0a 0%, #08090a 100%);
+}
+
+.heading { position: relative; z-index: 3; display: flex; justify-content: space-between; align-items: end; gap: 28px; }
+.heading .eyebrow, .heading h2, .sectionNote { will-change: transform, opacity; }
+.eyebrow { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; color: #b0a99b; font-size: 10px; letter-spacing: 0.22em; }
+.eyebrow span { height: 5px; width: 5px; background: #efb471; border-radius: 50%; box-shadow: 0 0 14px #dc8e39; }
+.heading h2 { margin: 0; color: var(--ink); font-size: clamp(25px, 2.8vw, 42px); text-shadow: 0 0 24px rgba(242, 121, 27, 0.12); }
+.heading h2 .dot { color: var(--accent); }
+.sectionNote { margin: 0; color: #868d97; font-size: 12px; line-height: 1.65; }
+.stage { position: relative; z-index: 2; min-height: 0; }
+.deck { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr)); gap: 28px; margin-block: 55px; }
+
+.card {
+  --card-focus: 1;
+  position: relative;
+  min-width: 0;
+}
+.cardTilt {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 550px;
+  pointer-events: auto;
+}
+.cardTilt :global(.tilted-card-inner) {
+  width: 100% !important;
+  height: 100% !important;
+  transform-style: preserve-3d;
+}
+.cardTilt :global(.tilted-card-overlay) {
+  inset: 0;
+  height: 100%;
+}
+.cardSurface {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 550px;
+  padding: clamp(24px, 2.4vw, 36px);
+  border: 1px solid rgba(235, 205, 165, 0.28);
+  border-radius: 20px;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 95% 0%, rgba(231, 151, 66, 0.16), transparent 55%), linear-gradient(155deg, #24272a 0%, #141a1e 48%, #10161c 100%);
+  box-shadow: 0 30px 80px -24px #000, inset 0 1px 0 #ffffff17;
+  transition: border-color 220ms ease, box-shadow 220ms ease;
+}
+.cardSurface:hover,
+.cardSurface:focus-within {
+  border-color: rgba(242, 177, 107, 0.58);
+  box-shadow: 0 34px 86px -24px #000, 0 0 34px rgba(239, 166, 91, 0.16), inset 0 1px 0 #ffffff24;
+}
+.cardSurface:hover .cardNumber,
+.cardSurface:focus-within .cardNumber { color: #ffd08a; text-shadow: 0 0 18px rgba(242, 145, 46, 0.36); }
+.cardSurface:hover .instrument > svg,
+.cardSurface:focus-within .instrument > svg { filter: drop-shadow(0 0 21px rgba(246, 151, 55, 0.58)); }
+.cardSurface:hover .cardCopy,
+.cardSurface:focus-within .cardCopy { animation: card-copy-float 2.4s ease-in-out infinite; }
+.cardSurface:hover .orbitOne,
+.cardSurface:focus-within .orbitOne { border-color: rgba(187, 226, 240, 0.34); }
+.cardSurface:hover .orbitTwo,
+.cardSurface:focus-within .orbitTwo { border-color: rgba(246, 172, 86, 0.48); }
+.cardSurface::before { content: ""; position: absolute; top: 0; left: 15%; width: 70%; height: 1px; background: linear-gradient(90deg, transparent, #ffddb1, transparent); opacity: calc(0.2 + var(--card-focus) * 0.7); box-shadow: 0 0 22px 2px #e9ab5540; }
+.cardSurface::after { content: ""; position: absolute; left: 0; top: 14%; width: 1px; height: 60%; background: linear-gradient(transparent, #a4dce6a0, transparent); opacity: var(--card-focus); }
+.cardTop { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.cardTop > span:first-child { color: #b1aaa0; font-size: 8px; letter-spacing: 0.16em; }
+.cardNumber { font-size: 38px; font-weight: 400; line-height: 1; letter-spacing: -0.06em; color: #e8c695; }
+.instrument { position: relative; display: grid; place-items: center; flex: 1 1 150px; min-height: 72px; max-height: 210px; margin: 18px 0; color: #e7ba7c; }
+.instrument > svg { position: relative; filter: drop-shadow(0 0 16px #e0a35b45); }
+.orbitOne, .orbitTwo { position: absolute; width: 144px; height: 144px; border: 1px solid #91bec226; border-radius: 50%; }
+.orbitOne { transform: rotate(-34deg) scaleY(0.58); }
+.orbitTwo { transform: rotate(43deg) scaleY(0.65); border-color: #e6b87540; }
+.instrumentLine { position: absolute; width: 90%; height: 1px; background: linear-gradient(90deg, transparent, #b4d5df30, transparent); }
+.category { display: block; margin-bottom: 13px; color: #c0a17c; font-size: 9px; text-transform: uppercase; letter-spacing: 0.18em; }
+.card h3 { margin: 0; font-size: clamp(25px, 2.6vw, 36px); font-weight: 500; line-height: 1.15; letter-spacing: -0.04em; text-wrap: balance; }
+.card p { margin: 18px 0 0; color: #aeb7bf; font-size: 14px; line-height: 1.8; }
+.cardLink { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-top: auto; padding-top: 23px; border-top: 1px solid #bdcbd525; color: #dfc6a3; text-decoration: none; font-size: 11px; letter-spacing: 0.03em; }
+.cardCopy { margin-bottom: 30px; }
+.cardLink svg { transition: transform 180ms ease; }
+.cardLink:hover svg { transform: translateX(4px); }
+.cardLink:focus-visible, .pagination button:focus-visible, .complete button:focus-visible { outline: 2px solid #ecb76f; outline-offset: 5px; }
+
+.stars { position: absolute; inset: 0; pointer-events: none; opacity: 0.38; background-image: radial-gradient(circle, #f1c98f 0 0.65px, transparent 1px), radial-gradient(circle, #b9d0d5 0 0.5px, transparent 1px); background-size: 167px 193px, 277px 241px; background-position: 31px 62px, 80px 130px; mask-image: linear-gradient(transparent, #000 25%, #000 80%, transparent); }
+.lightRain { position: absolute; inset: -18% -10%; z-index: 1; overflow: hidden; pointer-events: none; opacity: var(--rain-opacity, 0.68); mix-blend-mode: screen; transform: translate3d(0, var(--rain-shift, 0px), 0); mask-image: linear-gradient(180deg, transparent, #000 10%, #000 88%, transparent); transition: opacity 180ms ease-out; will-change: transform; }
+.rainDrop { position: absolute; top: var(--rain-y); left: var(--rain-x); display: block; width: var(--rain-width); height: var(--rain-height); background: linear-gradient(180deg, transparent 0%, #bfeafa 18%, #ffbd68 42%, #ffe0a4 50%, #f28a31 59%, #bfeafa 82%, transparent 100%); box-shadow: 0 0 10px rgba(255, 184, 91, 0.9), 0 0 24px rgba(239, 126, 31, 0.52); filter: blur(0.25px); opacity: var(--drop-opacity, 0.65); }
+.orbitDot { position: absolute; top: 50%; left: 50%; width: 5px; height: 5px; margin: 0; background: #ffd080; border-radius: 50%; box-shadow: 0 0 10px 2px rgba(255, 177, 74, 0.84), 0 0 22px rgba(242, 121, 27, 0.6); transform: translate(-50%, -50%) rotate(-34deg) translateX(var(--orbit-radius, 72px)); animation: electron-orbit 5.2s linear infinite; }
+@keyframes electron-orbit { from { transform: translate(-50%, -50%) rotate(-34deg) translateX(var(--orbit-radius, 72px)); } to { transform: translate(-50%, -50%) rotate(326deg) translateX(var(--orbit-radius, 72px)); } }
+@keyframes card-copy-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+.floor, .stackLabel, .controls, .complete, .progressTrack { display: none; }
+
+/* Keep each capability change at 70% of the previous scroll distance. */
+.section[data-enhanced="true"] { height: calc((var(--card-count) * 0.7 + 1) * 100svh); }
+.section[data-enhanced="true"] .scene {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 20px;
+}
+.section[data-enhanced="true"] .deck { position: absolute; inset: 0; display: block; margin: 0; perspective: 1600px; }
+.section[data-enhanced="true"] .card { position: absolute; top: 50%; left: 50%; width: clamp(310px, 32vw, 440px); height: min(660px, calc(100svh - 285px)); min-height: 0; will-change: transform, opacity; backface-visibility: hidden; }
+.section[data-enhanced="true"] .cardTilt { height: 100%; min-height: 0; }
+.section[data-enhanced="true"] .cardSurface { min-height: 0; }
+.section[data-enhanced="true"] .card:not([data-position="center"]) .cardTilt { pointer-events: none; }
+.section[data-enhanced="true"] .floor { display: block; position: absolute; left: 50%; bottom: -9%; width: min(85vw, 1040px); height: 50%; transform: translateX(-50%) perspective(400px) rotateX(65deg); border: 1px solid #9bc9d31c; border-radius: 50%; box-shadow: 0 0 80px -16px #79adc51c, inset 0 0 60px #b5d6ec09; pointer-events: none; }
+.section[data-enhanced="true"] .stackLabel { display: block; position: absolute; bottom: 0; color: #75818d; font-size: 9px; letter-spacing: 0.2em; }
+.stackLabelLeft { left: 6%; }
+.stackLabelRight { right: 6%; }
+.section[data-enhanced="true"] .controls { position: relative; display: flex; align-items: center; justify-content: space-between; z-index: 40; gap: 20px; min-height: 40px; }
+.scrollHint { display: flex; gap: 9px; align-items: center; color: #89949f; font-size: 11px; }
+.pagination { display: flex; align-items: center; gap: 5px; }
+.pagination button { display: grid; place-items: center; width: 35px; height: 35px; border: 1px solid transparent; border-radius: 50%; background: transparent; color: #8c97a2; font: inherit; font-size: 10px; cursor: pointer; transition: border-color 180ms ease, color 180ms ease; }
+.pagination button[aria-current] { border-color: #d7af7c80; color: #efd0a5; background: #c4955820; }
+.pagination button:disabled { opacity: 0.3; cursor: default; }
+.counter { font-size: 13px; color: #e2c9a5; font-variant-numeric: tabular-nums; }
+.counter span { color: #75818b; margin-left: 8px; }
+.section[data-enhanced="true"] .progressTrack { display: none; }
+.progressTrack > div { height: 100%; transform: scaleX(0); transform-origin: left; background: linear-gradient(90deg, #98c5d9, #f0c183); box-shadow: 0 0 12px #e0b27370; }
+.section[data-enhanced="true"] .complete { display: flex; position: absolute; inset: 0; flex-direction: column; align-items: center; justify-content: center; gap: 22px; text-align: center; z-index: 35; opacity: 0; transition: opacity 220ms ease; }
+.complete > span { color: #dab686; font-size: 10px; letter-spacing: 0.2em; }
+.complete p { margin: 0; font-size: clamp(26px, 3vw, 44px); font-weight: 400; line-height: 1.25; letter-spacing: -0.04em; }
+.complete button { display: flex; align-items: center; gap: 15px; color: #d8c2a2; background: transparent; border: 0; border-bottom: 1px solid #d7af7c55; padding: 12px 0; font: inherit; font-size: 12px; cursor: pointer; }
+.complete[inert] { pointer-events: none; }
+
+@media (max-width: 800px) {
+  .scene { padding: calc(var(--navbar-offset) + 18px) 20px 20px; }
+  .heading h2 { max-width: 310px; font-size: 27px; }
+  .sectionNote { display: none; }
+  .section[data-enhanced="true"] .card { width: min(73vw, 370px); height: min(580px, calc(100svh - 265px)); }
+  .section[data-enhanced="true"] .cardSurface { padding: 24px; }
+  .card h3 { font-size: 26px; }
+  .card p { font-size: 12px; line-height: 1.7; margin-top: 13px; }
+  .cardCopy { margin-bottom: 20px; }
+  .cardNumber { font-size: 30px; }
+  .cardTop > span:first-child { font-size: 7px; }
+  .instrument { min-height: 48px; margin: 15px 0; }
+  .orbitOne, .orbitTwo { width: 105px; height: 105px; }
+  .orbitDot { --orbit-radius: 52px; }
+  .instrument > svg { width: 34px; height: 34px; }
+  .cardLink { padding-top: 17px; }
+  .scrollHint, .counter { display: none; }
+  .section[data-enhanced="true"] .controls { justify-content: center; gap: 0; }
+  .pagination { gap: 2px; }
+  .pagination button { width: 31px; height: 31px; }
+  .stackLabelLeft { left: 0; }
+  .stackLabelRight { right: 0; }
+  .lightRain { inset: -20% -35%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lightRain { display: none; }
+  .heading .eyebrow, .heading h2, .sectionNote { opacity: 1; transform: none; }
+  .cardTilt :global(.tilted-card-inner) { transform: none !important; }
+  .cardLink svg, .pagination button, .complete, .lightRain { transition: none; }
+  .orbitDot { animation: none; }
+  .cardSurface:hover .cardCopy,
+  .cardSurface:focus-within .cardCopy { animation: none; }
+}

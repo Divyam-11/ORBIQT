@@ -8,10 +8,19 @@ const LINES = ["Predict with Precision.", "Connect with Confidence."] as const;
 const FULL_TEXT = LINES.join(" ");
 const TOTAL_CHARACTERS = LINES.reduce((total, line) => total + line.length, 0);
 
-export default function HeroTyping() {
-  const [visibleCharacters, setVisibleCharacters] = useState(0);
+type HeroTypingProps = {
+  /** Optional 0–1 reveal amount for scroll-driven versions of the hero. */
+  revealProgress?: number;
+  /** Stop the timer and hold the complete heading. */
+  freeze?: boolean;
+};
+
+export default function HeroTyping({ revealProgress, freeze = false }: HeroTypingProps = {}) {
+  const [animatedCharacters, setAnimatedCharacters] = useState(0);
 
   useEffect(() => {
+    if (revealProgress !== undefined || freeze) return undefined;
+
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       return undefined;
     }
@@ -26,7 +35,7 @@ export default function HeroTyping() {
       }
 
       characterIndex += 1;
-      setVisibleCharacters(characterIndex);
+      setAnimatedCharacters(characterIndex);
       timeout = window.setTimeout(type, 34);
     }
 
@@ -37,7 +46,7 @@ export default function HeroTyping() {
       }
 
       characterIndex -= 1;
-      setVisibleCharacters(characterIndex);
+      setAnimatedCharacters(characterIndex);
       timeout = window.setTimeout(backspace, 24);
     }
 
@@ -46,7 +55,13 @@ export default function HeroTyping() {
     return () => {
       window.clearTimeout(timeout);
     };
-  }, []);
+  }, [freeze, revealProgress]);
+
+  const visibleCharacters = freeze
+    ? TOTAL_CHARACTERS
+    : revealProgress === undefined
+    ? animatedCharacters
+    : Math.min(TOTAL_CHARACTERS, Math.max(0, Math.round(revealProgress * TOTAL_CHARACTERS)));
 
   let characterIndex = 0;
 
