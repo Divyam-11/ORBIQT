@@ -18,7 +18,7 @@ except ImportError:  # pragma: no cover - dependency is declared in requirements
     pass
 
 DEFAULT_DATABASE_PATH = BACKEND_DIR / "data" / "orbiqt.db"
-DEFAULT_DATASET_PATH = BACKEND_DIR / "data" / "datasets" / "historical_multi_target_v1" / "historical_training_data.csv"
+DEFAULT_DATASET_PATH = BACKEND_DIR / "data" / "datasets" / "historical_multi_target_v2" / "historical_training_data.csv"
 DEFAULT_RANKER_PATH = BACKEND_DIR / "sat_xai_ranker.json"
 DEFAULT_CATALOG_PATH = BACKEND_DIR / "config" / "dataset.yaml"
 DEFAULT_CPSS_CHECKPOINT_PATH = BACKEND_DIR / "models" / "cpss_schema2.pt"

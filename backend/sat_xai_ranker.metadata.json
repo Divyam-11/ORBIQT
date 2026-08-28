@@ -1,61 +1,60 @@
 {
-  "data_path": "data\\datasets\\historical_multi_target_v1\\historical_training_data.csv",
-  "model_path": "D:\\coding-2\\Capstone\\capstone_sat_xai\\backend\\sat_xai_ranker.json",
+  "data_path": "data/datasets/historical_multi_target_v2/historical_training_data.csv",
+  "model_path": "sat_xai_ranker.json",
   "split": {
     "method": "chronological_by_pass_start",
     "train_fraction": 0.8,
-    "train_passes": 59,
-    "test_passes": 15,
-    "train_end": "2026-08-14T12:21:00+00:00",
-    "test_start": "2026-08-14T12:25:00+00:00"
+    "train_passes": 909,
+    "test_passes": 228,
+    "train_end": "2026-07-11T12:58:00+00:00",
+    "test_start": "2026-07-11T20:35:00+00:00"
   },
   "features": [
     "slant_range_km",
     "elevation_deg",
     "rain_rate_mmh",
     "humidity",
-    "cloud_cover",
     "f107_flux",
     "k_index"
   ],
   "chronological_metrics": {
     "overall": {
-      "passes": 15,
-      "ndcg": 0.9613195122027591,
-      "kendall_tau": 0.7403174603174603,
-      "elevation_baseline_ndcg": 0.978965407791708,
-      "ndcg_minus_elevation_baseline": -0.017645895588948912
+      "passes": 228,
+      "ndcg": 0.9755953657195675,
+      "kendall_tau": 0.8297112378400561,
+      "elevation_baseline_ndcg": 0.9774079387891367,
+      "ndcg_minus_elevation_baseline": -0.0018125730695691677
     },
     "per_satellite": {
       "25544": {
-        "passes": 8,
-        "ndcg": 0.9738586584416403,
-        "kendall_tau": 0.7821428571428571,
-        "elevation_baseline_ndcg": 0.987862299161883,
-        "ndcg_minus_elevation_baseline": -0.014003640720242627
+        "passes": 84,
+        "ndcg": 0.9835327504163048,
+        "kendall_tau": 0.8746346655310798,
+        "elevation_baseline_ndcg": 0.9846401520531453,
+        "ndcg_minus_elevation_baseline": -0.0011074016368404216
       },
-      "39634": {
-        "passes": 7,
-        "ndcg": 0.9469890593583231,
-        "kendall_tau": 0.692517006802721,
-        "elevation_baseline_ndcg": 0.9687975319400798,
-        "ndcg_minus_elevation_baseline": -0.021808472581756666
+      "49387": {
+        "passes": 144,
+        "ndcg": 0.9709652246464707,
+        "kendall_tau": 0.8035059050202922,
+        "elevation_baseline_ndcg": 0.9731891477184652,
+        "ndcg_minus_elevation_baseline": -0.0022239230719944825
       }
     },
     "per_station": {
-      "bengaluru": {
-        "passes": 5,
-        "ndcg": 0.993100029232432,
-        "kendall_tau": 0.8492063492063494,
-        "elevation_baseline_ndcg": 0.9921202059609808,
-        "ndcg_minus_elevation_baseline": 0.0009798232714511856
+      "kmitl": {
+        "passes": 84,
+        "ndcg": 0.9835327504163048,
+        "kendall_tau": 0.8746346655310798,
+        "elevation_baseline_ndcg": 0.9846401520531453,
+        "ndcg_minus_elevation_baseline": -0.0011074016368404216
       },
-      "patiala": {
-        "passes": 10,
-        "ndcg": 0.9454292536879224,
-        "kendall_tau": 0.6858730158730159,
-        "elevation_baseline_ndcg": 0.9723880087070718,
-        "ndcg_minus_elevation_baseline": -0.02695875501914935
+      "miyun": {
+        "passes": 144,
+        "ndcg": 0.9709652246464707,
+        "kendall_tau": 0.8035059050202922,
+        "elevation_baseline_ndcg": 0.9731891477184652,
+        "ndcg_minus_elevation_baseline": -0.0022239230719944825
       }
     }
   },
@@ -64,41 +63,57 @@
     "results": {
       "25544": {
         "status": "ok",
-        "passes": 35,
-        "ndcg": 0.9682564112835312,
-        "kendall_tau": 0.7589278130340009,
-        "elevation_baseline_ndcg": 0.9775245399673675,
-        "ndcg_minus_elevation_baseline": -0.009268128683836308
+        "passes": 418,
+        "ndcg": 0.9817502454652455,
+        "kendall_tau": 0.8674740495981631,
+        "elevation_baseline_ndcg": 0.9859232021559251,
+        "ndcg_minus_elevation_baseline": -0.00417295669067963
       },
-      "39634": {
+      "49387": {
         "status": "ok",
-        "passes": 39,
-        "ndcg": 0.9352998890131977,
-        "kendall_tau": 0.5732922709739099,
-        "elevation_baseline_ndcg": 0.9713017968929486,
-        "ndcg_minus_elevation_baseline": -0.03600190787975088
+        "passes": 719,
+        "ndcg": 0.9543320537974421,
+        "kendall_tau": 0.7737850995024426,
+        "elevation_baseline_ndcg": 0.969797791259466,
+        "ndcg_minus_elevation_baseline": -0.015465737462023843
       }
     }
   },
   "station_holdout": {
     "status": "ok",
     "results": {
-      "bengaluru": {
+      "kmitl": {
         "status": "ok",
-        "passes": 33,
-        "ndcg": 0.9594836223095626,
-        "kendall_tau": 0.7110175933156724,
-        "elevation_baseline_ndcg": 0.9660389627778402,
-        "ndcg_minus_elevation_baseline": -0.0065553404682775485
+        "passes": 418,
+        "ndcg": 0.9817502454652455,
+        "kendall_tau": 0.8674740495981631,
+        "elevation_baseline_ndcg": 0.9859232021559251,
+        "ndcg_minus_elevation_baseline": -0.00417295669067963
       },
-      "patiala": {
+      "miyun": {
         "status": "ok",
-        "passes": 41,
-        "ndcg": 0.9632121150722134,
-        "kendall_tau": 0.7483862568640754,
-        "elevation_baseline_ndcg": 0.9808498342930275,
-        "ndcg_minus_elevation_baseline": -0.01763771922081414
+        "passes": 719,
+        "ndcg": 0.9543320537974421,
+        "kendall_tau": 0.7737850995024426,
+        "elevation_baseline_ndcg": 0.969797791259466,
+        "ndcg_minus_elevation_baseline": -0.015465737462023843
       }
     }
+  },
+  "roster": {
+    "satellites": [
+      "25544",
+      "49387"
+    ],
+    "stations": [
+      "kmitl",
+      "miyun"
+    ]
+  },
+  "promoted": {
+    "task": "T8",
+    "date": "2026-08-28",
+    "supersedes": "archive/models/sat_xai_ranker_v1.json",
+    "note": "Promoted despite ndcg_minus_elevation_baseline = -0.0018 overall. The v1 artifact cannot be served at all under the six-feature contract, so the choice was v2 or no learned ranking. The elevation baseline must be published beside the model score."
   }
 }

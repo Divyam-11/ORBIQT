@@ -37,13 +37,29 @@ Analytics page keeps the deterministic explanation and feature contributions.
 
 ## Model and dataset
 
-The original v1 training dataset remains at
-`data/datasets/historical_multi_target_v1/historical_training_data.csv`.
-T7 generated the current-roster v2 dataset at
+`sat_xai_ranker.json` is the **v2** artifact, trained by T7 on
 `data/datasets/historical_multi_target_v2/historical_training_data.csv` and
-trained a separate `sat_xai_ranker_v2.json`; T8 measured it and rejected
-promotion for the current geometry-dominated label. The next training task must
-reframe the label before a new promotion decision.
+promoted by T8 on 2026-08-28. The model and the dataset must always move
+together: `/simulate-test-pass` replays rows from `ORBIQT_DATASET_PATH`, so a
+mismatch would replay one roster's passes against another roster's model.
+
+The v1 artifact and its dataset remain on disk as evidence and are never served:
+`archive/models/sat_xai_ranker_v1.json` and
+`data/datasets/historical_multi_target_v1/`. v1 cannot be loaded at all under
+the six-feature contract -- it declares seven, including `cloud_cover` --
+and `tests/test_ranker_serving.py` pins that so it cannot be re-promoted.
+
+**Promotion was made with a negative margin, and that number is published, not
+buried.** v2 scores `ndcg_minus_elevation_baseline = -0.0018` overall
+(-0.0155 on the SDGSAT-1 holdout): the learned ranker is still slightly worse
+than sorting by elevation on the current geometry-dominated label. It is ~10x
+closer than v1 (-0.0176) on 15x the evidence, and v1 could not be served at
+all, so the choice was v2 or no learned ranking. An earlier T8 pass rejected
+promotion on this same margin; that decision was reversed on 2026-08-28. The
+label reframe remains the work that would make the margin positive, and the
+elevation baseline must stay visible beside the model score wherever it is
+shown.
+
 The model feature contract is intentionally small and shared by training and
 serving:
 
@@ -61,8 +77,9 @@ python train_xgboost.py --data data/datasets/historical_multi_target_v2/historic
 ```
 
 The generator uses Space-Track `gp_history` element sets selected per sample,
-Open-Meteo archive weather, and GFZ's long-history F10.7/Kp file. It never
-overwrites v1 or the canonical serving model. `cloud_cover` remains in the CSV
+Open-Meteo archive weather, and GFZ's long-history F10.7/Kp file. It never overwrites v1, and it writes
+to a candidate filename rather than the canonical serving model -- promotion
+stays a deliberate step. `cloud_cover` remains in the CSV
 for auditability but is not a model feature because it has no causal path to
 the label at the two operating frequencies.
 

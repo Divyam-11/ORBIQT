@@ -56,7 +56,7 @@ class GenerationConfig:
     sample_step_seconds: int = 60
     min_pass_samples: int = 5
     output_dir: str = "data/datasets"
-    dataset_name: str = "historical_multi_target_v1"
+    dataset_name: str = "historical_multi_target_v2"
     seed: int = 1337
     tle_cache_dir: str = "data/tle_cache"
     weather_cache_dir: str = "data/weather_cache"
@@ -258,7 +258,7 @@ def load_dataset_config(path: str | Path = DEFAULT_CONFIG_PATH) -> DatasetConfig
         sample_step_seconds=_as_int(generation_raw, "sample_step_seconds", 60),
         min_pass_samples=_as_int(generation_raw, "min_pass_samples", 5),
         output_dir=str(generation_raw.get("output_dir", "data/datasets")),
-        dataset_name=str(generation_raw.get("dataset_name", generation_raw.get("name", "historical_multi_target_v1"))),
+        dataset_name=str(generation_raw.get("dataset_name", generation_raw.get("name", "historical_multi_target_v2"))),
         seed=_as_int(generation_raw, "seed", 1337),
         tle_cache_dir=str(generation_raw.get("tle_cache_dir", "data/tle_cache")),
         weather_cache_dir=str(generation_raw.get("weather_cache_dir", "data/weather_cache")),
