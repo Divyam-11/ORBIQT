@@ -19,6 +19,31 @@ Set `ORBIQT_LIVE_WEATHER=true` only when the optional Open-Meteo snapshot
 service should use live forecast data; the pass ranker remains deterministic
 with nominal weather defaults unless the serving path is changed explicitly.
 
+## Live inputs are refreshed on a schedule
+
+TLEs, weather and space weather are refreshed by a background task started on
+the application lifespan, not on the request path. Without it the first caller
+after the refresh interval elapsed paid the provider latency, and a provider
+outage at that moment left every later response degraded until somebody
+happened to retry.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `ORBIQT_BACKGROUND_REFRESH` | `true` | Run the scheduled refresh at all. Off in tests. |
+| `ORBIQT_TLE_REFRESH_INTERVAL_HOURS` | `6` | Tick interval, floored at 60 s. |
+| `ORBIQT_BACKGROUND_WEATHER_HOURS` | `12` | Hours of weather series warmed per station per tick. |
+
+The task reuses `TLEStore.refresh_catalog` and the weather / space-weather
+services rather than adding a third fetch path, so cache behaviour,
+last-known-good retention and provenance are unchanged. Each input is isolated:
+one provider outage is recorded and does not stop the others, and nothing
+propagates out of the task. Startup never depends on a provider being
+reachable.
+
+`GET /api/health/ingest` reports the last tick. Provenance on a prediction says
+*this answer is degraded*; this says *why the last refresh failed*, which is the
+operator's question rather than the user's.
+
 ## Optional Gemini narrative
 
 The Analytics page can add a short Gemini explanation beside the numeric SHAP

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
@@ -24,14 +25,30 @@ from .api import cpss, inference, legacy, stream
 from .config import Settings
 from .services.container import build_services
 from .services.cpss import CpssRuntime
+from .services.refresher import InputRefresher
 
 
 def create_app(settings: Settings | None = None, database_path: str | None = None) -> FastAPI:
     settings = settings or Settings.from_env(database_path)
     services = build_services(settings)
 
-    app = FastAPI(title="OrbiQT Sat-XAI Engine", version="3.0.0")
+    refresher = InputRefresher(services)
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        # Keep the live inputs fresh on a clock rather than on the request
+        # path.  Startup must never depend on a provider being reachable, so
+        # the first tick happens inside the task, not here.
+        if settings.background_refresh_enabled:
+            refresher.start()
+        try:
+            yield
+        finally:
+            await refresher.stop()
+
+    app = FastAPI(title="OrbiQT Sat-XAI Engine", version="3.0.0", lifespan=lifespan)
     app.state.services = services
+    app.state.refresher = refresher
     # Constructed eagerly but loaded lazily: the policy's weights and vision
     # backbone are only pulled in when a CPSS endpoint is first used.
     app.state.cpss_runtime = CpssRuntime(settings)

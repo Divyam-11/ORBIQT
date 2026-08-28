@@ -70,8 +70,14 @@ class Settings(BaseModel):
     # from the last successful provider/cache acquisition.
     tle_warn_age_hours: float = Field(default=24.0, gt=0.0)
     tle_max_age_hours: float = Field(default=72.0, gt=0.0)
-    tle_refresh_interval_hours: float = Field(default=24.0, gt=0.0)
+    # Four fetches a day keeps the served epoch well inside tle_max_age_hours
+    # instead of grazing it; a 24 h interval let elements reach ~29 h past epoch.
+    tle_refresh_interval_hours: float = Field(default=6.0, gt=0.0)
     tle_cache_dir: str = str(BACKEND_DIR / "data" / "tle_cache")
+    # Refresh the live inputs on a schedule instead of making the first request
+    # after the interval elapses pay for the fetch.  Disabled in tests and CI.
+    background_refresh_enabled: bool = True
+    background_weather_hours: int = Field(default=12, ge=1, le=168)
     contact_min_elevation_deg: float = Field(default=10.0, ge=0.0, le=90.0)
     contact_sample_seconds: int = Field(default=60, ge=10, le=600)
     acquisition_delay_s: int = Field(default=20, ge=0, le=600)
@@ -194,6 +200,7 @@ class Settings(BaseModel):
             "ORBIQT_TLE_WARN_AGE_HOURS": ("tle_warn_age_hours", float),
             "ORBIQT_TLE_MAX_AGE_HOURS": ("tle_max_age_hours", float),
             "ORBIQT_TLE_REFRESH_INTERVAL_HOURS": ("tle_refresh_interval_hours", float),
+            "ORBIQT_BACKGROUND_WEATHER_HOURS": ("background_weather_hours", int),
             "ORBIQT_SPACE_WEATHER_CACHE_MAX_AGE_HOURS": ("space_weather_cache_max_age_hours", float),
             "ORBIQT_CPSS_STEP_SECONDS": ("cpss_step_seconds", float),
             "ORBIQT_CPSS_MAX_STEPS": ("cpss_max_steps", int),
@@ -230,9 +237,13 @@ class Settings(BaseModel):
                 continue
         if database_path:
             values["database_path"] = database_path
-        live_weather = os.getenv("ORBIQT_LIVE_WEATHER")
-        if live_weather is not None:
-            values["live_weather_enabled"] = live_weather.strip().lower() in {"1", "true", "yes", "on"}
+        for env_name, field_name in (
+            ("ORBIQT_LIVE_WEATHER", "live_weather_enabled"),
+            ("ORBIQT_BACKGROUND_REFRESH", "background_refresh_enabled"),
+        ):
+            raw = os.getenv(env_name)
+            if raw is not None:
+                values[field_name] = raw.strip().lower() in {"1", "true", "yes", "on"}
         origins = os.getenv("ORBIQT_CORS_ORIGINS")
         if origins:
             values["cors_origins"] = [item.strip() for item in origins.split(",") if item.strip()]

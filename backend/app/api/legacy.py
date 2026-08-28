@@ -103,6 +103,20 @@ def search_satellites(request: Request, q: str | None = Query(default=None), lim
     }
 
 
+@router.get("/api/health/ingest")
+def ingest_health(request: Request) -> dict[str, Any]:
+    """Report the last scheduled refresh of every live input.
+
+    Provenance tells a user their current answer is degraded; this tells an
+    operator why the last refresh failed, which is a different question.
+    """
+
+    refresher = getattr(request.app.state, "refresher", None)
+    if refresher is None:
+        return {"enabled": False, "running": False, "detail": "No background refresher is configured."}
+    return refresher.status()
+
+
 @router.post("/api/tle/refresh")
 def refresh_tles(request: Request) -> dict[str, Any]:
     """Force-refresh every active catalog satellite through Celestrak/cache."""
