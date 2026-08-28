@@ -13,7 +13,7 @@ block their task; the executing model is instructed to stop rather than guess.
 | R3 — weather | T4, T7 | **ANSWERED** (refresh interval open) |
 | R4 — space weather | T5, T7 | **ANSWERED** — NOAA runtime plus GFZ history verified |
 | R5 — mission and RF | T2 | **ANSWERED** |
-| R6 — label and scope | T7, T8 | **ANSWERED** — ranker retained, T7 required and moved early |
+| R6 — label and scope | T7, T8 | **ANSWERED** — ranker retained, T7 completed, v2 rejected for promotion; Option 1 label reframe selected |
 
 ---
 
@@ -348,6 +348,13 @@ unusable inputs must never silently produce an apparently valid prediction.
       baseline stays strong. Expect that, record it, and let it be the evidence
       that motivates the residual reframe rather than a surprise at T8.
 
+      **T8 decision (2026-08-28).** T7's v2 model scored nDCG 0.9756 against
+      an elevation baseline of 0.9774 (Δ −0.0018), with negative ISS and
+      SDGSAT-1 holdout deltas. The v2 artifact is therefore **not promoted**
+      to the canonical serving path. The ranker and pipeline remain retained,
+      and **Option 1 — reframe the label** is the selected next direction.
+      See `docs/T8-results.md` for the before/after evidence.
+
 - [x] **Scope of the capstone deliverable.** **CPSS is part of the project**,
       alongside the live pipeline and the XAI receipt. The ranker is retained,
       but its *accuracy* is still not the headline contribution — the pipeline
@@ -377,8 +384,9 @@ unusable inputs must never silently produce an apparently valid prediction.
 | Historical weather | Open-Meteo archive-api | no | **T7 — now early** | **coverage verified** |
 | F10.7 / Kp history | GFZ combined observed history | no | **T7 — now early** | **coverage verified** |
 
-The provider rows are now unblocked, so T7 can regenerate the current-roster
-dataset and retrain its separate artifact.
+The provider rows were unblocked, so T7 regenerated the current-roster dataset
+and retrained its separate artifact. T8 then measured that artifact and recorded
+the no-promotion/label-reframe decision.
 
 **The bottom three rows are now on the critical path**, because T7 moved ahead
 of T3–T6 (R6). Work them during T0–T2B rather than after: they are the only

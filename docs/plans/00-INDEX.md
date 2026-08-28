@@ -118,8 +118,8 @@ verification passes.**
 | T1 | [Shared ingest layer (pure refactor)](T1-shared-ingest-layer.md) | T2–T5 | 4 h |
 | T2 | [Station + RF catalog as one source](T2-station-and-rf-catalog.md) | T2B, T4, T5 | 5 h |
 | T2B | [Frequency-honest attenuation + ionospheric term](T2B-frequency-and-ionosphere.md) | T5, T7 | 5 h |
-| T7 | [Regenerate the dataset + retrain](T7-widen-dataset-and-retrain.md) | **T8, and the ranker's return** | 1–2 days |
-| T8 | [Measure the retrained model](T8-decision-gate.md) | needs T7 | 2 h |
+| T7 | [Regenerate the dataset + retrain](T7-widen-dataset-and-retrain.md) | **completed; v2 retained as an evaluation artifact** | 1–2 days |
+| T8 | [Measure the retrained model](T8-decision-gate.md) | **completed — v2 not promoted; Option 1 label reframe chosen** | 2 h |
 | T3 | [Real TLEs at runtime + age gate](T3-runtime-tle.md) | — | 4 h |
 | T4 | [Runtime weather](T4-runtime-weather.md) | needs T2 | 3 h |
 | T5 | [Runtime space weather](T5-runtime-space-weather.md) | needs T2, T2B | 3 h |
@@ -241,9 +241,13 @@ provider or a citation**. Concretely:
 - A TLE older than 72 h from epoch produces a visible degraded state, not a
   silent number.
 - SDGSAT-1's assumption-based bandwidth is labelled everywhere it surfaces.
-- `ranker_status` is explicit whenever the learned ranking is paused (§2.1),
-  and absent once T7 has promoted a roster-matching model.
+- `ranker_status` is explicit whenever the learned ranking is paused (§2.1).
+  T8 rejected v2 promotion, so the current runtime must not serve the
+  roster-mismatched v1 artifact; the next roster-matching model must clear this
+  guard honestly.
 - **`grep` for the nominal constants returns only fallback paths.** No
   `nominal_*` value reaches a response without `degraded: true` beside it.
 
-T7/T8's definition of done is deferred with them, and is recorded in T8.
+T7/T8's definition of done is complete and recorded in
+[`docs/T8-results.md`](../T8-results.md). The label reframe is intentionally
+deferred to the next research task.

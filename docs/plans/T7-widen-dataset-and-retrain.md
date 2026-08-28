@@ -209,7 +209,8 @@ Use the existing training entry point (whatever produced
 chronological-by-pass split — it is the right choice and already implemented.
 
 Train to a **new** artefact path. Do not overwrite `sat_xai_ranker.json` until
-T8 says the new model is better.
+the decision gate has read the numbers. T8 has now rejected v2 promotion for
+the current label, so the canonical artifact remains unchanged.
 
 ## Step 6 — Compare honestly
 
@@ -242,8 +243,9 @@ exist. State the v1 numbers as context and say why they are not comparable.
   this task retrains on the current SNR label for the correct roster. Changing
   both the mission and the label at once would leave you unable to attribute any
   difference in the result to either.
-- Do not overwrite `sat_xai_ranker.json` until T8 has read the numbers. Train to
-  a new artefact path; T8 promotes it.
+- Do not overwrite `sat_xai_ranker.json` based on the v2 result. T8 has read the
+  numbers and rejected promotion; keep the new artefact separate until a
+  re-framed-label model passes its own decision gate.
 
 ## Commit
 
@@ -256,6 +258,7 @@ T7: regenerate the dataset for the ISS + SDGSAT-1 roster with per-epoch historic
 T7 completed on 2026-08-27 with 8,183 rows across 1,137 passes in the
 six-month v2 window. The chronological test split scored nDCG 0.9756 against
 an elevation baseline of 0.9774 (Δ −0.0018) and Kendall τ 0.8297. This is a
-valid v2 result, not a v1 comparison or a promotion decision; the separate
-artifact remains for T8 to judge. The detailed evidence is in
+valid v2 result, not a v1 comparison. T8 subsequently rejected promotion of the
+separate artifact and selected the label-reframe direction. The detailed evidence
+is in
 [`docs/T7-results.md`](../T7-results.md).

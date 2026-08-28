@@ -18,6 +18,27 @@
 **Requires:** T7. **Estimate:** 2 hours. **This is a judgement task, not a
 coding task.** Do not delegate it to a model.
 
+## Decision recorded — 2026-08-28
+
+**Outcome: reject promotion of `sat_xai_ranker_v2.json` for the current label.**
+The chronological test result is nDCG **0.9756** versus an elevation baseline of
+**0.9774**, for Δ **−0.0018**. The result is close to the baseline and much
+better than v1's Δ of −0.0176, but it is not evidence that the learned ranker
+adds ranking value for the current "best minute in a pass" target. The ISS and
+SDGSAT-1 holdouts are also negative (−0.0042 and −0.0155).
+
+**Selected direction: Option 1 — change the label.** The ranker and the
+provenance/XAI pipeline remain part of the product, but the v2 artifact is kept
+as an evaluation artifact and is not copied over `sat_xai_ranker.json`. The
+next modelling task should define a target where geometry alone does not settle
+the ordering, such as pass-level scheduling or achievable bytes under weather
+uncertainty. The full before/after evidence and serving consequence are in
+[`docs/T8-results.md`](../T8-results.md).
+
+The existing canonical v1 artifact also remains unchanged. Because it does not
+match the current catalog/feature contract, the runtime guard must continue to
+keep it out of service rather than present it as a valid ISS + SDGSAT-1 model.
+
 ## The fact that forces this decision
 
 From `backend/sat_xai_ranker.metadata.json`, the model as trained today:
@@ -64,9 +85,10 @@ Consequences already acted on:
 - **R6** defers the label, accepting that (b) is real and that the SNR target
   needs reframing before any retrain is meaningful.
 
-What T8 must still judge, when T7 revives: whether the **reframed** label
-supports a model that beats its own elevation baseline. The old table is
-evidence about the old label and does not answer that.
+What T8 had to judge was whether the **current** v2 label supports a model that
+beats its own elevation baseline. It does not. The result is evidence for the
+reframed-label direction above; it does not justify promoting v2 or reopening
+the decision to edit CPSS.
 
 ---
 

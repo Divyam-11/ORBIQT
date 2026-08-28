@@ -33,9 +33,9 @@ ionospheric_loss_db` within floating-point tolerance.
 The chronological split is 909 training passes followed by 228 blind test
 passes. This is not a like-for-like comparison with v1: v1 describes a
 different retired mission and had a different roster. Its figures are retained
-only as history, not as a performance baseline for v2. T8 must decide whether
-the separate v2 artifact is promoted; T7 does not overwrite
-`backend/sat_xai_ranker.json`.
+only as history, not as a performance baseline for v2. T8 rejected promotion of
+the separate v2 artifact and selected the label-reframe direction; T7 did not
+overwrite `backend/sat_xai_ranker.json`.
 
 Artifacts:
 

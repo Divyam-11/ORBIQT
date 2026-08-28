@@ -41,7 +41,9 @@ The original v1 training dataset remains at
 `data/datasets/historical_multi_target_v1/historical_training_data.csv`.
 T7 generated the current-roster v2 dataset at
 `data/datasets/historical_multi_target_v2/historical_training_data.csv` and
-trained a separate `sat_xai_ranker_v2.json`; T8 decides whether to promote it.
+trained a separate `sat_xai_ranker_v2.json`; T8 measured it and rejected
+promotion for the current geometry-dominated label. The next training task must
+reframe the label before a new promotion decision.
 The model feature contract is intentionally small and shared by training and
 serving:
 
@@ -66,8 +68,9 @@ the label at the two operating frequencies.
 
 The historical replay uses a chronological 80/20 pass split and the actual
 ranker predictions. `snr_db_physics` remains in the CSV for auditability, but
-it is not a model feature. Live simulation uses the same ranker when the
-artifact loads and reports an explicit `physics-fallback` source otherwise.
+it is not a model feature. Live simulation keeps the roster/feature-contract
+guard and reports an explicit fallback while the rejected v2 artifact remains
+an evaluation artifact.
 
 ## API surface
 
