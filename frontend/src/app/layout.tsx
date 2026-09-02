@@ -20,6 +20,8 @@ import "./simulator/simulator.css";
 import "./payloads/payloads.css";
 import "./ai-logs/ai-logs.css";
 import "./validation/validation.css";
+// Last, so the space cursors win over the pointer rules in the component styles.
+import "../components/SpaceCursor.css";
 
 const poppins = Poppins({
   variable: "--font-poppins",
@@ -40,7 +42,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       data-scroll-behavior="smooth"
       className={`${poppins.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
+      <body className="min-h-full flex flex-col" data-space-cursor>
         <Providers>
           <Navbar />
           <ScrollRevealObserver />

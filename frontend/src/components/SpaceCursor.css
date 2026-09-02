@@ -1,0 +1,80 @@
+/* Satellite for travelling, astronaut for anything you can act on.
+ *
+ * Scoped through `body[data-space-cursor]` rather than bare element selectors:
+ * the component styles set `cursor: pointer` from class rules, which outrank a
+ * plain `a, button` list no matter what order the sheets load in.
+ *
+ * Every value ends in a native keyword. That fallback is required for the
+ * declaration to be valid at all, and it means a missing or 404ing asset
+ * degrades to the normal cursor instead of leaving the page with none.
+ *
+ * Hotspots are the two numbers after the url — the pixel inside the image that
+ * actually points at things. Tune those first if clicks feel offset.
+ */
+:root {
+  --cursor-travel: url("/cursor-satellite.png") 5 5, auto;
+  --cursor-act: url("/cursor-astronaut.png") 16 3, pointer;
+}
+
+/* A 32px bitmap is soft on a retina screen. Chrome, Safari and Firefox all take
+   image-set here; anywhere that does not, this declaration is dropped as
+   invalid and the plain urls above survive. */
+:root {
+  --cursor-travel: image-set(url("/cursor-satellite.png") 1x, url("/cursor-satellite@2x.png") 2x) 5 5, auto;
+  --cursor-act: image-set(url("/cursor-astronaut.png") 1x, url("/cursor-astronaut@2x.png") 2x) 16 3, pointer;
+}
+
+/* Coarse pointers have no cursor to replace, and a custom one on a touch
+   screen only costs a download. */
+@media (hover: hover) and (pointer: fine) {
+  body[data-space-cursor] {
+    cursor: var(--cursor-travel);
+  }
+
+  body[data-space-cursor] :is(
+    a,
+    button,
+    summary,
+    label[for],
+    select,
+    [role="button"],
+    [role="tab"],
+    [role="link"],
+    input[type="button"],
+    input[type="submit"],
+    input[type="checkbox"],
+    input[type="radio"],
+    input[type="range"],
+    [tabindex]:not([tabindex="-1"])
+  ) {
+    cursor: var(--cursor-act);
+  }
+
+  /* Text still has to look like text, and a dead control still has to look
+     dead — a novelty cursor must not eat the affordances people rely on. */
+  body[data-space-cursor] :is(
+    input:not([type]),
+    input[type="text"],
+    input[type="email"],
+    input[type="search"],
+    input[type="number"],
+    input[type="password"],
+    input[type="tel"],
+    input[type="url"],
+    textarea,
+    [contenteditable="true"]
+  ) {
+    cursor: text;
+  }
+
+  body[data-space-cursor] :is(:disabled, [aria-disabled="true"]) {
+    cursor: not-allowed;
+  }
+
+  /* Cesium, charts and anything else that sets a meaningful cursor of its own
+     (grab, crosshair, resize) keeps it — this stays weak on purpose so those
+     rules still win, and only stops the satellite inheriting onto a globe. */
+  canvas {
+    cursor: auto;
+  }
+}
