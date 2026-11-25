@@ -29,6 +29,7 @@ class WeatherService:
         self._series_cache: dict[
             tuple[str, str, str], tuple[dict[str, dict[str, float]], dict[str, Any]]
         ] = {}
+        self.last_refresh_provenance: dict[str, Any] | None = None
 
     @staticmethod
     def _station_value(station: StationConfig | Mapping[str, Any], key: str) -> Any:
@@ -303,5 +304,6 @@ class WeatherService:
     ) -> int:
         """Refresh a contiguous minute series with one provider request."""
 
-        series, _provenance = self.series_for(station, start, start + timedelta(hours=hours))
+        series, provenance = self.series_for(station, start, start + timedelta(hours=hours))
+        self.last_refresh_provenance = dict(provenance)
         return len(series)

@@ -186,38 +186,49 @@ def _load_space_weather(
 ) -> pd.DataFrame:
     f107_path = _space_weather_cache_file(cache_dir, "f107", start, end)
     kp_path = _space_weather_cache_file(cache_dir, "kp", start, end)
+    cache_provenance: dict[str, str] = {}
 
-    def read_cache_if_fresh(path: Path) -> Any | None:
+    def read_cache_if_fresh(name: str, path: Path) -> Any | None:
         if cache_max_age_seconds is not None:
             try:
                 age_seconds = max(0.0, time_module.time() - path.stat().st_mtime)
             except OSError:
+                cache_provenance[name] = "missing"
                 return None
             if age_seconds > float(cache_max_age_seconds):
+                cache_provenance[name] = "expired_cache_ignored"
                 return None
-        return read_cached_json(path)
+        payload = read_cached_json(path)
+        cache_provenance[name] = "fresh_cache" if payload is not None else "invalid_cache"
+        return payload
 
-    f107_payload = read_cache_if_fresh(f107_path)
-    kp_payload = read_cache_if_fresh(kp_path)
+    f107_payload = read_cache_if_fresh("f107", f107_path)
+    kp_payload = read_cache_if_fresh("kp", kp_path)
 
     if f107_payload is None:
         try:
             f107_payload = json_payload(http_get(config.f107_url, timeout))
             cache_json(f107_path, f107_payload)
+            cache_provenance["f107"] = "provider"
         except Exception:
             f107_payload = None
+            cache_provenance.setdefault("f107", "unavailable")
     if kp_payload is None:
         try:
             kp_payload = json_payload(http_get(config.kp_url, timeout))
             cache_json(kp_path, kp_payload)
+            cache_provenance["kp"] = "provider"
         except Exception:
             kp_payload = None
+            cache_provenance.setdefault("kp", "unavailable")
 
     f107 = _parse_space_series(f107_payload, ("flux", "f107", "f10.7", "f10_7"), start, end) if f107_payload is not None else pd.Series(dtype=float)
     kp = _parse_space_series(kp_payload, ("Kp", "kp_index", "estimated_kp", "kp"), start, end) if kp_payload is not None else pd.Series(dtype=float)
     all_days = sorted(set(f107.index).union(kp.index))
     if not all_days:
-        return pd.DataFrame(columns=["f107_flux", "k_index", "space_weather_source"])
+        frame = pd.DataFrame(columns=["f107_flux", "k_index", "space_weather_source"])
+        frame.attrs["cache_provenance"] = cache_provenance
+        return frame
     frame = pd.DataFrame(index=pd.Index(all_days, name="date"))
     frame["f107_flux"] = f107.reindex(frame.index)
     frame["k_index"] = kp.reindex(frame.index)
@@ -232,6 +243,7 @@ def _load_space_weather(
         else:
             sources.append("noaa_swpc_kp_only")
     frame["space_weather_source"] = sources
+    frame.attrs["cache_provenance"] = cache_provenance
     return frame
 
 

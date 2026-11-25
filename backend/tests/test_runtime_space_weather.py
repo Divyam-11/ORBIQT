@@ -18,6 +18,7 @@ from app.ingest import environment
 from app.ingest.catalog import SpaceWeatherConfig
 from app.ingest.tle import TLEStore
 from app.services.catalog import CatalogService
+from app.services.container import build_services
 from app.services.space_weather import SpaceWeatherService
 from app.services.weather import WeatherService
 
@@ -107,6 +108,23 @@ def test_current_is_cached_without_refetching(monkeypatch, tmp_path: Path) -> No
     assert first_provenance == second_provenance
 
 
+def test_service_container_uses_runtime_space_weather_cache_setting(monkeypatch, tmp_path: Path) -> None:
+    """The runtime cache setting must win over the historical catalog path."""
+
+    # Container construction normally bootstraps TLEs from cache/provider. Keep
+    # this focused regression offline; the cache wiring itself is under test.
+    monkeypatch.setattr(TLEStore, "bootstrap_from_catalog", lambda self: {})
+    configured_cache = tmp_path / "runtime-space-weather"
+    settings = Settings(
+        database_path=str(tmp_path / "container.db"),
+        space_weather_cache_dir=str(configured_cache),
+    )
+
+    services = build_services(settings)
+
+    assert services.space_weather.cache_dir == configured_cache
+
+
 def test_unreachable_noaa_falls_back_to_training_means(monkeypatch, tmp_path: Path) -> None:
     def fail_get(*args, **kwargs):
         raise requests.RequestException("NOAA SWPC offline")
@@ -126,6 +144,7 @@ def test_unreachable_noaa_falls_back_to_training_means(monkeypatch, tmp_path: Pa
     assert provenance["source"] == "nominal_fallback"
     assert provenance["degraded"] is True
     assert provenance["observation_date"] is None
+    assert provenance["cache_provenance"] == {"f107": "missing", "kp": "missing"}
 
 
 def test_missing_flux_is_partial_and_does_not_crash(monkeypatch, tmp_path: Path) -> None:

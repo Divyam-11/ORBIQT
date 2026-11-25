@@ -21,7 +21,7 @@ if os.name == "nt":
     except (ImportError, OSError):
         pass
 
-from .api import cpss, inference, legacy, stream
+from .api import cpss, health, inference, legacy, stream
 from .config import Settings
 from .services.container import build_services
 from .services.cpss import CpssRuntime
@@ -92,6 +92,7 @@ def create_app(settings: Settings | None = None, database_path: str | None = Non
     app.include_router(stream.router)
     app.include_router(inference.router)
     app.include_router(cpss.router)
+    app.include_router(health.router)
     return app
 
 

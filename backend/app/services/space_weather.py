@@ -155,6 +155,7 @@ class SpaceWeatherService:
             source_detail = "nominal_fallback"
         observation_dates = [item for item in (f107_date, kp_date) if item is not None]
         observation_date = max(observation_dates).isoformat() if observation_dates else None
+        cache_provenance = getattr(frame, "attrs", {}).get("cache_provenance", {})
         return (
             {"f107_flux": float(f107), "k_index": float(kp)},
             {
@@ -166,6 +167,7 @@ class SpaceWeatherService:
                 "f107_source": f107_source or "nominal_fallback",
                 "k_index_source": kp_source or "nominal_fallback",
                 "degraded": not (has_f107 and has_kp),
+                "cache_provenance": dict(cache_provenance),
             },
         )
 
@@ -183,6 +185,7 @@ class SpaceWeatherService:
             "k_index_observation_date": details.get("k_index_observation_date"),
             "f107_source": details.get("f107_source", "nominal_fallback"),
             "k_index_source": details.get("k_index_source", "nominal_fallback"),
+            "cache_provenance": dict(details.get("cache_provenance", {})),
         }
 
     def current(self) -> tuple[dict[str, float], dict[str, Any]]:

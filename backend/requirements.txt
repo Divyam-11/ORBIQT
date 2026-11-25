@@ -1,17 +1,18 @@
-fastapi
-uvicorn
-pandas
-numpy
-xgboost
-skyfield
-requests
-PyYAML
-scikit-learn
-scipy
-python-dotenv
-google-genai
+# CPU-only PyTorch wheels are published for CPython 3.12 on Linux x86_64 and
+# Linux ARM64 (manylinux_2_28). The same index also carries Windows CPU wheels.
+--extra-index-url https://download.pytorch.org/whl/cpu
 
-# CPSS scheduling policy. Only imported when a /api/cpss endpoint is first
-# used, so the rest of the API starts and serves without these installed.
-torch
-torchvision
+fastapi==0.115.12
+uvicorn==0.34.2
+pandas==2.2.3
+numpy==1.26.4
+xgboost==3.4.0
+skyfield==1.53
+requests==2.32.3
+PyYAML==6.0.2
+scikit-learn==1.6.1
+scipy==1.15.3
+python-dotenv==1.1.0
+google-genai==1.20.0
+torch==2.7.1+cpu
+torchvision==0.22.1

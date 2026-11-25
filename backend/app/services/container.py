@@ -50,7 +50,7 @@ def build_services(settings: Settings) -> AppServices:
         db,
         settings,
         config=catalog.config.space_weather,
-        cache_dir=catalog.config.space_weather_cache_path,
+        cache_dir=settings.space_weather_cache_dir,
     )
     ranker: PairwiseRanker | None = None
     ranker_error: str | None = None
