@@ -59,8 +59,8 @@ A GPU is not required by the default CPU configuration.
 Choose a parent directory you can write to:
 
 ```powershell
-git clone https://github.com/JDass05/capstone_sat_xai.git
-cd capstone_sat_xai
+git clone https://github.com/Divyam-11/ORBIQT.git
+cd ORBIQT
 git branch --show-current
 git rev-parse --short HEAD
 ```
@@ -72,7 +72,7 @@ hash when reporting a setup problem.
 All paths below are relative to this clone. They do not depend on the original
 developer's `D:` drive or Conda environment.
 
-## 4. Obtain the data absent from Git
+## 4. Verify the bundled release data
 
 The clone includes these serving assets:
 
@@ -86,8 +86,7 @@ backend/data/seeds/mission_config.yaml
 backend/data/seeds/cpss_fleet.json
 ```
 
-**The v2 historical dataset is not tracked.** Ask the maintainer for the
-existing v2 dataset folder, preferably with its manifest, and place it here:
+The ORBIQT clone includes the matching v2 historical dataset and manifest:
 
 ```text
 backend/data/datasets/historical_multi_target_v2/
@@ -113,8 +112,8 @@ simulation can still run, but historical replay/validation that needs the
 dataset returns `TRAINING_DATA_MISSING` (HTTP 503). You can start the services
 while awaiting it, but onboarding is incomplete for those features.
 
-An alternative is regeneration, described in section 13. Obtaining the
-matching existing dataset is the normal first-run path.
+If the files are missing, first check that you cloned ORBIQT and checked out
+the intended branch. Regeneration is described in section 13.
 
 ## 5. Set up the backend Python environment
 

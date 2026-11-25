@@ -1,0 +1,219 @@
+{
+  "schema_version": "historical-dataset-v2",
+  "config": {
+    "generation": {
+      "start_date": "2026-02-01",
+      "end_date": "2026-08-20",
+      "sample_step_seconds": 60,
+      "min_pass_samples": 5,
+      "output_dir": "data/datasets",
+      "dataset_name": "historical_multi_target_v2",
+      "seed": 1337,
+      "tle_cache_dir": "data/tle_cache",
+      "weather_cache_dir": "data/weather_cache",
+      "space_weather_cache_dir": "data/space_weather_cache",
+      "max_tle_age_hours": 72
+    },
+    "stations": [
+      {
+        "id": "kmitl",
+        "name": "IAAI / KMITL, Thailand",
+        "lat": 13.7276519,
+        "lon": 100.7768016,
+        "elevation_m": 7.0,
+        "min_elevation_deg": 10.0,
+        "g_t_dbk": -17.07,
+        "polarization_loss_db": 3.0,
+        "source": "https://www.mdpi.com/2226-4310/12/2/105",
+        "accuracy_note": "institution location, not the verified antenna position"
+      },
+      {
+        "id": "miyun",
+        "name": "Miyun, China",
+        "lat": 40.4,
+        "lon": 116.8,
+        "elevation_m": 109.0,
+        "min_elevation_deg": 5.0,
+        "g_t_dbk": 35.0,
+        "polarization_loss_db": 0.5,
+        "source": "https://www.cjss.ac.cn/cn/article/doi/10.11728/cjss2025.06.2024-0083",
+        "accuracy_note": "rounded research-model coordinates"
+      }
+    ],
+    "satellites": [
+      {
+        "name": "ISS (ZARYA)",
+        "norad_id": 25544,
+        "station_id": "kmitl",
+        "freq_ghz": 0.1458,
+        "eirp_dbw": 14.0,
+        "bandwidth_hz": 10000,
+        "modulation": "FM",
+        "coding": null,
+        "analog_voice": true,
+        "source": "https://www.mdpi.com/2226-4310/12/2/105"
+      },
+      {
+        "name": "SDGSAT-1",
+        "norad_id": 49387,
+        "station_id": "miyun",
+        "freq_ghz": 8.212,
+        "eirp_dbw": 28.0,
+        "bandwidth_hz": 370000000,
+        "bandwidth_assumption": "Occupied-bandwidth proxy for receiver noise bandwidth. Assumes 810 Mbps information rate per polarization channel and 0.20 roll-off. NEITHER ASSUMPTION IS VERIFIED. SNR derived from this value is assumption-based.",
+        "modulation": "8PSK",
+        "coding": "LDPC-7/8",
+        "analog_voice": false,
+        "eirp_experimental_dbw": 28.2,
+        "source": "https://onlinelibrary.wiley.com/doi/10.1155/mmce/6652786"
+      }
+    ],
+    "physics": {
+      "rain_k": 0.0188,
+      "rain_alpha": 1.15,
+      "gas_coefficient": 0.5,
+      "rain_reference_freq_ghz": 12.0,
+      "rain_model_min_freq_ghz": 1.0,
+      "rain_height_base_km": 5.0,
+      "rain_height_latitude_factor_km": 0.015,
+      "gas_frequency_exponent": 0.5,
+      "ionosphere_vtec_scale": 0.2,
+      "ionosphere_shell_height_km": 350.0,
+      "ionosphere_effective_magnetic_field_t": 2e-06,
+      "ionosphere_max_polarization_loss_db": 20.0,
+      "ionosphere_scintillation_reference_freq_ghz": 1.0,
+      "ionosphere_kp_allowances_db": [
+        0.0,
+        0.5,
+        1.5,
+        3.0
+      ],
+      "noise": {
+        "scintillation_db_std": 0.8,
+        "pointing_loss_db_std": 0.4,
+        "station_offset_db_std": 1.2
+      }
+    },
+    "weather_fallback": {
+      "rain_rate_mmh": 0.0,
+      "humidity": 50.0,
+      "cloud_cover": 0.0
+    },
+    "space_weather": {
+      "f107_url": "https://services.swpc.noaa.gov/json/f107_cm_flux.json",
+      "kp_url": "https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json",
+      "historical_url": "https://www-app3.gfz-potsdam.de/kp_index/Kp_ap_Ap_SN_F107_since_1932.txt",
+      "nominal_f107_flux": 103.2,
+      "nominal_k_index": 1.76
+    }
+  },
+  "resolved_paths": {
+    "dataset_dir": "D:\\coding-2\\Capstone\\capstone_sat_xai\\backend\\data\\datasets\\historical_multi_target_v2",
+    "tle_cache_dir": "D:\\coding-2\\Capstone\\capstone_sat_xai\\backend\\data\\tle_cache",
+    "weather_cache_dir": "D:\\coding-2\\Capstone\\capstone_sat_xai\\backend\\data\\weather_cache",
+    "space_weather_cache_dir": "D:\\coding-2\\Capstone\\capstone_sat_xai\\backend\\data\\space_weather_cache"
+  },
+  "seed": 1337,
+  "date_range": {
+    "start": "2026-02-01",
+    "end": "2026-08-20"
+  },
+  "rows": 8183,
+  "passes": 1137,
+  "counts": {
+    "by_satellite": [
+      {
+        "satellite_norad": 25544,
+        "satellite_name": "ISS (ZARYA)",
+        "rows": 2510,
+        "passes": 418
+      },
+      {
+        "satellite_norad": 49387,
+        "satellite_name": "SDGSAT-1",
+        "rows": 5673,
+        "passes": 719
+      }
+    ],
+    "by_station": [
+      {
+        "station_id": "kmitl",
+        "rows": 2510,
+        "passes": 418
+      },
+      {
+        "station_id": "miyun",
+        "rows": 5673,
+        "passes": 719
+      }
+    ],
+    "by_target": [
+      {
+        "satellite_norad": 25544,
+        "station_id": "kmitl",
+        "rows": 2510,
+        "passes": 418
+      },
+      {
+        "satellite_norad": 49387,
+        "station_id": "miyun",
+        "rows": 5673,
+        "passes": 719
+      }
+    ]
+  },
+  "tle": {
+    "25544": {
+      "name": "ISS (ZARYA)",
+      "epoch": "2026-08-19T19:00:15.709536+00:00",
+      "source": "spacetrack",
+      "cache_path": "D:\\coding-2\\Capstone\\capstone_sat_xai\\backend\\data\\tle_cache\\spacetrack_25544_2026-01-29_2026-08-20.json"
+    },
+    "49387": {
+      "name": "SDGSAT 1",
+      "epoch": "2026-08-19T22:06:06.871968+00:00",
+      "source": "spacetrack",
+      "cache_path": "D:\\coding-2\\Capstone\\capstone_sat_xai\\backend\\data\\tle_cache\\spacetrack_49387_2026-01-29_2026-08-20.json"
+    }
+  },
+  "tle_history": {
+    "25544": {
+      "count": 732,
+      "first_epoch": "2026-01-29T03:27:42.245280+00:00",
+      "last_epoch": "2026-08-19T19:00:15.709536+00:00",
+      "sources": [
+        "spacetrack"
+      ],
+      "cache_paths": [
+        "D:\\coding-2\\Capstone\\capstone_sat_xai\\backend\\data\\tle_cache\\spacetrack_25544_2026-01-29_2026-08-20.json"
+      ]
+    },
+    "49387": {
+      "count": 858,
+      "first_epoch": "2026-01-29T09:58:01.525152+00:00",
+      "last_epoch": "2026-08-19T22:06:06.871968+00:00",
+      "sources": [
+        "spacetrack"
+      ],
+      "cache_paths": [
+        "D:\\coding-2\\Capstone\\capstone_sat_xai\\backend\\data\\tle_cache\\spacetrack_49387_2026-01-29_2026-08-20.json"
+      ]
+    }
+  },
+  "weather": {
+    "sources": {
+      "open_meteo": 8183
+    }
+  },
+  "space_weather": {
+    "sources": {
+      "gfz_kp_f107": 8144,
+      "gfz_kp_f107_carry_forward": 39
+    }
+  },
+  "output": {
+    "csv": "D:\\coding-2\\Capstone\\capstone_sat_xai\\backend\\data\\datasets\\historical_multi_target_v2\\historical_training_data.csv",
+    "sha256": "f78561661f9b7831d9ead71157b75d8b286300fbcd4a2f05907979be00f6b476"
+  },
+  "output_sha256": "f78561661f9b7831d9ead71157b75d8b286300fbcd4a2f05907979be00f6b476"
+}

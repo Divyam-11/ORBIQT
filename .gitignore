@@ -43,7 +43,11 @@ venv.bak/
 backend/data/*.db
 # Local dataset/model builds can be large; committed scenario JSON remains
 # intentionally outside this ignore rule.
-backend/data/datasets/
+backend/data/datasets/*
+!backend/data/datasets/historical_multi_target_v2/
+backend/data/datasets/historical_multi_target_v2/*
+!backend/data/datasets/historical_multi_target_v2/historical_training_data.csv
+!backend/data/datasets/historical_multi_target_v2/manifest.json
 backend/data/models/
 backend/data/weather_cache.json
 backend/data/tle_cache/

@@ -68,7 +68,6 @@ with the production frontend origin:
 
 ```text
 ORBIQT_DATABASE_PATH=/persistent/orbiqt.db
-ORBIQT_DATASET_PATH=/persistent/datasets/historical_multi_target_v2/historical_training_data.csv
 ORBIQT_TLE_CACHE_DIR=/persistent/tle_cache
 ORBIQT_SPACE_WEATHER_CACHE_DIR=/persistent/space_weather_cache
 ORBIQT_CORS_ORIGINS=https://app.example.com
@@ -138,6 +137,11 @@ container address or Oracle IP with an internal port.
 
 ## Persistent data and the historical CSV
 
+The ORBIQT repository includes the matching v2 CSV and manifest at the
+application's default dataset path. Leave `ORBIQT_DATASET_PATH` unset to use
+the bundled release. In Coolify, use the GitHub source authorized for the
+private `Divyam-11/ORBIQT` repository. Deploy the `main` branch for both apps.
+
 ### Dashboard-only setup
 
 In the backend application, open **Persistent Storage → Add → Volume Mount**.
@@ -145,17 +149,18 @@ Use a named volume and set the destination to `/persistent`. Leave the host
 source path blank. Save before the first backend deployment. Keep the runtime
 paths in the backend environment block above.
 
-After the backend starts, open **Files** in that application's sidebar. In
+If you deliberately configure an external dataset override, open **Files**
+after the backend starts. In
 `/persistent`, create `datasets`, then create `historical_multi_target_v2`
 inside it. Upload `historical_training_data.csv` and `manifest.json` from the
 matching v2 dataset on your PC into that folder. Live serving can start before
 the upload. Historical replay becomes available once the CSV is in place.
 
-Use the backend's **Terminal** tab in Coolify to check the mounted files and
+Use the backend's **Terminal** tab in Coolify to check the bundled files and
 the serving configuration from the application directory:
 
 ```bash
-sha256sum /persistent/datasets/historical_multi_target_v2/historical_training_data.csv
+sha256sum data/datasets/historical_multi_target_v2/historical_training_data.csv
 python scripts/check_deployment.py --require-historical
 ```
 
@@ -173,12 +178,10 @@ to the backend instead of the named volume:
 |---|---|
 | `/srv/orbiqt` | `/persistent` |
 
-The database, runtime caches and separately supplied historical CSV use
-`/persistent`. The model artifact and metadata are tracked at
+The database and runtime caches use `/persistent`. The model artifact and metadata are tracked at
 `backend/sat_xai_ranker.json` and `backend/sat_xai_ranker.metadata.json`. The
-historical CSV is ignored by Git and must be transferred separately; do not
-force-add the dataset directory. Copy the exact matching v2 CSV and manifest
-to:
+historical CSV is bundled with ORBIQT. For an external dataset override,
+copy the exact matching v2 CSV and manifest to:
 
 ```text
 /srv/orbiqt/datasets/historical_multi_target_v2/historical_training_data.csv
@@ -377,7 +380,7 @@ change the CPSS API as part of this deployment setup.
   be reacquired, but cached inputs may be stale; retain them only if operational
   continuity requires it.
 - Keep CPSS checkpoint/seed files and the ranker artifact/metadata in the code
-  release. The v2 CSV is supplied separately on persistent storage.
+  release. The v2 CSV ships with the ORBIQT release unless an explicit override is configured.
 - A **code rollback** means redeploying a known Git commit. It does not restore
   files under `/persistent`. A **data restore** means stopping writes and
   restoring the selected SQLite backup, matching historical CSV/manifest and

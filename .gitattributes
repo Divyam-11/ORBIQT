@@ -1,0 +1,2 @@
+# Preserve the exact CSV bytes checked by the historical dataset manifest.
+backend/data/datasets/historical_multi_target_v2/historical_training_data.csv -text whitespace=cr-at-eol
