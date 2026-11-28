@@ -4,6 +4,7 @@ import { Menu, X } from "lucide-react";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import NavAccount, { useNavAccount } from "@/components/NavAccount";
 import SpecularButton from "@/components/SpecularButton";
 
 const PRIMARY_NAV_ITEMS = [
@@ -53,9 +54,10 @@ export default function Navbar() {
   const headerRef = useRef<HTMLElement | null>(null);
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const routeKey = ({ "/analytics": "analytics", "/tracker": "tracker", "/simulator": "simulator", "/payloads": "payloads", "/ai-logs": "ai-logs", "/validation": "validation", "/cpss": "cpss" } as Record<string, string>)[pathname] ?? "home";
+  const account = useNavAccount();
+  const routeKey = ({ "/analytics": "analytics", "/tracker": "tracker", "/simulator": "simulator", "/payloads": "payloads", "/ai-logs": "ai-logs", "/validation": "validation", "/cpss": "cpss", "/my-missions": "my-missions" } as Record<string, string>)[pathname] ?? "home";
   const [activeKey, setActiveKey] = useState(routeKey);
-  const isOperationalRoute = PRIMARY_NAV_ITEMS.some((item) => item.href === pathname);
+  const isOperationalRoute = pathname === "/my-missions" || PRIMARY_NAV_ITEMS.some((item) => item.href === pathname);
   const navItems = PRIMARY_NAV_ITEMS;
   const mobileNavItems = isOperationalRoute ? OPERATIONAL_NAV_ITEMS : NAV_ITEMS;
 
@@ -145,19 +147,7 @@ export default function Navbar() {
         </div>
 
         <div className="actions">
-          <SpecularButton
-            href={isOperationalRoute ? "/#signin" : "#signin"}
-            size="sm"
-            className="nav-specular nav-specular-signin"
-            tint="#ffffff"
-            tintOpacity={0.14}
-            blur={10}
-            lineColor="#f2791b"
-            baseColor="#4b4f4c"
-            intensity={1.1}
-          >
-            Sign in
-          </SpecularButton>
+          <div className="nav-account-desktop"><NavAccount account={account} onNavigate={() => setMenuOpen(false)} /></div>
           <SpecularButton
             href={isOperationalRoute ? "/#cta" : "#cta"}
             size="sm"
@@ -202,20 +192,7 @@ export default function Navbar() {
             ))}
           </div>
           <div className="mobile-actions">
-            <SpecularButton
-              href={isOperationalRoute ? "/#signin" : "#signin"}
-              size="sm"
-              className="nav-specular nav-specular-signin"
-              tint="#ffffff"
-              tintOpacity={0.14}
-              blur={10}
-              lineColor="#f2791b"
-              baseColor="#4b4f4c"
-              intensity={1.1}
-              onClick={() => setMenuOpen(false)}
-            >
-              Sign in
-            </SpecularButton>
+            <NavAccount account={account} onNavigate={() => setMenuOpen(false)} />
             <SpecularButton
               href={isOperationalRoute ? "/#cta" : "#cta"}
               size="sm"

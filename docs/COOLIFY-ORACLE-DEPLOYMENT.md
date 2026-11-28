@@ -124,6 +124,26 @@ requires a frontend rebuild. The local development counterpart remains
 the tracked production template `frontend/.env.example` for deployment
 reference.
 
+### Firebase sign-in and My Missions
+
+Use the same Git branch for both Coolify applications. Copy the seven
+`NEXT_PUBLIC_FIREBASE_*` values from your local `frontend/.env.local` into the
+frontend's Coolify environment, using `frontend/.env.example` for the names.
+Make them available during the build alongside `NEXT_PUBLIC_API_BASE_URL`.
+Rebuild the frontend after changing these values.
+
+In the Firebase project for that Web App, enable Google sign-in and add the
+deployed frontend hostname under **Authentication → Settings → Authorized
+domains**. Enter the hostname without the scheme or path.
+
+For saved presets, enable the default Cloud Firestore database and publish
+the repository's [`firestore.rules`](../firestore.rules) in the Firebase
+console. If the project has existing rules, integrate the ORBIQT rule into
+that policy and check for broader rules that grant access to the same path.
+After deployment, sign in, save a preset in **My Missions**, reload it, and
+open it in the simulator. The simulator and backend do not require Firestore
+to run.
+
 Use these example production domains until the real domains are selected:
 
 - Frontend: `https://app.example.com`

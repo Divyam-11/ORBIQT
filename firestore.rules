@@ -1,0 +1,33 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function validConfig(config) {
+      let fields = ['lat', 'lon', 'elevation_m', 'freq_ghz', 'eirp_dbw', 'g_t_dbk', 'station_id', 'satellite_name'];
+      return config is map && config.keys().hasAll(fields) && config.keys().hasOnly(fields)
+        && config.lat is number && config.lat >= -90 && config.lat <= 90
+        && config.lon is number && config.lon >= -180 && config.lon <= 180
+        && config.elevation_m is number && config.elevation_m >= 0 && config.elevation_m <= 10000
+        && config.freq_ghz is number && config.freq_ghz > 0.01 && config.freq_ghz <= 100
+        && config.eirp_dbw is number && config.eirp_dbw >= -100 && config.eirp_dbw <= 100
+        && config.g_t_dbk is number && config.g_t_dbk >= -100 && config.g_t_dbk <= 100
+        && config.station_id is string && config.station_id.size() > 0 && config.station_id.size() <= 64
+        && config.satellite_name is string && config.satellite_name.size() > 0 && config.satellite_name.size() <= 160;
+    }
+
+    match /orbiqtUsers/{uid}/missionPresets/{presetId} {
+      allow get, list: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasAll(['name', 'config', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['name', 'config', 'createdAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 80
+        && request.resource.data.createdAt == request.time
+        && validConfig(request.resource.data.config);
+      allow delete: if isOwner(uid);
+    }
+  }
+}
