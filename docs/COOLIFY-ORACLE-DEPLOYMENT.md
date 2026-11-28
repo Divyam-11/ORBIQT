@@ -17,8 +17,8 @@ Use **Nixpacks** as the Coolify Git build pack for both applications. In the
 current Coolify documentation, Nixpacks remains supported and uses the
 repository base directory and command overrides. Railpack is an alternative,
 but is currently marked Beta and requires Docker Buildx on both the server and
-Coolify helper. Do not add a Dockerfile or Nixpacks/Railpack configuration file
-for this setup. Confirm the build log uses the expected base directory,
+Coolify helper. The frontend's `nixpacks.toml` selects Node 22 explicitly.
+Confirm the build log uses the expected base directory,
 language version and commands. If the installed Coolify version no longer
 offers Nixpacks, validate its selected replacement with the same commands
 before treating the image as deployment-ready.
@@ -107,7 +107,7 @@ same repository and branch.
 |---|---|
 | Base directory | `/frontend` |
 | Internal port | `3000` |
-| Install command | `npm ci` |
+| Install command | Leave empty to use `nixpacks.toml`, or use `node --version && npm ci --include=dev` |
 | Build command | `npm run build` |
 | Start command | `npm run start -- --hostname 0.0.0.0 --port 3000` |
 
