@@ -5,6 +5,14 @@ import { Compass, MapPin, Orbit, RotateCcw } from "lucide-react";
 import type { LinkBudgetConfig, LiveOrbitResponse } from "@/lib/api/types";
 import type { TrackerConnectionState } from "@/lib/tracker/types";
 
+const CONNECTION_LABEL: Record<TrackerConnectionState, string> = {
+  connecting: "Connecting",
+  live: "Live feed",
+  reconnecting: "Reconnecting",
+  stale: "Stale fix",
+  offline: "Offline",
+};
+
 const CesiumOrbitGlobe = dynamic(() => import("./CesiumOrbitGlobe"), {
   ssr: false,
   loading: () => (
@@ -37,13 +45,13 @@ export default function OrbitGlobe({
           <div className="eyebrow">LIVE SPATIAL VIEW</div>
           <h2 id="tracker-globe-title">Where the link is now<span className="dot">.</span></h2>
         </div>
-        <span className={`tracker-connection tracker-connection-${connection}`}><i /> {connection === "live" ? "Live feed" : connection === "connecting" ? "Reconnecting" : connection === "stale" ? "Stale fix" : "Offline"}</span>
+        <span className={`tracker-connection tracker-connection-${connection}`}><i /> {CONNECTION_LABEL[connection]}</span>
       </div>
       <div className="tracker-globe-frame">
         <CesiumOrbitGlobe data={data} config={config} cameraKey={cameraKey} />
         <div className="tracker-globe-overlay tracker-globe-overlay-top" aria-hidden="true">
-          <span><Orbit size={14} /> 90 min trajectory</span>
-          <span><MapPin size={14} /> {isVisible ? "Line of sight" : "Below horizon"}</span>
+          {data && <span><Orbit size={14} /> 90 min trajectory</span>}
+          <span><MapPin size={14} /> {data ? (isVisible ? "Line of sight" : "Below horizon") : "Awaiting live position"}</span>
         </div>
         <div className="tracker-globe-overlay tracker-globe-overlay-bottom">
           <button className="tracker-reset-view" type="button" onClick={onReset}><RotateCcw size={14} /> Reset view</button>

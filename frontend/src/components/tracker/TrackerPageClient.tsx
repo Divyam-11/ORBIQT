@@ -128,7 +128,6 @@ export default function TrackerPageClient() {
   };
 
   const cameraKey = `${configKey}:${cameraRevision}`;
-  const isInitialLoading = hydrated && orbit.isPending && !orbit.data;
   const hasLiveError = orbit.isError && !orbit.data;
 
   return (
@@ -149,13 +148,10 @@ export default function TrackerPageClient() {
 
         <div className="site-shell tracker-content">
           <StatusBanner connection={connection} message={hasLiveError ? errorMessage(orbit.error) : undefined} />
-          {isInitialLoading && <div className="tracker-loading-grid"><div className="tracker-loading-globe" /><div className="tracker-loading-rail" /></div>}
-          {!isInitialLoading && (
-            <section className="tracker-workspace" data-scroll-reveal="up">
-              <OrbitGlobe data={orbit.data} config={config} cameraKey={cameraKey} connection={connection} onReset={() => setCameraRevision((current) => current + 1)} />
-              <LiveReadouts data={orbit.data} config={config} updatedAt={orbit.dataUpdatedAt} />
-            </section>
-          )}
+          <section className="tracker-workspace">
+            <OrbitGlobe data={orbit.data} config={config} cameraKey={cameraKey} connection={connection} onReset={() => setCameraRevision((current) => current + 1)} />
+            <LiveReadouts data={orbit.data} config={config} updatedAt={orbit.dataUpdatedAt} />
+          </section>
 
           <section className="tracker-pass-section" data-scroll-reveal="up">
             <NextPassTimeline result={pass.data} isRunning={passRunning || pass.isFetching} onRun={runPass} onOpenPayload={openPayload} />

@@ -708,53 +708,29 @@
 .tracker-activity-empty { display: flex; align-items: center; gap: 8px; margin-top: 18px; padding: 12px; border: 1px dashed rgba(255, 255, 255, .12); border-radius: 10px; color: var(--muted); font-size: 11px; }
 .tracker-activity-empty svg { color: var(--accent); }
 
-.tracker-loading-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(320px, .8fr);
-  gap: 16px;
-}
-
-.tracker-loading-globe,
-.tracker-loading-rail {
-  min-height: 620px;
-  border: 1px solid rgba(255, 255, 255, .09);
-  border-radius: 18px;
-  background: linear-gradient(110deg, rgba(255, 255, 255, .03), rgba(242, 121, 27, .06), rgba(255, 255, 255, .03));
-  background-size: 220% 100%;
-  animation: tracker-skeleton 1.8s ease-in-out infinite;
-}
-
-.tracker-loading-rail { min-height: 620px; animation-delay: .18s; }
-
 .tracker-footer {
   margin-top: 38px;
 }
 
-@keyframes tracker-skeleton { 0%, 100% { background-position: 100% 0; } 50% { background-position: 0 0; } }
 @keyframes tracker-globe-pulse { 0%, 100% { opacity: .45; transform: scale(.92); } 50% { opacity: 1; transform: scale(1.06); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .tracker-globe-placeholder-icon,
-  .tracker-loading-globe,
-  .tracker-loading-rail { animation: none; }
+  .tracker-globe-placeholder-icon { animation: none; }
   .tracker-window:hover { transform: none; }
 }
 
 @media (max-width: 1120px) {
-  .tracker-workspace,
-  .tracker-loading-grid { grid-template-columns: minmax(0, 1.35fr) minmax(300px, .85fr); }
+  .tracker-workspace { grid-template-columns: minmax(0, 1.35fr) minmax(300px, .85fr); }
   .tracker-globe-frame { min-height: 520px; }
 }
 
 @media (max-width: 900px) {
   .tracker-heading { align-items: flex-start; flex-direction: column; gap: 18px; }
   .tracker-heading-status { align-items: flex-start; text-align: left; }
-  .tracker-workspace,
-  .tracker-loading-grid { grid-template-columns: 1fr; }
+  .tracker-workspace { grid-template-columns: 1fr; }
   .tracker-globe-frame { min-height: 520px; }
   .tracker-readout-rail { min-height: 0; }
   .tracker-readout-surface { min-height: 0; }
-  .tracker-loading-rail { min-height: 360px; }
 }
 
 @media (max-width: 640px) {
